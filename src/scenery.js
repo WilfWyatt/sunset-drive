@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import {
+  BARRIER_LAT,
+  BARRIER_MIN_CURVE,
   CURVES,
   GROUND_Y,
   J0,
@@ -437,7 +439,7 @@ function buildBarriers(scene) {
   mesh.frustumCulled = false;
   scene.add(mesh);
 
-  const LAT = ROAD_HALF + SHOULDER + 0.18;
+  const LAT = BARRIER_LAT;
   const LOW = 0.16;
   const TOP = 0.68;
   const cLow = new THREE.Color('#3a4150');
@@ -468,7 +470,7 @@ function buildBarriers(scene) {
     for (let k = 0; k < quads; k++) {
       const j = J0 + k;
       const cap = curveAt(pos + (j + 0.5) * SEG_LEN);
-      if (Math.abs(cap) < 0.0007) continue;
+      if (Math.abs(cap) < BARRIER_MIN_CURVE) continue;
       const side = cap > 0 ? -1 : 1;
       const g = Math.floor(pos / SEG_LEN) + j;
       const top = mod(Math.floor(g / 2), 2) === 0 ? cRed : cWhite;
