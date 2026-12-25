@@ -266,10 +266,14 @@ export function createDusk(scene, { hemi, sunLight }) {
 
   // Colour multiplier for the road, barriers and scenery sprites.
   const tint = new THREE.Color(1, 1, 1);
+  // Colour the wet road mirrors near the horizon: the haze colour of the sky.
+  const sheen = new THREE.Color(1, 1, 1);
   let lastHex = '';
 
-  function update(dusk) {
+  // `rain` runs 0 .. 1 with the rain: it dims the light and closes in the haze.
+  function update(dusk, rain = 0) {
     const d = clamp(dusk, 0, 1);
+    const r = clamp(rain, 0, 1);
 
     const f = d * SKY_STAGES;
     const i = Math.min(SKY_STAGES - 1, Math.floor(f));
@@ -279,12 +283,18 @@ export function createDusk(scene, { hemi, sunLight }) {
     frontMat.opacity = k;
     front.visible = k > 0.002;
 
-    if (scene.fog) scene.fog.color.copy(stopColor(FOG, d));
     hemi.color.copy(stopColor(HEMI_SKY, d));
     hemi.groundColor.copy(stopColor(HEMI_GROUND, d));
-    hemi.intensity = stopNum(HEMI_POWER, d);
+    hemi.intensity = stopNum(HEMI_POWER, d) * (1 - 0.22 * r);
     sunLight.color.copy(stopColor(SUN_LIGHT, d));
-    sunLight.intensity = stopNum(SUN_POWER, d);
+    sunLight.intensity = stopNum(SUN_POWER, d) * (1 - 0.5 * r);
+
+    if (scene.fog) {
+      scene.fog.color.copy(stopColor(FOG, d));
+      scene.fog.near = 45 - 13 * r;
+      scene.fog.far = 275 - 70 * r;
+      sheen.copy(scene.fog.color);
+    }
 
     stopColor(SHADE, d);
     const hex = _a.getHexString();
@@ -294,5 +304,5 @@ export function createDusk(scene, { hemi, sunLight }) {
     }
   }
 
-  return { sky: group, tint, update };
+  return { sky: group, tint, sheen, update };
 }

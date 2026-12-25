@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   TAU,
+  clamp,
   mod,
   mulberry32,
   SEG_LEN,
@@ -140,6 +141,20 @@ const COLS = [
   ROAD_HALF + SHOULDER,
 ];
 
+// Wet tarmac is darker and a little cooler than dry tarmac. Wet paint stays
+// bright but a touch dimmer.
+const WET = {
+  asphA: new THREE.Color('#272c37'),
+  asphB: new THREE.Color('#222731'),
+  rumbleA: new THREE.Color('#b63a28'),
+  white: new THREE.Color('#c8c5be'),
+};
+
+// How strongly each road column mirrors the sky: the middle of the road
+// shines most, the grass shoulder least.
+const SPAN = ROAD_HALF + SHOULDER;
+const MIRROR = COLS.map((x) => 1 - 0.55 * Math.min(1, Math.abs(x) / SPAN) ** 2);
+
 function buildRoad(scene) {
   const quadCount = SCOUNT - 1;
   const geo = new THREE.BufferGeometry();
@@ -160,23 +175,28 @@ function buildRoad(scene) {
   const cAsphB = new THREE.Color();
   const cRumble = new THREE.Color();
   const cWhite = new THREE.Color();
+  const cSheen = new THREE.Color(0, 0, 0);
 
   let o = 0;
-  const put = (x, y, z, c) => {
+  const put = (x, y, z, c, sk) => {
     posArr[o] = x;
     posArr[o + 1] = y;
     posArr[o + 2] = z;
-    colArr[o] = c.r;
-    colArr[o + 1] = c.g;
-    colArr[o + 2] = c.b;
+    colArr[o] = c.r + cSheen.r * sk;
+    colArr[o + 1] = c.g + cSheen.g * sk;
+    colArr[o + 2] = c.b + cSheen.b * sk;
     o += 3;
   };
 
-  return function update(pos, tint) {
-    cAsphA.copy(COL.asphA).multiply(tint);
-    cAsphB.copy(COL.asphB).multiply(tint);
-    cRumble.copy(COL.rumbleA).multiply(tint);
-    cWhite.copy(COL.white).multiply(tint);
+  // `wet` runs 0 .. 1 with the rain. `sheen` is the sky colour the wet road
+  // mirrors near the horizon; without it the road only darkens.
+  return function update(pos, tint, wet = 0, sheen = null) {
+    cAsphA.copy(COL.asphA).lerp(WET.asphA, wet).multiply(tint);
+    cAsphB.copy(COL.asphB).lerp(WET.asphB, wet).multiply(tint);
+    cRumble.copy(COL.rumbleA).lerp(WET.rumbleA, wet).multiply(tint);
+    cWhite.copy(COL.white).lerp(WET.white, wet).multiply(tint);
+    if (sheen) cSheen.copy(sheen).multiplyScalar(wet);
+    else cSheen.setRGB(0, 0, 0);
     o = 0;
     for (let k = 0; k < quadCount; k++) {
       const j = J0 + k;
@@ -191,6 +211,9 @@ function buildRoad(scene) {
       const xb = xs[k + 1];
       const ya = ys[k] + ROAD_Y;
       const yb = ys[k + 1] + ROAD_Y;
+      // The wet sheen grows with distance, toward the horizon.
+      const far = clamp((j * SEG_LEN - 1.5) / 110, 0, 1);
+      const sk = far * far * 0.5;
 
       for (let strip = 0; strip < 5; strip++) {
         let c = roadC;
@@ -200,13 +223,16 @@ function buildRoad(scene) {
         const xr0 = xa + COLS[strip + 1];
         const xl1 = xb + COLS[strip];
         const xr1 = xb + COLS[strip + 1];
+        const edge = strip === 0 || strip === 4;
+        const kl = edge ? 0 : sk * MIRROR[strip];
+        const kr = edge ? 0 : sk * MIRROR[strip + 1];
 
-        put(xl0, ya, z0, c);
-        put(xr0, ya, z0, c);
-        put(xr1, yb, z1, c);
-        put(xl0, ya, z0, c);
-        put(xr1, yb, z1, c);
-        put(xl1, yb, z1, c);
+        put(xl0, ya, z0, c, kl);
+        put(xr0, ya, z0, c, kr);
+        put(xr1, yb, z1, c, kr);
+        put(xl0, ya, z0, c, kl);
+        put(xr1, yb, z1, c, kr);
+        put(xl1, yb, z1, c, kl);
       }
     }
     posAttr.needsUpdate = true;
@@ -219,15 +245,17 @@ function buildRoad(scene) {
 /* ------------------------------------------------------------------ */
 
 // `tint` is the dusk colour multiplier for the road, barriers and sprites.
+// `wet` runs 0 .. 1 with the rain; `sheen` is the sky colour the wet road
+// mirrors near the horizon.
 export function buildWorld(scene, renderer) {
   const updateRoad = buildRoad(scene);
   const updateGround = buildGround(scene, renderer);
   const scenery = buildScenery(scene);
 
   return {
-    update(pos, tint) {
+    update(pos, tint, wet = 0, sheen = null) {
       computeSamples(pos);
-      updateRoad(pos, tint);
+      updateRoad(pos, tint, wet, sheen);
       updateGround(pos);
       scenery.update(pos, tint);
     },
