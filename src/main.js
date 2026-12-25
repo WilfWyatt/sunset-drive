@@ -654,7 +654,7 @@ function updateScene(t, dt) {
   smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
   car.setNight(night);
   headlights.update(pos, px, running ? night : 0, wet);
-  wetRoad.update(pos, px, wet, night, car.brakeLevel);
+  wetRoad.update(pos, px, wet, night, car.brakeLevel, scene.fog);
   rain.update(dt, camera, wet, running ? state.speed : 0);
   dusk.sky.position.copy(camera.position);
   updateHud();

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, elevationAt, mod, sampleX } from './track.js';
+import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, clamp, elevationAt, mod, sampleX } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Wet road: smears of red tail-light glow on the rain-soaked tarmac  */
@@ -102,25 +102,28 @@ export function createWetRoad(scene, traffic) {
   scene.add(playerMesh);
 
   const pool = [];
-  const trafficMat = ribbonMaterial();
   for (const car of traffic.cars) {
     const lampX = car.halfW - 0.22;
     const r = buildRibbon([
       { x: -lampX, rows: TRAFFIC_ROWS },
       { x: lampX, rows: TRAFFIC_ROWS },
     ]);
-    const mesh = new THREE.Mesh(r.geo, trafficMat);
+    // Each car has its own material so its streaks can fade with the haze.
+    const mat = ribbonMaterial();
+    const mesh = new THREE.Mesh(r.geo, mat);
     mesh.frustumCulled = false;
     mesh.renderOrder = 3;
     mesh.visible = false;
     scene.add(mesh);
-    pool.push({ car, mesh, posAttr: r.posAttr, info: r.info, count: r.count });
+    pool.push({ car, mesh, mat, posAttr: r.posAttr, info: r.info, count: r.count });
   }
 
   // pos is the car's place on the track, px its sideways offset in road
   // units. wet runs 0 .. 1 with the rain, night 0 .. 1 with the dusk, and
-  // brake 0 .. 1 with the brake lamps. Road samples must be up to date.
-  function update(pos, px, wet, night, brake = 0) {
+  // brake 0 .. 1 with the brake lamps. `fog` is the scene fog: the streaks
+  // fade with the haze at the same rate as the cars they come from. Road
+  // samples must be up to date.
+  function update(pos, px, wet, night, brake = 0, fog = null) {
     const base = elevationAt(pos);
 
     // Your own tail lamps: a soft red pool and two streaks under the rear.
@@ -143,16 +146,21 @@ export function createWetRoad(scene, traffic) {
 
     // Traffic tail lamps: two red streaks, one per lamp, behind each car.
     // Each streak runs from the bumper toward the viewer to the mirror spot,
-    // which sits nearer to the camera than the car does.
+    // which sits nearer to the camera than the car does. The fog dims a car
+    // as it drives into the haze, so its streaks dim at the same rate. The
+    // smoothstep curve is the one three.js uses for linear fog.
     const tAmp = wet * (0.24 + 0.62 * night);
-    const tOn = tAmp > 0.01;
-    trafficMat.opacity = tAmp;
+    const fogNear = fog ? fog.near : 0;
+    const fogFar = fog ? fog.far : 1e9;
     for (const r of pool) {
       const t = r.car;
       const d = mod(t.s - pos, TRACK_LEN);
-      const shown = tOn && t.root.visible && d > t.halfLen + 1.2 && d < VISIBLE - 8;
+      const k = clamp((d - fogNear) / (fogFar - fogNear), 0, 1);
+      const amp = tAmp * (1 - k * k * (3 - 2 * k));
+      const shown = amp > 0.01 && t.root.visible && d > t.halfLen + 1.2 && d < VISIBLE - 8;
       r.mesh.visible = shown;
       if (!shown) continue;
+      r.mat.opacity = amp;
       const rear = d - t.halfLen;
       const mirror = Math.max(3.0, 0.78 * d - 1.6);
       const a = r.posAttr.array;
