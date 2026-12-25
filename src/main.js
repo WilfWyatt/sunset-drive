@@ -18,6 +18,7 @@ import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS } from './goal.js';
 import { createSound } from './sound.js';
+import { createSmoke } from './smoke.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -39,6 +40,15 @@ const CAR_HALF_W = 0.88; // half the player car width, in road units
 const BARRIER_X = (BARRIER_LAT - CAR_HALF_W) / ROAD_HALF; // car centre when it touches a barrier
 const BARRIER_CUT = 0.62; // share of the speed kept at the moment of the hit
 const BARRIER_DRAG = 60; // a car that scrapes a barrier slows down fast
+const GRIP_LOW = 11; // how fast the tyres answer the wheel near walking pace (per second)
+const GRIP_HIGH = 4; // ... at top speed
+const GRIP_GRASS = 0.5; // share of grip lost on grass
+const GRIP_BRAKE = 0.45; // share of grip left while braking
+const SLIP_START = 0.28; // sideways speed gap where a slide starts
+const SLIP_FULL = 0.85; // ... where it is at its strongest
+const SLIDE_DRAG = 3; // speed lost per second at full slide
+const SMOKE_MIN = 0.28; // slide needed before smoke shows
+const SMOKE_EVERY = 0.04; // seconds between smoke puffs
 
 /* ------------------------------------------------------------------ */
 /*  Renderer, scene, camera                                            */
@@ -123,6 +133,7 @@ const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
 const sound = createSound();
+const smoke = createSmoke(scene);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -188,6 +199,9 @@ const state = {
   pos: 0,
   speed: 0,
   playerX: 0,
+  vx: 0,
+  slip: 0,
+  slipYaw: 0,
   steer: 0,
   off: 0,
   type: CAR_TYPES[0].id,
@@ -221,6 +235,8 @@ const flashEl = document.getElementById('flash');
 let lastScore = -1;
 let lastKmh = -1;
 let toastT = 0;
+let smokeT = 0;
+let smokeSide = 1;
 let ended = false;
 
 function showToast(text, kind) {
@@ -323,6 +339,9 @@ function resetRun() {
   state.speed = 0;
   state.steer = 0;
   state.playerX = 0;
+  state.vx = 0;
+  state.slip = 0;
+  state.slipYaw = 0;
   state.off = 0;
   state.score = 0;
   state.dist = 0;
@@ -335,6 +354,8 @@ function resetRun() {
   lastScore = -1;
   lastKmh = -1;
   toastT = 0;
+  smokeT = 0;
+  smoke.clear();
   toastEl.classList.remove('show');
   flashEl.classList.remove('on');
   for (const t of traffic.cars) {
@@ -367,6 +388,10 @@ function endRun() {
   state.crashKick = 0;
   state.crashT = 0;
   state.shake = 0;
+  state.vx = 0;
+  state.slip = 0;
+  state.slipYaw = 0;
+  smoke.clear();
   clearInput();
   flashEl.classList.remove('on');
   toastT = 0;
@@ -401,8 +426,8 @@ function updateDrive(dt) {
   state.crashCooldown = Math.max(0, state.crashCooldown - dt);
   state.barrierCool = Math.max(0, state.barrierCool - dt);
 
-  const pct = state.speed / MAX_SPEED;
-  if (input.gas) state.speed += ACCEL * (1 - 0.55 * pct) * dt;
+  const pct0 = state.speed / MAX_SPEED;
+  if (input.gas) state.speed += ACCEL * (1 - 0.55 * pct0) * dt;
   else if (input.brake) state.speed -= BRAKE * dt;
   else state.speed -= COAST * dt;
 
@@ -411,29 +436,46 @@ function updateDrive(dt) {
   state.off = off;
   if (off > 0) state.speed -= OFF_DRAG * off * dt;
   state.speed = clamp(state.speed, 0, MAX_SPEED);
+  const pct = state.speed / MAX_SPEED;
 
   // Steering works with speed. Bends push the car toward the outside.
   const kappa = curveAt(state.pos + 1.5);
   const grip = clamp(state.speed / 9, 0, 1);
   const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * CENTRIF * grip;
-  state.playerX += (steerIn * STEER_RATE * grip * (1 - 0.3 * off) - pull) * dt;
+  const want = steerIn * STEER_RATE * grip * (1 - 0.3 * off) - pull;
+
+  // Tyres hold less at high speed, on grass and under braking. The car keeps
+  // some of its sideways speed, so it slides a little before it takes the line.
+  const hold = lerp(GRIP_LOW, GRIP_HIGH, pct * pct) * (1 - GRIP_GRASS * off) * (input.brake ? GRIP_BRAKE : 1);
+  state.vx += (want - state.vx) * Math.min(1, dt * hold);
+
+  // Sliding: the gap between the sideways speed the tyres want and the one
+  // the car has. It drives the tyre squeal, the smoke and a small speed loss.
+  const over = want - state.vx;
+  const gap = Math.abs(over);
+  const slipTarget = clamp((gap - SLIP_START) / (SLIP_FULL - SLIP_START), 0, 1) * grip * (1 - off);
+  state.slip += (slipTarget - state.slip) * Math.min(1, dt * 14);
+  state.slipYaw += (clamp(over, -1.8, 1.8) - state.slipYaw) * Math.min(1, dt * 10);
+  state.speed = Math.max(0, state.speed - SLIDE_DRAG * state.slip * dt);
+
+  let tryX = state.playerX + state.vx * dt;
 
   // A crash shoves the car sideways for a short moment.
   if (state.crashKick !== 0) {
-    state.playerX += state.crashKick * dt;
+    tryX += state.crashKick * dt;
     state.crashKick *= Math.exp(-dt * 5);
     if (Math.abs(state.crashKick) < 0.02) state.crashKick = 0;
   }
-  state.playerX = clamp(state.playerX, -X_LIMIT, X_LIMIT);
+  let landed = clamp(tryX, -X_LIMIT, X_LIMIT);
 
   // Bend barriers block the car on the outside of the turn. The car stops
   // at the rail and loses speed.
   if (Math.abs(kappa) >= BARRIER_MIN_CURVE) {
     const side = kappa > 0 ? -1 : 1; // the outside of the bend
     const limit = side * BARRIER_X;
-    const hit = side > 0 ? state.playerX > limit : state.playerX < limit;
+    const hit = side > 0 ? landed > limit : landed < limit;
     if (hit) {
-      state.playerX = limit;
+      landed = limit;
       if (state.barrierCool <= 0 && state.speed > 4) {
         state.speed *= BARRIER_CUT;
         state.shake = Math.max(state.shake, 0.4);
@@ -443,6 +485,10 @@ function updateDrive(dt) {
       state.speed = Math.max(0, state.speed - BARRIER_DRAG * dt);
     }
   }
+
+  // The road edge or a barrier stopped the sideways slide.
+  if (landed !== tryX) state.vx = 0;
+  state.playerX = landed;
 
   state.pos = mod(state.pos + state.speed * dt, TRACK_LEN);
   state.dist += state.speed * dt;
@@ -526,7 +572,7 @@ function updateHud() {
   goal.update(state, running && !ended);
 }
 
-function updateScene(t) {
+function updateScene(t, dt) {
   const pos = state.pos;
   world.update(pos);
   traffic.place(pos);
@@ -553,14 +599,29 @@ function updateScene(t) {
       -cam.lookAhead
     );
 
-    // The car sits low in the middle of the screen. After a crash it wobbles.
+    // The car sits low in the middle of the screen. It points where it is
+    // travelling, plus a little more into the slide. After a crash it wobbles.
     const wob = Math.sin((state.crashDur - state.crashT) * 32) * (state.crashT / state.crashDur);
+    const travel = clamp(Math.atan2(state.vx * ROAD_HALF, Math.max(state.speed, 6)), -0.34, 0.34);
+    const lean = clamp((state.vx + state.steer * 0.4) * 0.035, -0.095, 0.095);
     car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 0);
     car.rotation.set(
       Math.atan(slope) + Math.sin(t * 61) * 0.02 * off * pct,
-      -state.steer * 0.075 + wob * 0.17,
-      state.steer * 0.04 + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
+      -(travel + state.slipYaw * 0.07) + wob * 0.17,
+      lean + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
     );
+
+    // Tyre smoke from the rear wheels while the car slides.
+    if (!ended && state.slip > SMOKE_MIN) {
+      smokeT -= dt;
+      if (smokeT <= 0) {
+        smokeT = SMOKE_EVERY;
+        smokeSide = -smokeSide;
+        smoke.emit(px + smokeSide * 1.0, 0.5, 2.1, state.slip, smokeSide * 0.8);
+      }
+    } else {
+      smokeT = 0;
+    }
   } else {
     // Showroom view for the start menu: rear three-quarter angle.
     setFov(cam.showFov);
@@ -570,6 +631,7 @@ function updateScene(t) {
     car.rotation.set(0, cam.showYaw, 0);
   }
 
+  smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
   world.sky.position.copy(camera.position);
   updateHud();
 }
@@ -589,13 +651,14 @@ function animate() {
   }
   car.setBrake(running && !ended && (input.brake || state.crashT > 0.2));
   sound.setEngine(running && !ended, state.speed / MAX_SPEED, input.gas);
+  sound.setSlip(running && !ended ? state.slip : 0);
   car.update(dt);
-  updateScene(clock.elapsedTime);
+  updateScene(clock.elapsedTime, dt);
   renderer.render(scene, camera);
 }
 
 window.addEventListener('resize', fitCamera);
 fitCamera();
-updateScene(0);
+updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
