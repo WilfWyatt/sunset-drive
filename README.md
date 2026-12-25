@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a car type and colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash.
+Drive along a sunset road with bends and hills. Pick a car type and colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Each run lasts 60 seconds: score 1,000 points before the timer runs out.
 
 ## Play
 
@@ -16,6 +16,7 @@ It works on desktop and on a phone.
 - **Steer:** ← and → (or A and D). Touch: arrow buttons.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
 - **Start:** click **Start drive** or press ENTER.
+- **Drive again:** press ENTER on the end card, or click **Drive again**.
 
 ## Cars
 
@@ -28,6 +29,18 @@ Slow cars, vans and pickups drive in all three lanes. They are slower than you, 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.
 - **Crash:** you lose most of your speed. The view shakes, the screen flashes red, and the car wobbles. You get no points for that car until it pulls ahead and you pass it again.
+
+## Run goal
+
+Each run lasts 60 seconds. Score 1,000 points before the timer runs out.
+
+- The timer counts down at the top of the screen. It turns red in the last 10 seconds.
+- The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
+- When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
+
+## Best score and distance
+
+The game saves your best score and your best distance in your browser (local storage). The top of the screen shows them next to the timer. A new run starts from your saved bests, and the **New best!** tag shows on the end card when you beat one.
 
 ## Run locally
 
