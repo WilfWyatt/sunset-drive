@@ -198,7 +198,7 @@ function makePlateTexture() {
   g.arc(36, 36, 6.5, 0, TAU);
   g.fill();
   g.fillStyle = '#1f2a3a';
-  g.font = '900 36px \"Arial Black\", Arial, sans-serif';
+  g.font = '900 36px "Arial Black", Arial, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('SUNSET', 142, 38);
@@ -235,7 +235,7 @@ function makeMaterials(env) {
     rim: standard({ color: 0xd6dae1, roughness: 0.34, metalness: 0.55, envMapIntensity: 0.8 }),
     chrome: standard({ color: 0xe6e9ef, roughness: 0.22, metalness: 0.75, envMapIntensity: 1, side: THREE.DoubleSide }),
     plate: new THREE.MeshStandardMaterial({ map: makePlateTexture(), roughness: 0.55, metalness: 0 }),
-    white: new THREE.MeshStandardMaterial({ color: 0xf3eedc, roughness: 0.5, metalness: 0 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf3eedc, roughness: 0.5, metalness: 0.9 }),
     tail: new THREE.MeshStandardMaterial({
       color: 0x5e0f0b,
       emissive: 0xff2416,
