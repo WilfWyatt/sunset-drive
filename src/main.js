@@ -2,8 +2,10 @@ import * as THREE from 'three';
 import './style.css';
 import { TAU, TRACK_LEN, ROAD_HALF, clamp, lerp, mod, curveAt, elevationAt } from './track.js';
 import { buildWorld, HAZE } from './world.js';
-import { buildCar, CAR_TYPES, CAR_COLORS } from './car.js';
+import { buildCar, CAR_TYPES } from './car.js';
 import { buildTraffic } from './traffic.js';
+import { createMenu } from './menu.js';
+import { createGoal, RUN_TIME } from './goal.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -174,6 +176,9 @@ const state = {
   type: CAR_TYPES[0].id,
   color: 0,
   score: 0,
+  dist: 0,
+  timeLeft: RUN_TIME,
+  goalHit: false,
   crashKick: 0,
   crashT: 0,
   crashDur: 0.6,
@@ -196,7 +201,9 @@ const toastEl = document.getElementById('toast');
 const flashEl = document.getElementById('flash');
 
 let lastScore = -1;
+let lastKmh = -1;
 let toastT = 0;
+let ended = false;
 
 function showToast(text, kind) {
   toastEl.textContent = text;
@@ -227,8 +234,9 @@ const KEYMAP = {
 };
 
 function onKey(e, down) {
-  if (!running) {
-    // Enter starts the drive unless a menu button already has the focus.
+  if (!running || ended) {
+    // Enter starts a drive, or a new one from the end card, unless a button
+    // already has the focus.
     if (down && e.code === 'Enter' && !(e.target instanceof Element && e.target.closest('button'))) {
       e.preventDefault();
       startDrive();
@@ -270,89 +278,87 @@ for (const btn of actButtons) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Start menu                                                         */
+/*  Start menu and run goal                                            */
 /* ------------------------------------------------------------------ */
 
-const menuEl = document.getElementById('menu');
-const typesEl = document.getElementById('types');
-const colorsEl = document.getElementById('colors');
-const colorNameEl = document.getElementById('color-name');
-const startBtn = document.getElementById('start');
+const menu = createMenu({ state, car, onStart: startDrive });
+const goal = createGoal({ onAgain: startDrive, onMenu: showMenu });
 
-function pickType(id) {
-  state.type = id;
-  car.setStyle(state.type, CAR_COLORS[state.color].hex);
-  for (const btn of typesEl.children) {
-    btn.setAttribute('aria-pressed', String(btn.dataset.type === id));
-  }
-}
+/* ------------------------------------------------------------------ */
+/*  Run flow: start, end, back to the menu                             */
+/* ------------------------------------------------------------------ */
 
-function pickColor(index) {
-  state.color = index;
-  car.setStyle(state.type, CAR_COLORS[index].hex);
-  colorNameEl.textContent = CAR_COLORS[index].name;
-  [...colorsEl.children].forEach((btn, i) => {
-    btn.setAttribute('aria-pressed', String(i === index));
-  });
-}
-
-for (const type of CAR_TYPES) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'type';
-  btn.dataset.type = type.id;
-  btn.setAttribute('aria-pressed', 'false');
-
-  const name = document.createElement('span');
-  name.className = 'type-name';
-  name.textContent = type.name;
-  const note = document.createElement('span');
-  note.className = 'type-note';
-  note.textContent = type.note;
-
-  btn.append(name, note);
-  btn.addEventListener('click', () => pickType(type.id));
-  typesEl.appendChild(btn);
-}
-
-CAR_COLORS.forEach((color, index) => {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'swatch';
-  btn.style.setProperty('--swatch', `#${color.hex.toString(16).padStart(6, '0')}`);
-  btn.setAttribute('aria-label', color.name);
-  btn.title = color.name;
-  btn.setAttribute('aria-pressed', 'false');
-  btn.addEventListener('click', () => pickColor(index));
-  colorsEl.appendChild(btn);
-});
-
-startBtn.addEventListener('click', startDrive);
-pickType(state.type);
-pickColor(state.color);
-
-function startDrive() {
-  if (running) return;
+function clearInput() {
   for (const act of Object.keys(input)) {
     input[act] = false;
     buttonFor[act].classList.remove('on');
   }
+}
+
+function resetRun() {
+  clearInput();
+  state.speed = 0;
+  state.steer = 0;
+  state.playerX = 0;
+  state.off = 0;
   state.score = 0;
+  state.dist = 0;
   state.crashKick = 0;
   state.crashT = 0;
   state.crashCooldown = 0;
   state.shake = 0;
+  goal.reset(state);
   lastScore = -1;
+  lastKmh = -1;
   toastT = 0;
   toastEl.classList.remove('show');
   flashEl.classList.remove('on');
-  for (const t of traffic.cars) t.prevDelta = wrapDelta(t.s - state.pos);
+  for (const t of traffic.cars) {
+    t.prevDelta = wrapDelta(t.s - state.pos);
+    t.clean = true;
+    t.hitCooldown = 0;
+    t.jolt = 0;
+    t.laneKick = 0;
+  }
+}
+
+function startDrive() {
+  if (running && !ended) return;
+  resetRun();
+  ended = false;
   running = true;
+  goal.hide();
+  document.body.classList.remove('run-over');
   hintEl.classList.remove('hide');
   document.body.classList.remove('menu-open');
-  menuEl.classList.add('hide');
-  menuEl.inert = true;
-  startBtn.blur();
+  menu.hide();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function endRun() {
+  ended = true;
+  state.timeLeft = 0;
+  state.speed = 0;
+  state.crashKick = 0;
+  state.crashT = 0;
+  state.shake = 0;
+  clearInput();
+  flashEl.classList.remove('on');
+  toastT = 0;
+  toastEl.classList.remove('show');
+  goal.end(state);
+  document.body.classList.add('run-over');
+}
+
+function showMenu() {
+  running = false;
+  ended = false;
+  goal.hide();
+  document.body.classList.remove('run-over');
+  document.body.classList.add('menu-open');
+  menu.show();
+  resetRun();
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
 /* ------------------------------------------------------------------ */
@@ -394,6 +400,7 @@ function updateDrive(dt) {
   state.playerX = clamp(state.playerX, -X_LIMIT, X_LIMIT);
 
   state.pos = mod(state.pos + state.speed * dt, TRACK_LEN);
+  state.dist += state.speed * dt;
 }
 
 /* ------------------------------------------------------------------ */
@@ -445,11 +452,9 @@ function updateTrafficPlay(dt) {
     if (passed && t.clean) {
       const gap = lateral - hitW;
       if (gap < NEAR_MISS_GAP) {
-        state.score += NEAR_MISS_POINTS;
-        showToast(`Near miss! +${NEAR_MISS_POINTS}`, 'near');
+        goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
       } else {
-        state.score += OVERTAKE_POINTS;
-        showToast(`Overtake +${OVERTAKE_POINTS}`, 'pass');
+        goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
       }
     }
     t.prevDelta = delta;
@@ -460,7 +465,18 @@ function updateTrafficPlay(dt) {
 /*  Frame                                                              */
 /* ------------------------------------------------------------------ */
 
-let lastKmh = -1;
+function updateHud() {
+  const kmh = Math.round(state.speed * KMH_PER_UNIT);
+  if (kmh !== lastKmh) {
+    speedEl.textContent = String(kmh);
+    lastKmh = kmh;
+  }
+  if (state.score !== lastScore) {
+    scoreValEl.textContent = String(state.score);
+    lastScore = state.score;
+  }
+  goal.update(state, running && !ended);
+}
 
 function updateScene(t) {
   const pos = state.pos;
@@ -507,31 +523,23 @@ function updateScene(t) {
   }
 
   world.sky.position.copy(camera.position);
-
-  const kmh = Math.round(state.speed * KMH_PER_UNIT);
-  if (kmh !== lastKmh) {
-    speedEl.textContent = String(kmh);
-    lastKmh = kmh;
-  }
-  if (state.score !== lastScore) {
-    scoreValEl.textContent = String(state.score);
-    lastScore = state.score;
-  }
+  updateHud();
 }
 
 const clock = new THREE.Clock();
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (running) {
+  if (running && !ended) {
     updateDrive(dt);
     updateTrafficPlay(dt);
+    if (goal.tick(state, dt)) endRun();
   }
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) toastEl.classList.remove('show');
   }
-  car.setBrake(running && (input.brake || state.crashT > 0.2));
+  car.setBrake(running && !ended && (input.brake || state.crashT > 0.2));
   car.update(dt);
   updateScene(clock.elapsedTime);
   renderer.render(scene, camera);
@@ -541,3 +549,4 @@ window.addEventListener('resize', fitCamera);
 fitCamera();
 updateScene(0);
 renderer.setAnimationLoop(animate);
+
