@@ -12,13 +12,15 @@ import {
   curveAt,
   elevationAt,
 } from './track.js';
-import { buildWorld, HAZE } from './world.js';
+import { buildWorld } from './world.js';
+import { createDusk, HAZE, nightLevel } from './dusk.js';
 import { buildCar, CAR_TYPES } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS } from './goal.js';
 import { createSound } from './sound.js';
 import { createSmoke } from './smoke.js';
+import { createHeadlights } from './headlights.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -124,16 +126,19 @@ const carEnv = buildCarEnvironment();
 
 const camera = new THREE.PerspectiveCamera(56, 1, 0.3, 2000);
 
-scene.add(new THREE.HemisphereLight(0xe9f4ff, 0x6f9558, 1.55));
+const hemiLight = new THREE.HemisphereLight(0xe9f4ff, 0x6f9558, 1.55);
+scene.add(hemiLight);
 const sunLight = new THREE.DirectionalLight(0xfff1dc, 2.1);
 sunLight.position.set(-30, 60, 25);
 scene.add(sunLight);
 
+const dusk = createDusk(scene, { hemi: hemiLight, sunLight });
 const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
 const sound = createSound();
 const smoke = createSmoke(scene);
+const headlights = createHeadlights(scene);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -209,6 +214,7 @@ const state = {
   score: 0,
   dist: 0,
   timeLeft: RUN_TIME,
+  dusk: 0,
   goalHit: false,
   crashKick: 0,
   crashT: 0,
@@ -350,6 +356,7 @@ function resetRun() {
   state.crashCooldown = 0;
   state.barrierCool = 0;
   state.shake = 0;
+  state.dusk = 0;
   goal.reset(state);
   lastScore = -1;
   lastKmh = -1;
@@ -391,6 +398,7 @@ function endRun() {
   state.vx = 0;
   state.slip = 0;
   state.slipYaw = 0;
+  state.dusk = 1;
   smoke.clear();
   clearInput();
   flashEl.classList.remove('on');
@@ -574,8 +582,14 @@ function updateHud() {
 
 function updateScene(t, dt) {
   const pos = state.pos;
-  world.update(pos);
+
+  // The sun drops with the run clock, from day at the start to night at the end.
+  state.dusk = clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+  const night = nightLevel(state.dusk);
+  dusk.update(state.dusk);
+  world.update(pos, dusk.tint);
   traffic.place(pos);
+  traffic.setNight(night);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -632,7 +646,9 @@ function updateScene(t, dt) {
   }
 
   smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
-  world.sky.position.copy(camera.position);
+  car.setNight(night);
+  headlights.update(pos, px, running ? night : 0);
+  dusk.sky.position.copy(camera.position);
   updateHud();
 }
 
