@@ -57,8 +57,9 @@ body.menu-open #hud {
   visibility: hidden;
 }
 
-/* Frosted cream style shared by the speed pill, hint, touch buttons. */
+/* Frosted cream style shared by the speed pill, score, hint and touch buttons. */
 #speed,
+#score,
 #hint,
 #touch button {
   background: var(--card);
@@ -97,6 +98,103 @@ body.menu-open #hud {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0.62;
+}
+
+#score {
+  position: absolute;
+  top: max(18px, env(safe-area-inset-top));
+  right: 20px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 9px 16px 10px;
+  border-radius: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.score-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.62;
+}
+
+#score-val {
+  min-width: 1.6ch;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+
+#flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(232, 69, 42, 0) 36%, rgba(232, 69, 42, 0.6) 100%);
+}
+
+#flash.on {
+  animation: crashFlash 0.55s ease-out;
+}
+
+@keyframes crashFlash {
+  0% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+#toast {
+  position: absolute;
+  top: calc(max(18px, env(safe-area-inset-top)) + 64px);
+  left: 50%;
+  z-index: 2;
+  padding: 9px 20px 10px;
+  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow:
+    0 8px 24px var(--shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -8px) scale(0.92);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+#toast[data-kind="near"] {
+  background: rgba(255, 246, 226, 0.94);
+  border-color: rgba(255, 255, 255, 0.9);
+  color: #d6481c;
+}
+
+#toast[data-kind="crash"] {
+  border-color: rgba(255, 255, 255, 0.5);
+  background: linear-gradient(180deg, #f0562f, #d2341c);
+  box-shadow:
+    0 10px 26px rgba(196, 58, 24, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  color: #fff7ef;
 }
 
 #hint {
@@ -538,5 +636,33 @@ body.menu-open #hud {
 
   #touch button.gas {
     padding: 0 14px;
+  }
+
+  #speed,
+  #score {
+    top: max(12px, env(safe-area-inset-top));
+    padding: 7px 12px 8px;
+    border-radius: 15px;
+  }
+
+  #speed {
+    left: 12px;
+  }
+
+  #score {
+    right: 12px;
+  }
+
+  #speed-val {
+    font-size: 23px;
+  }
+
+  #score-val {
+    font-size: 20px;
+  }
+
+  #toast {
+    padding: 8px 16px 9px;
+    font-size: 15px;
   }
 }
