@@ -74,6 +74,8 @@ export function elevationAt(s) {
 
 export const ROAD_HALF = 4.6;
 export const SHOULDER = 0.7;
+export const BARRIER_LAT = ROAD_HALF + SHOULDER + 0.18; // distance from the centre line to the bend barriers
+export const BARRIER_MIN_CURVE = 0.0007; // a bend needs at least this much curve to get barriers
 export const DASH_HALF = 0.17;
 export const ROAD_Y = 0.03;
 

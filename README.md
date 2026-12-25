@@ -17,6 +17,7 @@ It works on desktop and on a phone.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
 - **Start:** click **Start drive** or press ENTER.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
+- **Mute:** press M, or tap the speaker button. Sound stays off until you turn it back on.
 
 ## Cars
 
@@ -43,7 +44,19 @@ Each run lasts 60 seconds. Score 1,000 points before the timer runs out.
 The game saves your best score and your best distance in your browser (local storage). The top of the screen shows them next to the timer. A new run starts from your saved bests, and the **New best!** tag shows on the end card when you beat one.
 
 ## Roadside
-The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The signs and barriers are scenery only: they do not stop the car.
+The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car: it cannot drive through them, and it drops speed when it hits one. The signs, trees and bushes do not block the car.
+
+## Sound
+
+The game makes its own sounds in your browser with the Web Audio API. There are no sound files.
+
+- **Engine:** a low note that rises in pitch with your speed.
+- **Overtake:** a short, soft whoosh as a traffic car goes by.
+- **Near miss:** a longer, brighter whoosh.
+- **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
+- **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
+
+The browser starts sound after your first tap, click or key press. Use the speaker button or the M key to mute and unmute. The game remembers the setting.
 
 ## Run locally
 
