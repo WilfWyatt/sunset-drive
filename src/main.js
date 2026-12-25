@@ -3,6 +3,7 @@ import './style.css';
 import { TAU, TRACK_LEN, ROAD_HALF, clamp, lerp, mod, curveAt, elevationAt } from './track.js';
 import { buildWorld, HAZE } from './world.js';
 import { buildCar, CAR_TYPES, CAR_COLORS } from './car.js';
+import { buildTraffic } from './traffic.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -17,6 +18,9 @@ const STEER_RATE = 1.9; // road half-widths per second at full grip
 const CENTRIF = 0.5; // how hard bends push the car outward
 const X_LIMIT = 1.42; // how far the car can leave the centre line
 const KMH_PER_UNIT = 4;
+const NEAR_MISS_GAP = 0.7; // a pass closer than this (in road units) scores a near miss
+const OVERTAKE_POINTS = 50;
+const NEAR_MISS_POINTS = 250;
 
 /* ------------------------------------------------------------------ */
 /*  Renderer, scene, camera                                            */
@@ -99,6 +103,7 @@ scene.add(sunLight);
 
 const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
+const traffic = buildTraffic(scene, carEnv);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -168,15 +173,39 @@ const state = {
   off: 0,
   type: CAR_TYPES[0].id,
   color: 0,
+  score: 0,
+  crashKick: 0,
+  crashT: 0,
+  crashDur: 0.6,
+  crashCooldown: 0,
+  shake: 0,
 };
 
 let running = false;
+
+// Signed distance on the loop, in the range -TRACK_LEN/2 .. TRACK_LEN/2.
+const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
 const input = { left: false, right: false, gas: false, brake: false };
 const actButtons = [...document.querySelectorAll('#touch button')];
 const buttonFor = Object.fromEntries(actButtons.map((b) => [b.dataset.act, b]));
 const hintEl = document.getElementById('hint');
 const speedEl = document.getElementById('speed-val');
+const scoreValEl = document.getElementById('score-val');
+const toastEl = document.getElementById('toast');
+const flashEl = document.getElementById('flash');
+
+let lastScore = -1;
+let toastT = 0;
+
+function showToast(text, kind) {
+  toastEl.textContent = text;
+  toastEl.dataset.kind = kind;
+  toastEl.classList.remove('show');
+  void toastEl.offsetWidth;
+  toastEl.classList.add('show');
+  toastT = kind === 'crash' ? 1.3 : 1.1;
+}
 
 function setAct(act, on) {
   if (input[act] === on) return;
@@ -308,6 +337,16 @@ function startDrive() {
     input[act] = false;
     buttonFor[act].classList.remove('on');
   }
+  state.score = 0;
+  state.crashKick = 0;
+  state.crashT = 0;
+  state.crashCooldown = 0;
+  state.shake = 0;
+  lastScore = -1;
+  toastT = 0;
+  toastEl.classList.remove('show');
+  flashEl.classList.remove('on');
+  for (const t of traffic.cars) t.prevDelta = wrapDelta(t.s - state.pos);
   running = true;
   hintEl.classList.remove('hide');
   document.body.classList.remove('menu-open');
@@ -323,6 +362,11 @@ function startDrive() {
 function updateDrive(dt) {
   const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
+
+  // Crash timers run down as the car recovers.
+  state.crashT = Math.max(0, state.crashT - dt);
+  state.shake = Math.max(0, state.shake - dt * 2.2);
+  state.crashCooldown = Math.max(0, state.crashCooldown - dt);
 
   const pct = state.speed / MAX_SPEED;
   if (input.gas) state.speed += ACCEL * (1 - 0.55 * pct) * dt;
@@ -340,9 +384,76 @@ function updateDrive(dt) {
   const grip = clamp(state.speed / 9, 0, 1);
   const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * CENTRIF * grip;
   state.playerX += (steerIn * STEER_RATE * grip * (1 - 0.3 * off) - pull) * dt;
+
+  // A crash shoves the car sideways for a short moment.
+  if (state.crashKick !== 0) {
+    state.playerX += state.crashKick * dt;
+    state.crashKick *= Math.exp(-dt * 5);
+    if (Math.abs(state.crashKick) < 0.02) state.crashKick = 0;
+  }
   state.playerX = clamp(state.playerX, -X_LIMIT, X_LIMIT);
 
   state.pos = mod(state.pos + state.speed * dt, TRACK_LEN);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Traffic: crashes, overtakes and near misses                        */
+/* ------------------------------------------------------------------ */
+
+function crashInto(t) {
+  // The player loses most of the speed and is pushed away from the car.
+  state.speed = Math.min(state.speed * 0.2, 11);
+  const dir = state.playerX >= t.lane ? 1 : -1;
+  state.playerX = clamp(state.playerX + dir * 0.26, -X_LIMIT, X_LIMIT);
+  state.crashKick = dir * 1.9;
+  state.crashT = state.crashDur;
+  state.shake = 0.75;
+  state.crashCooldown = 1.0;
+
+  // The traffic car swerves and wobbles, then drives on.
+  t.hitCooldown = 1.0;
+  t.clean = false;
+  t.jolt = 1;
+  t.laneKick = -dir * 0.36;
+
+  showToast('Crash!', 'crash');
+  flashEl.classList.remove('on');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('on');
+}
+
+function updateTrafficPlay(dt) {
+  traffic.advance(dt);
+  for (const t of traffic.cars) {
+    const delta = wrapDelta(t.s - state.pos);
+    const lateral = Math.abs(state.playerX - t.lane) * ROAD_HALF;
+    const hitW = 0.88 + t.halfW;
+    const hitL = 1.95 + t.halfLen;
+
+    // The car is well behind the player again, so it can be scored next time.
+    if (delta > 40) t.clean = true;
+
+    // Bump: the cars overlap in both length and width.
+    if (t.hitCooldown <= 0 && state.crashCooldown <= 0 && Math.abs(delta) < hitL && lateral < hitW) {
+      crashInto(t);
+      t.prevDelta = delta;
+      continue;
+    }
+
+    // The player just moved from behind this car to in front of it.
+    const passed = t.prevDelta > 0 && delta <= 0 && t.prevDelta < 30;
+    if (passed && t.clean) {
+      const gap = lateral - hitW;
+      if (gap < NEAR_MISS_GAP) {
+        state.score += NEAR_MISS_POINTS;
+        showToast(`Near miss! +${NEAR_MISS_POINTS}`, 'near');
+      } else {
+        state.score += OVERTAKE_POINTS;
+        showToast(`Overtake +${OVERTAKE_POINTS}`, 'pass');
+      }
+    }
+    t.prevDelta = delta;
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -354,6 +465,7 @@ let lastKmh = -1;
 function updateScene(t) {
   const pos = state.pos;
   world.update(pos);
+  traffic.place(pos);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -365,23 +477,25 @@ function updateScene(t) {
 
     // Chase camera: behind and above the car, tilted with the hill.
     const shake = off * pct * 0.05;
+    const hit = state.shake;
     camera.position.set(
-      px,
-      cam.height - slope * cam.back + 0.03 + Math.sin(t * 53) * shake,
+      px + Math.sin(t * 71) * hit * 0.16,
+      cam.height - slope * cam.back + 0.03 + Math.sin(t * 53) * shake + Math.sin(t * 67 + 0.8) * hit * 0.12,
       cam.back
     );
     camera.lookAt(
-      px + state.steer * 1.4 * pct,
-      cam.lookY + slope * cam.lookAhead * 0.7 + Math.sin(t * 47 + 1) * shake,
+      px + state.steer * 1.4 * pct + Math.sin(t * 59) * hit * 0.1,
+      cam.lookY + slope * cam.lookAhead * 0.7 + Math.sin(t * 47 + 1) * shake + Math.sin(t * 73 + 2) * hit * 0.16,
       -cam.lookAhead
     );
 
-    // The car sits low in the middle of the screen.
-    car.position.set(px, 0.035, 0);
+    // The car sits low in the middle of the screen. After a crash it wobbles.
+    const wob = Math.sin((state.crashDur - state.crashT) * 32) * (state.crashT / state.crashDur);
+    car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 0);
     car.rotation.set(
-      Math.atan(slope),
-      -state.steer * 0.075,
-      state.steer * 0.04 + Math.sin(t * 61) * 0.02 * off * pct
+      Math.atan(slope) + Math.sin(t * 61) * 0.02 * off * pct,
+      -state.steer * 0.075 + wob * 0.17,
+      state.steer * 0.04 + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
     );
   } else {
     // Showroom view for the start menu: rear three-quarter angle.
@@ -399,14 +513,25 @@ function updateScene(t) {
     speedEl.textContent = String(kmh);
     lastKmh = kmh;
   }
+  if (state.score !== lastScore) {
+    scoreValEl.textContent = String(state.score);
+    lastScore = state.score;
+  }
 }
 
 const clock = new THREE.Clock();
 
 function animate() {
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (running) updateDrive(dt);
-  car.setBrake(running && input.brake);
+  if (running) {
+    updateDrive(dt);
+    updateTrafficPlay(dt);
+  }
+  if (toastT > 0) {
+    toastT -= dt;
+    if (toastT <= 0) toastEl.classList.remove('show');
+  }
+  car.setBrake(running && (input.brake || state.crashT > 0.2));
   car.update(dt);
   updateScene(clock.elapsedTime);
   renderer.render(scene, camera);
