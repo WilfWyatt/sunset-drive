@@ -58,11 +58,12 @@ body.menu-open #hud {
   visibility: hidden;
 }
 
-/* Frosted cream style shared by the speed pill, goal, score, hint and touch buttons. */
+/* Frosted cream style shared by the speed pill, goal, score, hint, mute and touch buttons. */
 #speed,
 #goal,
 #score,
 #hint,
+#mute,
 #touch button {
   background: var(--card);
   border: 1px solid var(--card-edge);
@@ -129,6 +130,58 @@ body.menu-open #hud {
   line-height: 1;
   letter-spacing: -0.02em;
   text-align: right;
+}
+
+/* Sound on/off button. It sits under the score pill and stays on top of the cards. */
+#mute {
+  position: fixed;
+  top: calc(var(--top) + 56px);
+  right: 20px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, color 0.15s ease, top 0.2s ease;
+}
+
+#mute svg {
+  display: none;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+#mute[aria-pressed="false"] .snd-on {
+  display: block;
+}
+
+#mute[aria-pressed="true"] .snd-off {
+  display: block;
+}
+
+#mute[aria-pressed="true"] {
+  color: #d2341c;
+}
+
+#mute:active {
+  transform: scale(0.94);
+}
+
+#mute:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.35);
+  outline-offset: 2px;
+}
+
+/* No score pill on the start menu, so the mute button moves up. */
+body.menu-open #mute {
+  top: var(--top);
 }
 
 /* Run goal: timer, goal progress and saved bests. */
@@ -940,6 +993,13 @@ body.run-over #hint {
 
   #speed-val {
     font-size: 23px;
+  }
+
+  #mute {
+    top: calc(var(--top) + 48px);
+    right: 12px;
+    width: 42px;
+    height: 42px;
   }
 
   #score-val {
