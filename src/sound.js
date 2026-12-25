@@ -1,0 +1,237 @@
+/* ------------------------------------------------------------------ */
+/*  Sound: engine note, whooshes, crash and goal tones                 */
+/* ------------------------------------------------------------------ */
+
+// All sounds are made in the browser with the Web Audio API. There are no
+// sound files. The browser starts audio after the first tap or key press.
+
+const MUTE_KEY = 'sunset-drive-muted-v1'; // local storage key for the mute setting
+const MASTER_LEVEL = 0.9;
+
+function readMuted() {
+  try {
+    return localStorage.getItem(MUTE_KEY) === '1';
+  } catch {
+    /* Storage is blocked, so start with sound on. */
+    return false;
+  }
+}
+
+function noiseBuffer(ctx) {
+  const len = Math.floor(ctx.sampleRate * 0.8);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  return buf;
+}
+
+export function createSound() {
+  const muteBtn = document.getElementById('mute');
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+  let master = null;
+  let noise = null;
+  let eng = null;
+  let engineOn = false;
+  let muted = readMuted();
+
+  const showMute = () => muteBtn.setAttribute('aria-pressed', String(muted));
+  showMute();
+  muteBtn.addEventListener('click', toggle);
+
+  // Build the audio graph on the first tap, click or key press.
+  function ensure() {
+    if (ctx) return true;
+    if (!AudioCtx) return false;
+    try {
+      ctx = new AudioCtx();
+    } catch {
+      ctx = null;
+      return false;
+    }
+    master = ctx.createGain();
+    master.gain.value = muted ? 0 : MASTER_LEVEL;
+    master.connect(ctx.destination);
+    noise = noiseBuffer(ctx);
+
+    // Engine: a saw and a square an octave apart, through a low-pass filter.
+    const saw = ctx.createOscillator();
+    saw.type = 'sawtooth';
+    saw.frequency.value = 46;
+    const sub = ctx.createOscillator();
+    sub.type = 'square';
+    sub.frequency.value = 23;
+    const subGain = ctx.createGain();
+    subGain.gain.value = 0.4;
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowpass';
+    low.frequency.value = 320;
+    low.Q.value = 1.1;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    saw.connect(low);
+    sub.connect(subGain).connect(low);
+    low.connect(gain).connect(master);
+    saw.start();
+    sub.start();
+    eng = { saw, sub, low, gain };
+    return true;
+  }
+
+  function unlock() {
+    if (!ensure()) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+
+  // Engine note: pitch and tone rise with speed. Gas adds a little more.
+  function setEngine(on, pct, gas) {
+    if (!ctx || !eng) return;
+    const now = ctx.currentTime;
+    if (on) {
+      const p = Math.min(1, Math.max(0, pct));
+      const f = 46 + 152 * p + (gas ? 9 : 0);
+      eng.saw.frequency.setTargetAtTime(f, now, 0.05);
+      eng.sub.frequency.setTargetAtTime(f * 0.5, now, 0.05);
+      eng.low.frequency.setTargetAtTime(300 + 1500 * p + (gas ? 450 : 0), now, 0.06);
+      eng.gain.gain.setTargetAtTime(0.04 + 0.06 * p + (gas ? 0.015 : 0), now, 0.06);
+    } else if (engineOn) {
+      eng.gain.gain.setTargetAtTime(0, now, 0.08);
+    }
+    engineOn = on;
+  }
+
+  // A band of noise that sweeps up and back down: the sound of a car going by.
+  function whoosh(dur, f0, f1, f2, level, q) {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    src.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.Q.value = q;
+    bp.frequency.setValueAtTime(f0, now);
+    bp.frequency.exponentialRampToValueAtTime(f1, now + dur * 0.45);
+    bp.frequency.exponentialRampToValueAtTime(f2, now + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.exponentialRampToValueAtTime(level, now + dur * 0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(bp).connect(g).connect(master);
+    src.start(now, Math.random() * 0.4);
+    src.stop(now + dur + 0.03);
+  }
+
+  // A traffic car goes by: a short, soft whoosh.
+  function pass() {
+    whoosh(0.34, 360, 900, 320, 0.4, 0.8);
+  }
+
+  // A near miss: a longer, brighter whoosh.
+  function nearMiss() {
+    whoosh(0.5, 650, 3000, 900, 0.65, 1.3);
+  }
+
+  function tone(freq, at, dur, level, type = 'triangle') {
+    const o = ctx.createOscillator();
+    o.type = type;
+    o.frequency.value = freq;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(level, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g).connect(master);
+    o.start(at);
+    o.stop(at + dur + 0.03);
+  }
+
+  // Crash or barrier hit. level 1 is a full crash; a lower level is a lighter hit.
+  function crash(level = 1) {
+    if (!ctx || muted) return;
+    const v = Math.max(0.1, Math.min(1, level));
+    const now = ctx.currentTime;
+
+    // Low thump: a sine that falls from 160 Hz to 38 Hz.
+    const thump = ctx.createOscillator();
+    thump.type = 'sine';
+    thump.frequency.setValueAtTime(160, now);
+    thump.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+    const tg = ctx.createGain();
+    tg.gain.setValueAtTime(0.0001, now);
+    tg.gain.exponentialRampToValueAtTime(0.7 * v, now + 0.015);
+    tg.gain.exponentialRampToValueAtTime(0.35 * v, now + 0.09);
+    tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    thump.connect(tg).connect(master);
+    thump.start(now);
+    thump.stop(now + 0.53);
+
+    // Crunch: a noise burst with a falling low-pass filter.
+    const src = ctx.createBufferSource();
+    src.buffer = noise;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(3000, now);
+    lp.frequency.exponentialRampToValueAtTime(200, now + 0.45);
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.exponentialRampToValueAtTime(0.6 * v, now + 0.01);
+    ng.gain.exponentialRampToValueAtTime(0.25 * v, now + 0.12);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    src.connect(lp).connect(ng).connect(master);
+    src.start(now, Math.random() * 0.2);
+    src.stop(now + 0.53);
+  }
+
+  // Goal reached: a short rising chime.
+  function goal() {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime + 0.02;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => tone(f, now + i * 0.09, i === notes.length - 1 ? 0.45 : 0.22, 0.14));
+  }
+
+  // Time is up: a rising chord when the goal was reached, falling notes when not.
+  function timeUp(reached) {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime + 0.03;
+    if (reached) {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((f, i) => tone(f, now + i * 0.1, i === notes.length - 1 ? 0.7 : 0.3, 0.13));
+      tone(261.63, now, 0.8, 0.08, 'sine');
+    } else {
+      tone(392, now, 0.34, 0.13);
+      tone(329.63, now + 0.2, 0.36, 0.13);
+      tone(261.63, now + 0.42, 0.62, 0.14);
+    }
+  }
+
+  function toggle() {
+    muted = !muted;
+    try {
+      localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+    } catch {
+      /* The mute button still works without storage. */
+    }
+    if (ctx) master.gain.setTargetAtTime(muted ? 0 : MASTER_LEVEL, ctx.currentTime, 0.02);
+    showMute();
+  }
+
+  // Phone browsers pause audio in the background. Resume on the next touch or key.
+  const wake = () => {
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  };
+  window.addEventListener('pointerdown', wake, { passive: true });
+  window.addEventListener('keydown', wake);
+
+  return {
+    unlock,
+    setEngine,
+    pass,
+    nearMiss,
+    crash,
+    goal,
+    timeUp,
+    toggle,
+    isMuted: () => muted,
+  };
+}
