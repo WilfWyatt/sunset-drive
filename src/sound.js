@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/*  Sound: engine note, whooshes, crash and goal tones                 */
+/*  Sound: engine note, tyre squeal, whooshes, crash and goal tones    */
 /* ------------------------------------------------------------------ */
 
 // All sounds are made in the browser with the Web Audio API. There are no
@@ -32,6 +32,7 @@ export function createSound() {
   let master = null;
   let noise = null;
   let eng = null;
+  let squeal = null;
   let engineOn = false;
   let muted = readMuted();
 
@@ -75,6 +76,25 @@ export function createSound() {
     saw.start();
     sub.start();
     eng = { saw, sub, low, gain };
+
+    // Tyre squeal: a thin band of high noise under a gain that follows the slide.
+    const sq = ctx.createBufferSource();
+    sq.buffer = noise;
+    sq.loop = true;
+    const sqBp = ctx.createBiquadFilter();
+    sqBp.type = 'bandpass';
+    sqBp.frequency.value = 1500;
+    sqBp.Q.value = 3.5;
+    const sqPeak = ctx.createBiquadFilter();
+    sqPeak.type = 'peaking';
+    sqPeak.frequency.value = 2600;
+    sqPeak.Q.value = 2.5;
+    sqPeak.gain.value = 6;
+    const sqGain = ctx.createGain();
+    sqGain.gain.value = 0;
+    sq.connect(sqBp).connect(sqPeak).connect(sqGain).connect(master);
+    sq.start();
+    squeal = { bp: sqBp, gain: sqGain };
     return true;
   }
 
@@ -98,6 +118,15 @@ export function createSound() {
       eng.gain.gain.setTargetAtTime(0, now, 0.08);
     }
     engineOn = on;
+  }
+
+  // Tyre squeal: amount runs 0 .. 1 and follows how hard the tyres slide.
+  function setSlip(amount) {
+    if (!ctx || !squeal) return;
+    const a = Math.min(1, Math.max(0, amount));
+    const now = ctx.currentTime;
+    squeal.gain.gain.setTargetAtTime(0.2 * a * a, now, 0.05);
+    squeal.bp.frequency.setTargetAtTime(1500 + 1000 * a, now, 0.08);
   }
 
   // A band of noise that sweeps up and back down: the sound of a car going by.
@@ -226,6 +255,7 @@ export function createSound() {
   return {
     unlock,
     setEngine,
+    setSlip,
     pass,
     nearMiss,
     crash,
