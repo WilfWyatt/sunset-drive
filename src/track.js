@@ -28,7 +28,7 @@ export const SEG_LEN = 3;
 
 // Curves: each entry bends the road over [start, start + len].
 // amount is the peak curvature. Positive bends right, negative bends left.
-const CURVES = [
+export const CURVES = [
   { start: 140, len: 280, amount: 0.003 },
   { start: 520, len: 280, amount: -0.003 },
   { start: 880, len: 180, amount: 0.004 },

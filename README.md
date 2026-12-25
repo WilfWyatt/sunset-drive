@@ -42,6 +42,9 @@ Each run lasts 60 seconds. Score 1,000 points before the timer runs out.
 
 The game saves your best score and your best distance in your browser (local storage). The top of the screen shows them next to the timer. A new run starts from your saved bests, and the **New best!** tag shows on the end card when you beat one.
 
+## Roadside
+The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The signs and barriers are scenery only: they do not stop the car.
+
 ## Run locally
 
 ```sh

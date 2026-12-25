@@ -3,7 +3,6 @@ import {
   TAU,
   mod,
   mulberry32,
-  TRACK_LEN,
   SEG_LEN,
   ROAD_HALF,
   SHOULDER,
@@ -14,13 +13,11 @@ import {
   GROUND_Y,
   J0,
   SCOUNT,
-  VISIBLE,
   xs,
   ys,
   computeSamples,
-  sampleX,
-  elevationAt,
 } from './track.js';
+import { buildScenery } from './scenery.js';
 
 export const HAZE = 0xe2eef5;
 
@@ -320,111 +317,6 @@ function buildRoad(scene) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Roadside trees                                                     */
-/* ------------------------------------------------------------------ */
-
-function buildTrees(scene) {
-  const r = mulberry32(99173);
-  const items = [];
-  let s = 24;
-  while (s < TRACK_LEN - 12) {
-    for (const side of [-1, 1]) {
-      if (r() < 0.16) continue;
-      items.push({
-        s: mod(s + (r() - 0.5) * 9, TRACK_LEN),
-        side,
-        lat: ROAD_HALF + SHOULDER + 2.4 + Math.pow(r(), 1.6) * 26,
-        scale: 0.85 + r() * 0.8,
-        pine: r() < 0.42,
-        rot: r() * TAU,
-        tone: r(),
-      });
-    }
-    s += 12 + r() * 15;
-  }
-  const rounds = items.filter((t) => !t.pine);
-  const pines = items.filter((t) => t.pine);
-
-  const trunkGeo = new THREE.CylinderGeometry(0.2, 0.33, 2.3, 6);
-  trunkGeo.translate(0, 1.15, 0);
-  const trunkMesh = new THREE.InstancedMesh(
-    trunkGeo,
-    new THREE.MeshLambertMaterial({ color: 0x7b5233, flatShading: true }),
-    items.length
-  );
-
-  const roundGeo = new THREE.IcosahedronGeometry(1.5, 1);
-  roundGeo.translate(0, 3.4, 0);
-  const roundMesh = new THREE.InstancedMesh(
-    roundGeo,
-    new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
-    Math.max(1, rounds.length)
-  );
-  roundMesh.frustumCulled = false;
-  roundMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(roundMesh);
-
-  const pineGeo = new THREE.ConeGeometry(1.35, 3.6, 7);
-  pineGeo.translate(0, 3.3, 0);
-  const pineMesh = new THREE.InstancedMesh(
-    pineGeo,
-    new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true }),
-    Math.max(1, pines.length)
-  );
-  pineMesh.frustumCulled = false;
-  pineMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(pineMesh);
-
-  const roundPal = ['#3c8a42', '#4f9f4b', '#68b456', '#2f7c3d', '#7dbf5b', '#57a84e'].map(
-    (c) => new THREE.Color(c)
-  );
-  const pinePal = ['#2c7a46', '#37894e', '#236a3d', '#419455'].map((c) => new THREE.Color(c));
-  rounds.forEach((t, i) => {
-    roundMesh.setColorAt(i, roundPal[Math.floor(t.tone * roundPal.length)]);
-    t.leafMesh = roundMesh;
-    t.leafIndex = i;
-  });
-  pines.forEach((t, i) => {
-    pineMesh.setColorAt(i, pinePal[Math.floor(t.tone * pinePal.length)]);
-    t.leafMesh = pineMesh;
-    t.leafIndex = i;
-  });
-  if (roundMesh.instanceColor) roundMesh.instanceColor.needsUpdate = true;
-  if (pineMesh.instanceColor) pineMesh.instanceColor.needsUpdate = true;
-
-  trunkMesh.frustumCulled = false;
-  trunkMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(trunkMesh);
-
-  const dummy = new THREE.Object3D();
-  dummy.position.set(0, -500, 0);
-  dummy.scale.setScalar(0.001);
-  dummy.updateMatrix();
-  const hidden = dummy.matrix;
-
-  return function update(pos) {
-    const baseY = elevationAt(pos);
-    for (let i = 0; i < items.length; i++) {
-      const t = items[i];
-      const d = mod(t.s - pos, TRACK_LEN);
-      let m = hidden;
-      if (d <= VISIBLE) {
-        dummy.position.set(sampleX(d) + t.side * t.lat, elevationAt(t.s) - baseY + GROUND_Y, -d);
-        dummy.rotation.set(0, t.rot, 0);
-        dummy.scale.setScalar(t.scale);
-        dummy.updateMatrix();
-        m = dummy.matrix;
-      }
-      trunkMesh.setMatrixAt(i, m);
-      t.leafMesh.setMatrixAt(t.leafIndex, m);
-    }
-    trunkMesh.instanceMatrix.needsUpdate = true;
-    roundMesh.instanceMatrix.needsUpdate = true;
-    pineMesh.instanceMatrix.needsUpdate = true;
-  };
-}
-
-/* ------------------------------------------------------------------ */
 /*  World                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -432,7 +324,7 @@ export function buildWorld(scene, renderer) {
   const sky = buildSky(scene);
   const updateRoad = buildRoad(scene);
   const updateGround = buildGround(scene, renderer);
-  const updateTrees = buildTrees(scene);
+  const scenery = buildScenery(scene);
 
   return {
     sky,
@@ -440,7 +332,7 @@ export function buildWorld(scene, renderer) {
       computeSamples(pos);
       updateRoad(pos);
       updateGround(pos);
-      updateTrees(pos);
+      scenery.update(pos);
     },
   };
 }
