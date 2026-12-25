@@ -33,7 +33,7 @@ function formatTime(sec) {
 }
 
 // Returns the goal helpers. `state` holds score, dist, timeLeft and goalHit.
-export function createGoal({ onAgain, onMenu }) {
+export function createGoal({ onAgain, onMenu, onGoal }) {
   const goalEl = document.getElementById('goal');
   const timeValEl = document.getElementById('time-val');
   const goalValEl = document.getElementById('goal-val');
@@ -114,6 +114,7 @@ export function createGoal({ onAgain, onMenu }) {
       if (!state.goalHit && state.score >= GOAL_POINTS) {
         state.goalHit = true;
         text += ' · Goal reached!';
+        if (onGoal) onGoal();
       }
       showToast(text, kind);
     },
