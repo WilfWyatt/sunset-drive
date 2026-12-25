@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { ROAD_Y, elevationAt, sampleX } from './track.js';
 
 /* ------------------------------------------------------------------ */
-/*  Headlights: two pools of light on the road ahead of the player car */
+/*  Headlights: two pools of light on the road ahead of the player car.  */
+/*  On a wet road the pools show up brighter.                            */
 /* ------------------------------------------------------------------ */
 
 // Distance ahead of the car where each beam starts and fades out.
@@ -65,17 +66,19 @@ export function createHeadlights(scene) {
   mesh.visible = false;
   scene.add(mesh);
 
-  let lastLevel = -1;
+  let lastOpacity = -1;
 
   // pos is the car's place on the track, px its sideways offset in road
-  // units, and level runs 0 .. 1 with the night.
-  function update(posOnTrack, px, level) {
+  // units, level runs 0 .. 1 with the night, and wet runs 0 .. 1 with the
+  // rain. The pools shine brighter on the wet road.
+  function update(posOnTrack, px, level, wet = 0) {
     const on = level > 0.01;
     mesh.visible = on;
     if (!on) return;
-    if (level !== lastLevel) {
-      mat.opacity = 0.55 * level;
-      lastLevel = level;
+    const opacity = 0.55 * level * (1 + 0.3 * wet);
+    if (opacity !== lastOpacity) {
+      mat.opacity = opacity;
+      lastOpacity = opacity;
     }
 
     const baseY = elevationAt(posOnTrack);
