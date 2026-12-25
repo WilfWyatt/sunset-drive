@@ -1,11 +1,23 @@
 import * as THREE from 'three';
 import './style.css';
-import { TAU, TRACK_LEN, ROAD_HALF, clamp, lerp, mod, curveAt, elevationAt } from './track.js';
+import {
+  TAU,
+  TRACK_LEN,
+  ROAD_HALF,
+  BARRIER_LAT,
+  BARRIER_MIN_CURVE,
+  clamp,
+  lerp,
+  mod,
+  curveAt,
+  elevationAt,
+} from './track.js';
 import { buildWorld, HAZE } from './world.js';
 import { buildCar, CAR_TYPES } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
-import { createGoal, RUN_TIME } from './goal.js';
+import { createGoal, RUN_TIME, GOAL_POINTS } from './goal.js';
+import { createSound } from './sound.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -23,6 +35,10 @@ const KMH_PER_UNIT = 4;
 const NEAR_MISS_GAP = 0.7; // a pass closer than this (in road units) scores a near miss
 const OVERTAKE_POINTS = 50;
 const NEAR_MISS_POINTS = 250;
+const CAR_HALF_W = 0.88; // half the player car width, in road units
+const BARRIER_X = (BARRIER_LAT - CAR_HALF_W) / ROAD_HALF; // car centre when it touches a barrier
+const BARRIER_CUT = 0.62; // share of the speed kept at the moment of the hit
+const BARRIER_DRAG = 60; // a car that scrapes a barrier slows down fast
 
 /* ------------------------------------------------------------------ */
 /*  Renderer, scene, camera                                            */
@@ -106,6 +122,7 @@ scene.add(sunLight);
 const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
+const sound = createSound();
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -183,6 +200,7 @@ const state = {
   crashT: 0,
   crashDur: 0.6,
   crashCooldown: 0,
+  barrierCool: 0,
   shake: 0,
 };
 
@@ -234,6 +252,11 @@ const KEYMAP = {
 };
 
 function onKey(e, down) {
+  // M turns sound on or off at any time, in the menu and while driving.
+  if (e.code === 'KeyM') {
+    if (down && !e.repeat) sound.toggle();
+    return;
+  }
   if (!running || ended) {
     // Enter starts a drive, or a new one from the end card, unless a button
     // already has the focus.
@@ -282,7 +305,7 @@ for (const btn of actButtons) {
 /* ------------------------------------------------------------------ */
 
 const menu = createMenu({ state, car, onStart: startDrive });
-const goal = createGoal({ onAgain: startDrive, onMenu: showMenu });
+const goal = createGoal({ onAgain: startDrive, onMenu: showMenu, onGoal: () => sound.goal() });
 
 /* ------------------------------------------------------------------ */
 /*  Run flow: start, end, back to the menu                             */
@@ -306,6 +329,7 @@ function resetRun() {
   state.crashKick = 0;
   state.crashT = 0;
   state.crashCooldown = 0;
+  state.barrierCool = 0;
   state.shake = 0;
   goal.reset(state);
   lastScore = -1;
@@ -324,6 +348,7 @@ function resetRun() {
 
 function startDrive() {
   if (running && !ended) return;
+  sound.unlock();
   resetRun();
   ended = false;
   running = true;
@@ -347,6 +372,7 @@ function endRun() {
   toastT = 0;
   toastEl.classList.remove('show');
   goal.end(state);
+  sound.timeUp(state.score >= GOAL_POINTS);
   document.body.classList.add('run-over');
 }
 
@@ -373,6 +399,7 @@ function updateDrive(dt) {
   state.crashT = Math.max(0, state.crashT - dt);
   state.shake = Math.max(0, state.shake - dt * 2.2);
   state.crashCooldown = Math.max(0, state.crashCooldown - dt);
+  state.barrierCool = Math.max(0, state.barrierCool - dt);
 
   const pct = state.speed / MAX_SPEED;
   if (input.gas) state.speed += ACCEL * (1 - 0.55 * pct) * dt;
@@ -399,6 +426,24 @@ function updateDrive(dt) {
   }
   state.playerX = clamp(state.playerX, -X_LIMIT, X_LIMIT);
 
+  // Bend barriers block the car on the outside of the turn. The car stops
+  // at the rail and loses speed.
+  if (Math.abs(kappa) >= BARRIER_MIN_CURVE) {
+    const side = kappa > 0 ? -1 : 1; // the outside of the bend
+    const limit = side * BARRIER_X;
+    const hit = side > 0 ? state.playerX > limit : state.playerX < limit;
+    if (hit) {
+      state.playerX = limit;
+      if (state.barrierCool <= 0 && state.speed > 4) {
+        state.speed *= BARRIER_CUT;
+        state.shake = Math.max(state.shake, 0.4);
+        state.barrierCool = 0.55;
+        sound.crash(0.55);
+      }
+      state.speed = Math.max(0, state.speed - BARRIER_DRAG * dt);
+    }
+  }
+
   state.pos = mod(state.pos + state.speed * dt, TRACK_LEN);
   state.dist += state.speed * dt;
 }
@@ -423,6 +468,7 @@ function crashInto(t) {
   t.jolt = 1;
   t.laneKick = -dir * 0.36;
 
+  sound.crash();
   showToast('Crash!', 'crash');
   flashEl.classList.remove('on');
   void flashEl.offsetWidth;
@@ -434,7 +480,7 @@ function updateTrafficPlay(dt) {
   for (const t of traffic.cars) {
     const delta = wrapDelta(t.s - state.pos);
     const lateral = Math.abs(state.playerX - t.lane) * ROAD_HALF;
-    const hitW = 0.88 + t.halfW;
+    const hitW = CAR_HALF_W + t.halfW;
     const hitL = 1.95 + t.halfLen;
 
     // The car is well behind the player again, so it can be scored next time.
@@ -452,8 +498,10 @@ function updateTrafficPlay(dt) {
     if (passed && t.clean) {
       const gap = lateral - hitW;
       if (gap < NEAR_MISS_GAP) {
+        sound.nearMiss();
         goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
       } else {
+        sound.pass();
         goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
       }
     }
@@ -540,6 +588,7 @@ function animate() {
     if (toastT <= 0) toastEl.classList.remove('show');
   }
   car.setBrake(running && !ended && (input.brake || state.crashT > 0.2));
+  sound.setEngine(running && !ended, state.speed / MAX_SPEED, input.gas);
   car.update(dt);
   updateScene(clock.elapsedTime);
   renderer.render(scene, camera);
