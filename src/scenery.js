@@ -379,7 +379,7 @@ export function buildScenery(scene) {
     mesh.frustumCulled = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(mesh);
-    layers.push({ mesh, items: list });
+    layers.push({ mesh, mat, items: list });
   }
 
   const dummy = new THREE.Object3D();
@@ -388,9 +388,10 @@ export function buildScenery(scene) {
   dummy.updateMatrix();
   const hidden = dummy.matrix.clone();
 
-  function updateSprites(pos) {
+  function updateSprites(pos, tint) {
     const baseY = elevationAt(pos);
     for (const layer of layers) {
+      layer.mat.color.copy(tint);
       for (let i = 0; i < layer.items.length; i++) {
         const t = layer.items[i];
         const d = mod(t.s - pos, TRACK_LEN);
@@ -411,9 +412,9 @@ export function buildScenery(scene) {
   const updateBarriers = buildBarriers(scene);
 
   return {
-    update(pos) {
-      updateBarriers(pos);
-      updateSprites(pos);
+    update(pos, tint) {
+      updateBarriers(pos, tint);
+      updateSprites(pos, tint);
     },
   };
 }
@@ -445,6 +446,9 @@ function buildBarriers(scene) {
   const cLow = new THREE.Color('#3a4150');
   const cRed = new THREE.Color('#e3432e');
   const cWhite = new THREE.Color('#f7f2e8');
+  const tLow = new THREE.Color();
+  const tRed = new THREE.Color();
+  const tWhite = new THREE.Color();
 
   let o = 0;
   const put = (x, y, z, c) => {
@@ -465,7 +469,10 @@ function buildBarriers(scene) {
     put(xa, ya + y1, z0, c);
   };
 
-  return function update(pos) {
+  return function update(pos, tint) {
+    tLow.copy(cLow).multiply(tint);
+    tRed.copy(cRed).multiply(tint);
+    tWhite.copy(cWhite).multiply(tint);
     o = 0;
     for (let k = 0; k < quads; k++) {
       const j = J0 + k;
@@ -473,14 +480,14 @@ function buildBarriers(scene) {
       if (Math.abs(cap) < BARRIER_MIN_CURVE) continue;
       const side = cap > 0 ? -1 : 1;
       const g = Math.floor(pos / SEG_LEN) + j;
-      const top = mod(Math.floor(g / 2), 2) === 0 ? cRed : cWhite;
+      const top = mod(Math.floor(g / 2), 2) === 0 ? tRed : tWhite;
       const xa = xs[k] + side * LAT;
       const xb = xs[k + 1] + side * LAT;
       const ya = ys[k] + ROAD_Y;
       const yb = ys[k + 1] + ROAD_Y;
       const z0 = -j * SEG_LEN;
       const z1 = -(j + 1) * SEG_LEN;
-      band(xa, ya, xb, yb, z0, z1, 0, LOW, cLow);
+      band(xa, ya, xb, yb, z0, z1, 0, LOW, tLow);
       band(xa, ya, xb, yb, z0, z1, LOW, TOP, top);
     }
     geo.setDrawRange(0, o / 3);

@@ -19,119 +19,6 @@ import {
 } from './track.js';
 import { buildScenery } from './scenery.js';
 
-export const HAZE = 0xe2eef5;
-
-/* ------------------------------------------------------------------ */
-/*  Sky backdrop                                                       */
-/* ------------------------------------------------------------------ */
-
-function puff(g, x, y, rx, ry, a) {
-  const gr = g.createRadialGradient(x, y - ry * 0.25, Math.min(rx, ry) * 0.15, x, y, Math.max(rx, ry));
-  gr.addColorStop(0, `rgba(255,255,255,${a})`);
-  gr.addColorStop(0.62, `rgba(255,255,255,${a * 0.72})`);
-  gr.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = gr;
-  g.beginPath();
-  g.ellipse(x, y, rx, ry, 0, 0, TAU);
-  g.fill();
-}
-
-const CLOUD_PARTS = [
-  [-78, 6, 54, 26],
-  [-36, -12, 60, 34],
-  [18, -20, 68, 38],
-  [72, -4, 56, 28],
-  [20, 10, 84, 28],
-  [-30, 14, 64, 24],
-];
-
-function drawCloud(g, x, y, s) {
-  for (const [dx, dy, rx, ry] of CLOUD_PARTS) puff(g, x + dx * s, y + dy * s, rx * s, ry * s, 0.92);
-}
-
-function drawRidge(g, baseY, amp, freq, phase, color) {
-  g.fillStyle = color;
-  g.beginPath();
-  g.moveTo(0, baseY + 6);
-  for (let x = 0; x <= 1024; x += 4) {
-    const u = x / 1024;
-    const a = Math.abs(Math.sin(u * freq * Math.PI + phase));
-    const b = 0.72 + 0.28 * Math.sin(u * 5.3 * Math.PI + phase * 1.9);
-    g.lineTo(x, baseY - amp * (0.3 + 0.7 * a) * b);
-  }
-  g.lineTo(1024, baseY + 6);
-  g.closePath();
-  g.fill();
-}
-
-function makeSkyTexture() {
-  const W = 1024;
-  const H = 552;
-  const HZ = 276; // eye level sits on this line
-  const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
-  const g = c.getContext('2d');
-
-  const grad = g.createLinearGradient(0, 0, 0, HZ);
-  grad.addColorStop(0, '#2461b8');
-  grad.addColorStop(0.45, '#4f8fd8');
-  grad.addColorStop(0.82, '#a5cbee');
-  grad.addColorStop(1, '#e2eef5');
-  g.fillStyle = grad;
-  g.fillRect(0, 0, W, HZ);
-  g.fillStyle = '#e2eef5';
-  g.fillRect(0, HZ, W, H - HZ);
-
-  // Low sun with a warm glow.
-  const sx = 588;
-  const sy = 236;
-  const glow = g.createRadialGradient(sx, sy, 4, sx, sy, 130);
-  glow.addColorStop(0, 'rgba(255, 248, 224, 1)');
-  glow.addColorStop(0.18, 'rgba(255, 232, 172, 0.92)');
-  glow.addColorStop(0.5, 'rgba(255, 214, 150, 0.3)');
-  glow.addColorStop(1, 'rgba(255, 214, 150, 0)');
-  g.fillStyle = glow;
-  g.fillRect(0, 0, W, H);
-  g.beginPath();
-  g.arc(sx, sy, 25, 0, TAU);
-  g.fillStyle = '#fff7e2';
-  g.fill();
-
-  drawCloud(g, 360, 122, 0.9);
-  drawCloud(g, 512, 78, 1.05);
-  drawCloud(g, 692, 166, 0.72);
-  drawCloud(g, 470, 206, 0.5);
-
-  drawRidge(g, HZ, 46, 7.2, 0.9, '#b6d2e5');
-  drawRidge(g, HZ, 25, 12.5, 2.4, '#9dc0cf');
-
-  // Soft haze over the feet of the hills.
-  const haze = g.createLinearGradient(0, HZ - 26, 0, HZ + 4);
-  haze.addColorStop(0, 'rgba(226, 238, 245, 0)');
-  haze.addColorStop(1, 'rgba(226, 238, 245, 1)');
-  g.fillStyle = haze;
-  g.fillRect(0, HZ - 26, W, 30);
-
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-function buildSky(scene) {
-  const group = new THREE.Group();
-  const mesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(2600, 1400),
-    new THREE.MeshBasicMaterial({ map: makeSkyTexture(), fog: false, depthWrite: false })
-  );
-  mesh.position.z = -760;
-  mesh.renderOrder = -10;
-  group.add(mesh);
-  scene.add(group);
-  return group;
-}
-
 /* ------------------------------------------------------------------ */
 /*  Ground ribbon                                                      */
 /* ------------------------------------------------------------------ */
@@ -267,6 +154,13 @@ function buildRoad(scene) {
   mesh.frustumCulled = false;
   scene.add(mesh);
 
+  // The road is not lit by the scene lights, so the dusk shade is applied
+  // to its colours directly.
+  const cAsphA = new THREE.Color();
+  const cAsphB = new THREE.Color();
+  const cRumble = new THREE.Color();
+  const cWhite = new THREE.Color();
+
   let o = 0;
   const put = (x, y, z, c) => {
     posArr[o] = x;
@@ -278,15 +172,19 @@ function buildRoad(scene) {
     o += 3;
   };
 
-  return function update(pos) {
+  return function update(pos, tint) {
+    cAsphA.copy(COL.asphA).multiply(tint);
+    cAsphB.copy(COL.asphB).multiply(tint);
+    cRumble.copy(COL.rumbleA).multiply(tint);
+    cWhite.copy(COL.white).multiply(tint);
     o = 0;
     for (let k = 0; k < quadCount; k++) {
       const j = J0 + k;
       const g = Math.floor(pos / SEG_LEN) + j;
       const even = mod(g, 2) === 0;
       const dashOn = mod(g, 4) < 2;
-      const roadC = even ? COL.asphA : COL.asphB;
-      const rumbleC = even ? COL.rumbleA : COL.white;
+      const roadC = even ? cAsphA : cAsphB;
+      const rumbleC = even ? cRumble : cWhite;
       const z0 = -j * SEG_LEN;
       const z1 = -(j + 1) * SEG_LEN;
       const xa = xs[k];
@@ -297,7 +195,7 @@ function buildRoad(scene) {
       for (let strip = 0; strip < 5; strip++) {
         let c = roadC;
         if (strip === 0 || strip === 4) c = rumbleC;
-        else if (strip === 2 && dashOn) c = COL.white;
+        else if (strip === 2 && dashOn) c = cWhite;
         const xl0 = xa + COLS[strip];
         const xr0 = xa + COLS[strip + 1];
         const xl1 = xb + COLS[strip];
@@ -320,19 +218,18 @@ function buildRoad(scene) {
 /*  World                                                              */
 /* ------------------------------------------------------------------ */
 
+// `tint` is the dusk colour multiplier for the road, barriers and sprites.
 export function buildWorld(scene, renderer) {
-  const sky = buildSky(scene);
   const updateRoad = buildRoad(scene);
   const updateGround = buildGround(scene, renderer);
   const scenery = buildScenery(scene);
 
   return {
-    sky,
-    update(pos) {
+    update(pos, tint) {
       computeSamples(pos);
-      updateRoad(pos);
+      updateRoad(pos, tint);
       updateGround(pos);
-      scenery.update(pos);
+      scenery.update(pos, tint);
     },
   };
 }
