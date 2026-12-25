@@ -1,0 +1,121 @@
+// Shared math and the shape of the track.
+
+export const TAU = Math.PI * 2;
+export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const mod = (n, m) => ((n % m) + m) % m;
+
+// Seeded random numbers keep the scenery in the same place on every load.
+export function mulberry32(seed) {
+  let a = seed;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/*  Track shape                                                        */
+/* ------------------------------------------------------------------ */
+
+// One full loop of the course, in world units. The length divides evenly
+// by the road sample step, the dash period and the grass tile size.
+export const TRACK_LEN = 2004;
+export const SEG_LEN = 3;
+
+// Curves: each entry bends the road over [start, start + len].
+// amount is the peak curvature. Positive bends right, negative bends left.
+const CURVES = [
+  { start: 140, len: 280, amount: 0.003 },
+  { start: 520, len: 280, amount: -0.003 },
+  { start: 880, len: 180, amount: 0.004 },
+  { start: 1080, len: 180, amount: -0.004 },
+  { start: 1340, len: 240, amount: 0.0035 },
+  { start: 1660, len: 240, amount: -0.0035 },
+];
+
+// Hills: elevation bumps. Positive goes up, negative goes down.
+const HILLS = [
+  { start: 60, len: 300, amount: 7.5 },
+  { start: 430, len: 280, amount: -5 },
+  { start: 760, len: 260, amount: 6.5 },
+  { start: 1130, len: 280, amount: 10 },
+  { start: 1500, len: 260, amount: -5.5 },
+];
+
+// Smooth bump: zero at both ends, one at the middle, zero slope at the ends.
+function bump(s, start, len) {
+  const d = s - start;
+  if (d <= 0 || d >= len) return 0;
+  const u = Math.sin((Math.PI * d) / len);
+  return u * u;
+}
+
+export function curveAt(s) {
+  const t = mod(s, TRACK_LEN);
+  let k = 0;
+  for (const c of CURVES) k += c.amount * bump(t, c.start, c.len);
+  return k;
+}
+
+export function elevationAt(s) {
+  const t = mod(s, TRACK_LEN);
+  let y = 0;
+  for (const h of HILLS) y += h.amount * bump(t, h.start, h.len);
+  return y;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Road profile and look-ahead samples                                */
+/* ------------------------------------------------------------------ */
+
+export const ROAD_HALF = 4.6;
+export const SHOULDER = 0.7;
+export const DASH_HALF = 0.17;
+export const ROAD_Y = 0.03;
+
+export const GROUND_HALF = 420;
+export const GROUND_TILE = 12;
+export const GROUND_Y = -0.08;
+
+// A few samples behind the car so the road reaches the bottom of the screen,
+// then the full visible distance ahead.
+export const J0 = -4;
+const J1 = 92;
+export const SCOUNT = J1 - J0 + 1;
+export const VISIBLE = J1 * SEG_LEN - 6;
+
+export const xs = new Float32Array(SCOUNT);
+export const ys = new Float32Array(SCOUNT);
+
+// Road centerline ahead of the car, relative to the road under the car.
+// x grows as the road bends, y is the height above the road at the car.
+export function computeSamples(pos) {
+  const baseY = elevationAt(pos);
+  let heading = 0;
+  let x = 0;
+  for (let k = 0; k < SCOUNT; k++) {
+    const j = J0 + k;
+    const s = pos + j * SEG_LEN;
+    if (j > 0) {
+      const kappa = curveAt(pos + (j - 0.5) * SEG_LEN);
+      const headingMid = heading + 0.5 * kappa * SEG_LEN;
+      x += headingMid * SEG_LEN;
+      heading += kappa * SEG_LEN;
+    }
+    xs[k] = x;
+    ys[k] = elevationAt(s) - baseY;
+  }
+}
+
+// Road center offset at a distance ahead (0 .. VISIBLE).
+export function sampleX(d) {
+  const f = d / SEG_LEN - J0;
+  const k = Math.floor(f);
+  if (k < 0) return xs[0];
+  if (k >= SCOUNT - 1) return xs[SCOUNT - 1];
+  return lerp(xs[k], xs[k + 1], f - k);
+}
