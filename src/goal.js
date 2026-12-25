@@ -2,7 +2,7 @@
 /*  Run goal, saved bests and the end-of-run card                      */
 /* ------------------------------------------------------------------ */
 
-export const RUN_TIME = 60; // seconds in one run
+export const RUN_TIME = 90; // seconds in one run
 export const GOAL_POINTS = 1000; // score to reach before the timer runs out
 const LOW_TIME = 10; // the timer turns red below this many seconds
 const M_PER_UNIT = 4 / 3.6; // one road unit is one second at 4 km/h

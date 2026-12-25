@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a car type and colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Each run lasts 60 seconds: score 1,000 points before the timer runs out.
+Drive along a sunset road with bends and hills. Pick a car type and colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Each run lasts 90 seconds: the sun drops as you drive, from day into night. Score 1,000 points before the timer runs out.
 
 ## Play
 
@@ -33,7 +33,7 @@ Slow cars, vans and pickups drive in all three lanes. They are slower than you, 
 
 ## Run goal
 
-Each run lasts 60 seconds. Score 1,000 points before the timer runs out.
+Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 - The timer counts down at the top of the screen. It turns red in the last 10 seconds.
 - The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
@@ -49,6 +49,13 @@ The game saves your best score and your best distance in your browser (local sto
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
 - **Bends:** bends push the car toward the outside. Steer into the bend and start early.
+
+## Dusk
+
+The run starts in daylight and ends at night. The sun sinks toward the hills and sets as the timer counts down. The sky turns from blue to gold, orange and then deep blue, the hills and trees darken, and stars come out.
+
+- **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. Traffic cars switch on their lights too.
+- **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
 
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car: it cannot drive through them, and it drops speed when it hits one. The signs, trees and bushes do not block the car.
