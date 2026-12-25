@@ -54,7 +54,7 @@ The game saves your best score and your best distance in your browser (local sto
 
 The run starts in daylight and ends at night. The sun sinks toward the hills and sets as the timer counts down. The sky turns from blue to gold, orange and then deep blue, the hills and trees darken, and stars come out.
 
-- **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. Traffic cars switch on their lights too.
+- **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they stay straight and reach across the edge of the road. Traffic cars switch on their lights too.
 - **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
 
 ## Rain and the wet road
@@ -63,7 +63,7 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 
 - **Rain:** pale streaks of water fall around the view for the rest of the run.
 - **Headlights:** the light pools in front of your car and the traffic cars shine brighter on the wet road.
-- **Tail lights:** each traffic car leaves two red streaks on the wet road behind it. Your own rear lamps leave a red glow on the road under the car, and it grows much stronger when you brake.
+- **Tail lights:** each traffic car leaves two red streaks on the wet road behind it. A streak dims with the haze as the car drives away. Your own rear lamps leave a red glow on the road under the car, and it grows much stronger when you brake.
 - **Sky sheen:** the far road picks up the colour of the sky near the horizon, so the wet tarmac shines as it fades into the haze.
 
 ## Roadside

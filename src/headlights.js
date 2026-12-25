@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { ROAD_Y, elevationAt, sampleX } from './track.js';
+import { ROAD_Y, elevationAt } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Headlights: two pools of light on the road ahead of the player car.  */
+/*  The beams point straight ahead, like real lamps: on a bend they stay  */
+/*  straight and cross the road edge instead of turning with the road.   */
 /*  On a wet road the pools show up brighter.                            */
 /* ------------------------------------------------------------------ */
 
@@ -86,7 +88,7 @@ export function createHeadlights(scene) {
     for (let b = 0; b < 2; b++) {
       const side = b === 0 ? -1 : 1;
       for (const d of STATIONS) {
-        const cx = px + sampleX(d) + side * (0.62 + 0.03 * d);
+        const cx = px + side * (0.62 + 0.03 * d);
         const hw = 0.25 + 0.115 * d;
         const y = elevationAt(posOnTrack + d) - baseY + ROAD_Y + 0.03;
         const z = -d;
