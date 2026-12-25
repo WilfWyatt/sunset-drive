@@ -515,6 +515,8 @@ export function buildCar(scene, env) {
 
   let brakeTarget = 0;
   let brakeLevel = 0;
+  let nightTarget = 0;
+  let nightLevel = 0;
 
   root.setStyle = (typeId, colorHex) => {
     for (const id of Object.keys(models)) models[id].visible = id === typeId;
@@ -525,15 +527,22 @@ export function buildCar(scene, env) {
     brakeTarget = on ? 1 : 0;
   };
 
+  // Night runs 0 .. 1. The running lamps come on, and braking glows more.
+  root.setNight = (v) => {
+    nightTarget = v;
+  };
+
   root.update = (dt) => {
+    nightLevel += (nightTarget - nightLevel) * Math.min(1, dt * 6);
+    if (Math.abs(nightTarget - nightLevel) < 0.002) nightLevel = nightTarget;
     brakeLevel += (brakeTarget - brakeLevel) * Math.min(1, dt * (brakeTarget > brakeLevel ? 26 : 9));
     if (Math.abs(brakeTarget - brakeLevel) < 0.002) brakeLevel = brakeTarget;
 
     M.tail.color.copy(TAIL_OFF).lerp(TAIL_ON, brakeLevel);
-    M.tail.emissiveIntensity = mix(0.5, 4.2, brakeLevel);
+    M.tail.emissiveIntensity = mix(mix(0.5, 2.6, nightLevel), mix(4.2, 5.6, nightLevel), brakeLevel);
     M.brake.color.copy(BAR_OFF).lerp(BAR_ON, brakeLevel);
-    M.brake.emissiveIntensity = mix(0, 4, brakeLevel);
-    M.glow.opacity = brakeLevel * 0.85;
+    M.brake.emissiveIntensity = mix(mix(0, 1.8, nightLevel), mix(4, 5.6, nightLevel), brakeLevel);
+    M.glow.opacity = mix(brakeLevel * 0.85, 0.22 + brakeLevel * 0.78, nightLevel);
   };
 
   root.setStyle(CAR_TYPES[0].id, CAR_COLORS[0].hex);

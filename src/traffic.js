@@ -243,6 +243,34 @@ function buildPickup(M, paint) {
 /*  Traffic system                                                     */
 /* ------------------------------------------------------------------ */
 
+// A soft wedge of headlight light on the road in front of a car. The rows
+// are [z, half width, brightness]; the bright centre line fades to both sides.
+function makeBeamGeometry() {
+  const rows = [
+    [0, 0.75, 0.9],
+    [-3.5, 1.3, 0.62],
+    [-10, 2.4, 0],
+  ];
+  const pos = new Float32Array(rows.length * 9);
+  const col = new Float32Array(rows.length * 9);
+  const idx = [];
+  rows.forEach(([z, hw, f], i) => {
+    const o = i * 9;
+    pos.set([-hw, 0, z, 0, 0, z, hw, 0, z], o);
+    col.set([0, 0, 0, f, f * 0.93, f * 0.78, 0, 0, 0], o);
+    if (i < rows.length - 1) {
+      const a = i * 3;
+      const c = a + 3;
+      idx.push(a, a + 1, c + 1, a, c + 1, c, a + 1, a + 2, c + 2, a + 1, c + 2, c + 1);
+    }
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  return geo;
+}
+
 // Returns the traffic cars and two helpers. `advance` moves the cars on
 // the loop; `place` puts visible cars on the road for the camera.
 export function buildTraffic(scene, env) {
@@ -251,6 +279,18 @@ export function buildTraffic(scene, env) {
   const rand = mulberry32(60142);
   const cars = [];
   let time = 0;
+
+  const beamGeo = makeBeamGeometry();
+  const beamMat = new THREE.MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+    side: THREE.DoubleSide,
+  });
+  let beamsOn = false;
 
   for (let laneIdx = 0; laneIdx < LANES.length; laneIdx++) {
     for (let i = 0; i < PER_LANE; i++) {
@@ -261,9 +301,16 @@ export function buildTraffic(scene, env) {
       root.visible = false;
       scene.add(root);
 
+      const beam = new THREE.Mesh(beamGeo, beamMat);
+      beam.position.set(0, 0.055, -built.halfLen - 0.05);
+      beam.renderOrder = 3;
+      beam.visible = false;
+      root.add(beam);
+
       const s = mod(BASE_S[laneIdx] + i * (TRACK_LEN / PER_LANE) + (rand() - 0.5) * 50, TRACK_LEN);
       cars.push({
         root,
+        beam,
         kind,
         s,
         lane: LANES[laneIdx],
@@ -282,6 +329,19 @@ export function buildTraffic(scene, env) {
 
   return {
     cars,
+
+    // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
+    setNight(v) {
+      const n = Math.min(1, Math.max(0, v));
+      M.head.emissiveIntensity = 0.55 + 2.65 * n;
+      M.tail.emissiveIntensity = 1.5 + 1.9 * n;
+      beamMat.opacity = 0.4 * n;
+      const on = n > 0.01;
+      if (on !== beamsOn) {
+        beamsOn = on;
+        for (const t of cars) t.beam.visible = on;
+      }
+    },
 
     advance(dt) {
       time += dt;
