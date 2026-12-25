@@ -43,6 +43,13 @@ Each run lasts 60 seconds. Score 1,000 points before the timer runs out.
 
 The game saves your best score and your best distance in your browser (local storage). The top of the screen shows them next to the timer. A new run starts from your saved bests, and the **New best!** tag shows on the end card when you beat one.
 
+## Handling
+
+- **Steering:** the car turns the way you press. It keeps some of its sideways speed, so it slides a little before it takes the line you ask for.
+- **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
+- **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
+- **Bends:** bends push the car toward the outside. Steer into the bend and start early.
+
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car: it cannot drive through them, and it drops speed when it hits one. The signs, trees and bushes do not block the car.
 
@@ -51,6 +58,7 @@ The sides of the road are filled with 2D pixel-art trees, pines and low bushes, 
 The game makes its own sounds in your browser with the Web Audio API. There are no sound files.
 
 - **Engine:** a low note that rises in pitch with your speed.
+- **Tyre squeal:** a hiss that rises when the car slides on the road.
 - **Overtake:** a short, soft whoosh as a traffic car goes by.
 - **Near miss:** a longer, brighter whoosh.
 - **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
