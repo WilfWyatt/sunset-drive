@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Use the keyboard or the touch buttons.
+Drive along a sunset road with bends and hills. Pick a car type and colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake.
 
 ## Play
 
@@ -15,6 +15,11 @@ It works on desktop and on a phone.
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
 - **Steer:** ← and → (or A and D). Touch: arrow buttons.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
+- **Start:** click **Start drive** or press ENTER.
+
+## Cars
+
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours.
 
 ## Run locally
 

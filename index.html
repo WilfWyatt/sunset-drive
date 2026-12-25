@@ -7,8 +7,32 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f8fd8'/%3E%3Cpath d='M0 23h32v9H0z' fill='%235a9a46'/%3E%3Cpath d='M8 17l3-5h10l3 5h2v6H6v-6z' fill='%23e02a1d'/%3E%3Ccircle cx='11' cy='23' r='2.4' fill='%231b1e25'/%3E%3Ccircle cx='21' cy='23' r='2.4' fill='%231b1e25'/%3E%3C/svg%3E" />
     <title>Sunset Drive</title>
   </head>
-  <body>
+  <body class="menu-open">
     <div id="app"></div>
+
+    <div id="menu" class="menu">
+      <section class="menu-card" aria-labelledby="menu-title">
+        <span class="kicker">Sunset Drive</span>
+        <h1 id="menu-title">Choose your ride</h1>
+        <p class="menu-note">Pick a body and a colour, then hit the road.</p>
+
+        <div class="pick" role="group" aria-labelledby="type-label">
+          <span class="pick-label" id="type-label">Car type</span>
+          <div class="types" id="types"></div>
+        </div>
+
+        <div class="pick" role="group" aria-labelledby="color-label">
+          <span class="pick-label" id="color-label">Colour <b id="color-name">Sunset Red</b></span>
+          <div class="colors" id="colors"></div>
+        </div>
+
+        <button type="button" id="start" class="start">
+          Start drive
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
+        </button>
+      </section>
+    </div>
+
     <div id="hud">
       <div id="speed" aria-label="Speed"><span id="speed-val">0</span><span class="unit">km/h</span></div>
       <div id="hint">Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake</div>
