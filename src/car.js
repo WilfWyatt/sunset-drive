@@ -198,7 +198,7 @@ function makePlateTexture() {
   g.arc(36, 36, 6.5, 0, TAU);
   g.fill();
   g.fillStyle = '#1f2a3a';
-  g.font = '900 36px "Arial Black", Arial, sans-serif';
+  g.font = '900 36px \"Arial Black\", Arial, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
   g.fillText('SUNSET', 142, 38);
@@ -517,6 +517,7 @@ export function buildCar(scene, env) {
   let brakeLevel = 0;
   let nightTarget = 0;
   let nightLevel = 0;
+  root.brakeLevel = 0; // read by the wet road, to mirror the brake lamps
 
   root.setStyle = (typeId, colorHex) => {
     for (const id of Object.keys(models)) models[id].visible = id === typeId;
@@ -543,6 +544,7 @@ export function buildCar(scene, env) {
     M.brake.color.copy(BAR_OFF).lerp(BAR_ON, brakeLevel);
     M.brake.emissiveIntensity = mix(mix(0, 1.8, nightLevel), mix(4, 5.6, nightLevel), brakeLevel);
     M.glow.opacity = mix(brakeLevel * 0.85, 0.22 + brakeLevel * 0.78, nightLevel);
+    root.brakeLevel = brakeLevel;
   };
 
   root.setStyle(CAR_TYPES[0].id, CAR_COLORS[0].hex);
