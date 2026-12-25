@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {
-  TAU,
   clamp,
   mod,
   mulberry32,
@@ -24,36 +23,63 @@ import { buildScenery } from './scenery.js';
 /*  Ground ribbon                                                      */
 /* ------------------------------------------------------------------ */
 
+// The grass is a 32 x 32 pixel-art tile: each texel is one hard block of
+// solid colour, and nearest-neighbour filtering keeps those blocks sharp.
+// One tile covers GROUND_TILE world units, so a grass pixel is about the
+// same size as a pixel of the trees and bushes.
 function makeGrassTexture() {
-  const S = 128;
+  const S = 32;
   const c = document.createElement('canvas');
   c.width = c.height = S;
   const g = c.getContext('2d');
   g.fillStyle = '#67a34f';
   g.fillRect(0, 0, S, S);
   const r = mulberry32(4242);
-  const greens = ['#5b9646', '#73ad57', '#7fb95d', '#629d4a', '#88c063', '#569042'];
-  for (let i = 0; i < 430; i++) {
-    const x = r() * S;
-    const y = r() * S;
-    const rx = 1 + r() * 2.2;
-    const ry = 2 + r() * 4.5;
-    const tilt = (r() - 0.5) * 0.6;
-    g.fillStyle = greens[(r() * greens.length) | 0];
-    g.globalAlpha = 0.26 + r() * 0.34;
-    // Draw each stroke nine times so the tile repeats without a seam.
-    for (let ox = -S; ox <= S; ox += S) {
-      for (let oy = -S; oy <= S; oy += S) {
-        g.beginPath();
-        g.ellipse(x + ox, y + oy, rx, ry, tilt, 0, TAU);
-        g.fill();
-      }
-    }
+  // Pixels wrap around the tile edge, so the tile repeats without a seam.
+  const put = (x, y, col) => {
+    g.fillStyle = col;
+    g.fillRect(mod(x, S), mod(y, S), 1, 1);
+  };
+  // Light and shade patches give the field larger shapes than one pixel.
+  for (let i = 0; i < 7; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const light = r() < 0.5;
+    const col = light ? '#6fab55' : '#5f9d4a';
+    put(x, y, col);
+    put(x + 1, y, col);
+    put(x + 2, y, col);
+    put(x, y + 1, col);
+    put(x + 1, y + 1, col);
   }
-  g.globalAlpha = 1;
+  // Tufts: a dark clump with a pair of lighter blades on top.
+  for (let i = 0; i < 10; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    put(x, y, '#559140');
+    put(x + 1, y, '#5d9a48');
+    put(x, y + 1, '#4c8539');
+    put(x + 1, y + 1, '#559140');
+    put(x, y - 1, '#73ad57');
+    put(x + 1, y - 1, '#84bd60');
+    put(x + 1, y - 2, '#84bd60');
+  }
+  // Short blades and single flecks scatter over the rest of the tile.
+  for (let i = 0; i < 24; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const light = r() < 0.5;
+    put(x, y, light ? '#73ad57' : '#5d9a48');
+    put(x, y - 1, light ? '#84bd60' : '#559140');
+  }
+  for (let i = 0; i < 36; i++) {
+    put((r() * S) | 0, (r() * S) | 0, r() < 0.5 ? '#6fab55' : '#61a04c');
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestMipmapNearestFilter;
   return t;
 }
 
@@ -72,7 +98,6 @@ function buildGround(scene, renderer) {
   geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
 
   const tex = makeGrassTexture();
-  tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
   mesh.frustumCulled = false;
@@ -154,18 +179,73 @@ const WET = {
 // shines most, the grass shoulder least.
 const SPAN = ROAD_HALF + SHOULDER;
 const MIRROR = COLS.map((x) => 1 - 0.55 * Math.min(1, Math.abs(x) / SPAN) ** 2);
+// Where each road column sits across the tarmac tile, 0 .. 1.
+const U = COLS.map((x) => (x + SPAN) / (2 * SPAN));
+// The road tile is 32 x 32 pixels over the full road width, so one tarmac
+// pixel is square and about 0.33 world units wide. The tile repeats every
+// ROAD_TEX_PERIOD units along the road.
+const ROAD_TEX_PERIOD = SPAN * 2;
+
+// The tarmac tile is white with darker pixels, so it multiplies the strip
+// colours and leaves the dusk tint, the wet tarmac colour and the sky
+// sheen exactly as the vertex colours set them.
+function makeRoadTexture() {
+  const S = 32;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f3f4f7';
+  g.fillRect(0, 0, S, S);
+  const r = mulberry32(7319);
+  const put = (x, y, col) => {
+    g.fillStyle = col;
+    g.fillRect(mod(x, S), mod(y, S), 1, 1);
+  };
+  // Grain: single specks and small clumps of two pixels. A few cool and
+  // warm pixels keep the tarmac from looking like plain grey noise.
+  const tones = ['#e6e8ef', '#eceef4', '#f8f9fb', '#e0e3ea', '#eeebe6', '#e7e3dc', '#ffffff'];
+  for (let i = 0; i < 26; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const col = tones[(r() * tones.length) | 0];
+    put(x, y, col);
+    put(x + 1, y, tones[(r() * tones.length) | 0]);
+    if (r() < 0.4) put(x, y + 1, tones[(r() * tones.length) | 0]);
+  }
+  for (let i = 0; i < 170; i++) {
+    put((r() * S) | 0, (r() * S) | 0, tones[(r() * tones.length) | 0]);
+  }
+  // A few chips of aggregate: a small dark square with a light pixel beside it.
+  for (let i = 0; i < 7; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    put(x, y, '#d9dce6');
+    put(x + 1, y, '#d9dce6');
+    put(x, y + 1, '#d9dce6');
+    put(x + 1, y + 1, '#ffffff');
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestMipmapNearestFilter;
+  return t;
+}
 
 function buildRoad(scene) {
   const quadCount = SCOUNT - 1;
   const geo = new THREE.BufferGeometry();
   const posArr = new Float32Array(quadCount * 30 * 3);
   const colArr = new Float32Array(quadCount * 30 * 3);
+  const uvArr = new Float32Array(quadCount * 30 * 2);
   const posAttr = new THREE.BufferAttribute(posArr, 3).setUsage(THREE.DynamicDrawUsage);
   const colAttr = new THREE.BufferAttribute(colArr, 3).setUsage(THREE.DynamicDrawUsage);
+  const uvAttr = new THREE.BufferAttribute(uvArr, 2).setUsage(THREE.DynamicDrawUsage);
   geo.setAttribute('position', posAttr);
   geo.setAttribute('color', colAttr);
+  geo.setAttribute('uv', uvAttr);
 
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, map: makeRoadTexture() }));
   mesh.frustumCulled = false;
   scene.add(mesh);
 
@@ -178,14 +258,18 @@ function buildRoad(scene) {
   const cSheen = new THREE.Color(0, 0, 0);
 
   let o = 0;
-  const put = (x, y, z, c, sk) => {
+  let uo = 0;
+  const put = (x, y, z, c, sk, u, v) => {
     posArr[o] = x;
     posArr[o + 1] = y;
     posArr[o + 2] = z;
     colArr[o] = c.r + cSheen.r * sk;
     colArr[o + 1] = c.g + cSheen.g * sk;
     colArr[o + 2] = c.b + cSheen.b * sk;
+    uvArr[uo] = u;
+    uvArr[uo + 1] = v;
     o += 3;
+    uo += 2;
   };
 
   // `wet` runs 0 .. 1 with the rain. `sheen` is the sky colour the wet road
@@ -198,6 +282,7 @@ function buildRoad(scene) {
     if (sheen) cSheen.copy(sheen).multiplyScalar(wet);
     else cSheen.setRGB(0, 0, 0);
     o = 0;
+    uo = 0;
     for (let k = 0; k < quadCount; k++) {
       const j = J0 + k;
       const g = Math.floor(pos / SEG_LEN) + j;
@@ -211,6 +296,9 @@ function buildRoad(scene) {
       const xb = xs[k + 1];
       const ya = ys[k] + ROAD_Y;
       const yb = ys[k + 1] + ROAD_Y;
+      // The tile stays fixed to the track, so it slides past with the car.
+      const v0 = (pos + j * SEG_LEN) / ROAD_TEX_PERIOD;
+      const v1 = v0 + SEG_LEN / ROAD_TEX_PERIOD;
       // The wet sheen grows with distance, toward the horizon.
       const far = clamp((j * SEG_LEN - 1.5) / 110, 0, 1);
       const sk = far * far * 0.5;
@@ -227,16 +315,17 @@ function buildRoad(scene) {
         const kl = edge ? 0 : sk * MIRROR[strip];
         const kr = edge ? 0 : sk * MIRROR[strip + 1];
 
-        put(xl0, ya, z0, c, kl);
-        put(xr0, ya, z0, c, kr);
-        put(xr1, yb, z1, c, kr);
-        put(xl0, ya, z0, c, kl);
-        put(xr1, yb, z1, c, kr);
-        put(xl1, yb, z1, c, kl);
+        put(xl0, ya, z0, c, kl, U[strip], v0);
+        put(xr0, ya, z0, c, kr, U[strip + 1], v0);
+        put(xr1, yb, z1, c, kr, U[strip + 1], v1);
+        put(xl0, ya, z0, c, kl, U[strip], v0);
+        put(xr1, yb, z1, c, kr, U[strip + 1], v1);
+        put(xl1, yb, z1, c, kl, U[strip], v1);
       }
     }
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
+    uvAttr.needsUpdate = true;
   };
 }
 
