@@ -21,6 +21,8 @@ import { createGoal, RUN_TIME, GOAL_POINTS } from './goal.js';
 import { createSound } from './sound.js';
 import { createSmoke } from './smoke.js';
 import { createHeadlights } from './headlights.js';
+import { createRain, rainLevel } from './rain.js';
+import { createWetRoad } from './wetroad.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -139,6 +141,8 @@ const traffic = buildTraffic(scene, carEnv);
 const sound = createSound();
 const smoke = createSmoke(scene);
 const headlights = createHeadlights(scene);
+const wetRoad = createWetRoad(scene, traffic);
+const rain = createRain(scene);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -583,13 +587,15 @@ function updateHud() {
 function updateScene(t, dt) {
   const pos = state.pos;
 
-  // The sun drops with the run clock, from day at the start to night at the end.
+  // The sun drops with the run clock, from day at the start to night at the
+  // end. Rain starts a little later and wets the road.
   state.dusk = clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
   const night = nightLevel(state.dusk);
-  dusk.update(state.dusk);
-  world.update(pos, dusk.tint);
+  const wet = rainLevel(state.dusk);
+  dusk.update(state.dusk, wet);
+  world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
-  traffic.setNight(night);
+  traffic.setNight(night, wet);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -647,7 +653,9 @@ function updateScene(t, dt) {
 
   smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
   car.setNight(night);
-  headlights.update(pos, px, running ? night : 0);
+  headlights.update(pos, px, running ? night : 0, wet);
+  wetRoad.update(pos, px, wet, night, car.brakeLevel);
+  rain.update(dt, camera, wet, running ? state.speed : 0);
   dusk.sky.position.copy(camera.position);
   updateHud();
 }
