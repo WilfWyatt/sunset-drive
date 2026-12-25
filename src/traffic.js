@@ -331,11 +331,12 @@ export function buildTraffic(scene, env) {
     cars,
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
-    setNight(v) {
+    // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
+    setNight(v, wet = 0) {
       const n = Math.min(1, Math.max(0, v));
       M.head.emissiveIntensity = 0.55 + 2.65 * n;
       M.tail.emissiveIntensity = 1.5 + 1.9 * n;
-      beamMat.opacity = 0.4 * n;
+      beamMat.opacity = 0.4 * n * (1 + 0.35 * wet);
       const on = n > 0.01;
       if (on !== beamsOn) {
         beamsOn = on;
