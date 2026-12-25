@@ -34,8 +34,11 @@
     </div>
 
     <div id="hud">
+      <div id="flash" aria-hidden="true"></div>
       <div id="speed" aria-label="Speed"><span id="speed-val">0</span><span class="unit">km/h</span></div>
-      <div id="hint">Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake</div>
+      <div id="score" aria-label="Score"><span class="score-label">Score</span><span id="score-val">0</span></div>
+      <div id="toast" role="status" aria-live="polite"></div>
+      <div id="hint">Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake · pass traffic close for points</div>
       <div id="touch">
         <div class="pad">
           <button type="button" data-act="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg></button>
