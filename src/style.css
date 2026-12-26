@@ -358,7 +358,7 @@ body.run-over #pause-btn {
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0 0;
+  gap: 4px 14px;
   max-width: min(560px, calc(100vw - 40px));
   padding: 8px 16px 9px;
   border-radius: 16px;
