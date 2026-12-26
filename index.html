@@ -24,7 +24,7 @@
       <span><b>Left stick</b> steer</span>
       <span><b>RT</b> gas</span>
       <span><b>LT</b> brake</span>
-      <span><b>Start</b> drive</span>
+      <span><b>Start</b> drive / pause</span>
       <span><b>Y</b> camera</span>
     </div>
 
@@ -53,7 +53,10 @@
           <span id='start-label'>Start drive</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
-        <p class='menu-tip'>Drag the car to spin it</p>
+        <div class='menu-foot'>
+          <p class='menu-tip'>Drag the car to spin it</p>
+          <button type='button' id='menu-opt' class='menu-opt'>Options</button>
+        </div>
       </section>
     </div>
 
@@ -83,6 +86,9 @@
       </button>
       <button type='button' id='garage-btn' aria-label='Garage' title='Back to the garage'>
         <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M3 10.5L12 4l9 6.5' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/><path d='M5 10v9h14v-9' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><path d='M7.5 19v-5.5h9V19M7.5 16h9' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'/></svg>
+      </button>
+      <button type='button' id='pause-btn' aria-label='Pause' title='Pause (Esc)'>
+        <svg viewBox='0 0 24 24' aria-hidden='true'><rect x='6' y='5' width='4.2' height='14' rx='1.2'/><rect x='13.8' y='5' width='4.2' height='14' rx='1.2'/></svg>
       </button>
       <div id='speed' aria-label='Speed'><span id='speed-val'>0</span><span class='unit'>km/h</span></div>
       <div id='score' aria-label='Score'><span class='score-label'>Score</span><span id='score-val'>0</span></div>
@@ -115,6 +121,49 @@
           <button type='button' data-act='gas' class='gas' aria-label='Gas'>GAS</button>
         </div>
       </div>
+    </div>
+
+    <div id='pause' class='pause' hidden>
+      <section class='pause-card' role='dialog' aria-modal='true' aria-labelledby='pause-title'>
+        <span class='kicker'>Sunset Drive</span>
+        <h2 id='pause-title'>Paused</h2>
+        <p class='pause-note'>The run is on hold. Press Esc or Start to resume.</p>
+        <div class='pause-actions'>
+          <button type='button' id='resume' class='start'>
+            <span>Resume</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+          </button>
+          <button type='button' id='restart' class='pill'>Restart run</button>
+          <button type='button' id='pause-garage' class='pill'>Garage</button>
+          <button type='button' id='pause-options' class='pill'>Options</button>
+        </div>
+      </section>
+    </div>
+
+    <div id='options' class='pause' hidden>
+      <section class='pause-card options-card' role='dialog' aria-modal='true' aria-labelledby='options-title'>
+        <span class='kicker'>Sunset Drive</span>
+        <h2 id='options-title'>Options</h2>
+        <div class='opt-row'>
+          <span class='opt-text'><b>Reduce screen shake</b><small>Softer camera shake on crashes and grass</small></span>
+          <button type='button' id='opt-shake' class='switch' role='switch' aria-checked='false' aria-label='Reduce screen shake'><i></i></button>
+        </div>
+        <div class='opt-row'>
+          <span class='opt-text'><b>Vibration and rumble</b><small>Phone vibration and gamepad rumble on hits</small></span>
+          <button type='button' id='opt-rumble' class='switch' role='switch' aria-checked='true' aria-label='Vibration and rumble'><i></i></button>
+        </div>
+        <div class='opt-row opt-volume'>
+          <span class='opt-text'><b>Sound level</b><small>Engine, tyres and effects</small></span>
+          <div class='opt-volume-row'>
+            <input type='range' id='opt-volume' min='0' max='100' step='5' value='100' aria-label='Sound level' />
+            <output id='opt-volume-val' for='opt-volume'>100%</output>
+          </div>
+        </div>
+        <button type='button' id='options-done' class='start'>
+          <span>Done</span>
+          <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+        </button>
+      </section>
     </div>
     <noscript>This demo needs JavaScript to run.</noscript>
     <script type='module' src='/src/main.js'></script>

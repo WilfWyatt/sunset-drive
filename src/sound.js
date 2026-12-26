@@ -17,6 +17,11 @@ function readMuted() {
   }
 }
 
+function clampLevel(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+}
+
 function noiseBuffer(ctx) {
   const len = Math.floor(ctx.sampleRate * 0.8);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -25,7 +30,7 @@ function noiseBuffer(ctx) {
   return buf;
 }
 
-export function createSound() {
+export function createSound(initialVolume = 1) {
   const muteBtn = document.getElementById('mute');
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   let ctx = null;
@@ -35,6 +40,10 @@ export function createSound() {
   let squeal = null;
   let engineOn = false;
   let muted = readMuted();
+  let level = clampLevel(initialVolume);
+
+  // Mute wins over the sound level slider.
+  const gainNow = () => (muted ? 0 : MASTER_LEVEL * level);
 
   const showMute = () => muteBtn.setAttribute('aria-pressed', String(muted));
   showMute();
@@ -51,7 +60,7 @@ export function createSound() {
       return false;
     }
     master = ctx.createGain();
-    master.gain.value = muted ? 0 : MASTER_LEVEL;
+    master.gain.value = gainNow();
     master.connect(ctx.destination);
     noise = noiseBuffer(ctx);
 
@@ -242,15 +251,31 @@ export function createSound() {
     }
   }
 
-  function toggle() {
-    muted = !muted;
+  function applyGain() {
+    if (ctx) master.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.02);
+  }
+
+  function setMuted(v) {
+    const m = Boolean(v);
+    if (m === muted) return;
+    muted = m;
     try {
       localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
     } catch {
       /* The mute button still works without storage. */
     }
-    if (ctx) master.gain.setTargetAtTime(muted ? 0 : MASTER_LEVEL, ctx.currentTime, 0.02);
+    applyGain();
     showMute();
+  }
+
+  function toggle() {
+    setMuted(!muted);
+  }
+
+  // Sound level runs 0 .. 1 and scales the master volume.
+  function setVolume(v) {
+    level = clampLevel(v);
+    applyGain();
   }
 
   // Phone browsers pause audio in the background. Resume on the next touch or key.
@@ -271,6 +296,9 @@ export function createSound() {
     goal,
     timeUp,
     toggle,
+    setMuted,
+    setVolume,
+    getVolume: () => level,
     isMuted: () => muted,
   };
 }
