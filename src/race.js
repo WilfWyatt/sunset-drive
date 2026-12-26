@@ -19,7 +19,8 @@ const GRID = [
 ];
 
 // Rival pace option: Easy, Normal and Fast scale every rival's top speed.
-const PACE_SCALE = { easy: 0.92, normal: 1, fast: 1.06 };
+// Normal sits just under 1 so a clean two-lap drive can beat Blaze.
+const PACE_SCALE = { easy: 0.92, normal: 0.985, fast: 1.06 };
 
 const LOOK = 26; // road units a rival looks ahead for traffic and other cars
 const CLOSE = 10; // ... and the distance where it slows down behind one
