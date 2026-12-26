@@ -79,9 +79,15 @@
       <div id='toast' role='status' aria-live='polite'></div>
       <div id='hint'>Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake · <span id='hint-tail'>pass traffic close for points</span></div>
       <div id='touch'>
-        <div class='pad'>
-          <button type='button' data-act='left' aria-label='Steer left'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 5l-8 7 8 7z'/></svg></button>
-          <button type='button' data-act='right' aria-label='Steer right'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5l8 7-8 7z'/></svg></button>
+        <div class='steer' id='steer' role='slider' aria-label='Steering' aria-valuemin='-100' aria-valuemax='100' aria-valuenow='0'>
+          <div class='steer-track'><i class='steer-knob'></i></div>
+          <svg class='steer-wheel' viewBox='0 0 64 64' aria-hidden='true'>
+            <circle cx='32' cy='32' r='25' fill='none' stroke='#1f2a3a' stroke-width='8'/>
+            <path d='M9 32a23 23 0 0 1 13-20.6' fill='none' stroke='rgba(255,255,255,0.35)' stroke-width='2.4' stroke-linecap='round'/>
+            <path d='M12 32h40M32 32v21' fill='none' stroke='#1f2a3a' stroke-width='6' stroke-linecap='round'/>
+            <circle cx='32' cy='32' r='7.5' fill='#fffaf2' stroke='#1f2a3a' stroke-width='2.5'/>
+            <circle cx='32' cy='32' r='2.6' fill='#e8452a'/>
+          </svg>
         </div>
         <div class='pad'>
           <button type='button' data-act='brake' aria-label='Brake'>BRAKE</button>
