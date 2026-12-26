@@ -570,6 +570,25 @@ function savePostcard() {
 // and Y changes the camera view.
 let padGasShown = false;
 let padBrakeShown = false;
+const padHintEl = document.getElementById('pad-hint');
+let padWasConnected = false;
+let padHintTimer = 0;
+
+// Show the pad hint when a gamepad connects. It hides on first pad use, after
+// nine seconds, or when the pad is unplugged.
+function showPadHint() {
+  if (!padHintEl) return;
+  padHintEl.hidden = false;
+  clearTimeout(padHintTimer);
+  padHintTimer = setTimeout(hidePadHint, 9000);
+}
+
+function hidePadHint() {
+  if (!padHintEl) return;
+  padHintEl.hidden = true;
+  clearTimeout(padHintTimer);
+  padHintTimer = 0;
+}
 
 function pollGamepad() {
   const list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -581,6 +600,11 @@ function pollGamepad() {
     }
   }
   padRef = gp;
+
+  // A short hint appears when a pad connects or is already connected.
+  if (gp && !padWasConnected) showPadHint();
+  else if (!gp && padWasConnected) hidePadHint();
+  padWasConnected = Boolean(gp);
 
   const val = (i) => {
     const b = gp && gp.buttons[i];
@@ -612,14 +636,19 @@ function pollGamepad() {
 
   // Button edges: Start begins a drive or a new one, Y changes the view.
   const start = held(9);
-  if (start && !padStart && gp) startDrive();
+  const startHit = start && !padStart;
+  if (startHit && gp) startDrive();
   padStart = start;
   const view = held(3);
-  if (view && !padView && running && !ended) setView(viewIdx + 1);
+  const viewHit = view && !padView;
+  if (viewHit && running && !ended) setView(viewIdx + 1);
   padView = view;
 
-  // Using the pad hides the keyboard hint.
-  if (pad.gas || pad.brake || pad.steer !== 0) hintEl.classList.add('hide');
+  // First use of the pad hides its hint and the keyboard hint.
+  if (pad.gas || pad.brake || pad.steer !== 0 || startHit || viewHit) {
+    hintEl.classList.add('hide');
+    hidePadHint();
+  }
 }
 
 // Short phone vibration and gamepad rumble on a crash or a barrier hit.
