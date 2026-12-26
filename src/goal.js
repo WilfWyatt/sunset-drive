@@ -4,9 +4,9 @@
 
 export const RUN_TIME = 90; // seconds in one Score run
 export const GOAL_POINTS = 1000; // score to reach before the timer runs out
-export const SPRINT_TIME = 30; // seconds on the clock at the start of a Sprint
+export const SPRINT_TIME = 20; // seconds on the clock at the start of a Sprint
 export const SPRINT_GAP = 167; // road units from one checkpoint gate to the next
-export const SPRINT_BONUS = 5; // seconds added at each gate
+export const SPRINT_BONUS = 3; // seconds added at each gate
 export const SPRINT_DUSK = 3300; // road units from day to night in a Sprint
 
 const LOW_TIME = 10; // the timer turns red below this many seconds
@@ -47,6 +47,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const goalValEl = document.getElementById('goal-val');
   const goalSepEl = document.getElementById('goal-sep');
   const goalTargetEl = document.getElementById('goal-target');
+  const hintTailEl = document.getElementById('hint-tail');
   const goalFillEl = document.getElementById('goal-fill');
   const bestScoreValEl = document.getElementById('best-score-val');
   const bestDistValEl = document.getElementById('best-dist-val');
@@ -131,6 +132,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       goalSepEl.hidden = sprint;
       goalTargetEl.hidden = sprint;
       if (!sprint) goalTargetEl.textContent = String(GOAL_POINTS);
+      if (hintTailEl) hintTailEl.textContent = sprint ? `drive under each gate for +${SPRINT_BONUS}s` : 'pass traffic close for points';
     },
 
     // Add points and show the toast. In a Score run, the first time the goal is reached, it says so.
