@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './style.css';
 import {
+  TAU,
   TRACK_LEN,
   ROAD_HALF,
   BARRIER_LAT,
@@ -15,7 +16,7 @@ import { buildWorld } from './world.js';
 import { createDusk, HAZE, nightLevel } from './dusk.js';
 import { buildCar, CAR_TYPES, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
-import { createMenu } from './menu.js';
+import { createMenu, readPick } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
@@ -62,6 +63,65 @@ app.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(HAZE, 45, 275);
 
+// A small painted sky, turned into reflections for the car paint and glass.
+function buildCarEnvironment() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const g = c.getContext('2d');
+
+  const sky = g.createLinearGradient(0, 0, 0, 128);
+  sky.addColorStop(0, '#3e78c9');
+  sky.addColorStop(0.55, '#9dc4ea');
+  sky.addColorStop(0.92, '#ffe6c4');
+  sky.addColorStop(1, '#fff1dc');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, 512, 128);
+
+  const ground = g.createLinearGradient(0, 128, 0, 256);
+  ground.addColorStop(0, '#93a77a');
+  ground.addColorStop(1, '#3c5a35');
+  g.fillStyle = ground;
+  g.fillRect(0, 128, 512, 128);
+
+  // Soft white patches give the paint clean, long highlights.
+  const puffs = [
+    [90, 54, 64, 13, 0.85],
+    [300, 42, 80, 15, 0.9],
+    [430, 72, 60, 12, 0.75],
+    [200, 88, 90, 10, 0.65],
+  ];
+  for (const [x, y, rx, ry, a] of puffs) {
+    g.fillStyle = `rgba(255,255,255,${a})`;
+    g.beginPath();
+    g.ellipse(x, y, rx, ry, 0, 0, TAU);
+    g.fill();
+  }
+
+  // Warm setting sun where the rear of the car reflects the sky.
+  const sx = 380;
+  const sy = 104;
+  const sun = g.createRadialGradient(sx, sy, 2, sx, sy, 60);
+  sun.addColorStop(0, 'rgba(255,250,232,1)');
+  sun.addColorStop(0.3, 'rgba(255,220,160,0.9)');
+  sun.addColorStop(1, 'rgba(255,200,140,0)');
+  g.fillStyle = sun;
+  g.fillRect(sx - 70, sy - 70, 140, 140);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.mapping = THREE.EquirectangularReflectionMapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const env = pmrem.fromEquirectangular(tex).texture;
+  pmrem.dispose();
+  tex.dispose();
+  return env;
+}
+
+// The reflections are handed to the car only, so each car material can set
+// its own amount of shine.
+const carEnv = buildCarEnvironment();
+
 const camera = new THREE.PerspectiveCamera(56, 1, 0.3, 2000);
 
 const hemiLight = new THREE.HemisphereLight(0xe9f4ff, 0x6f9558, 1.55);
@@ -72,8 +132,8 @@ scene.add(sunLight);
 
 const dusk = createDusk(scene, { hemi: hemiLight, sunLight });
 const world = buildWorld(scene, renderer);
-const car = buildCar(scene);
-const traffic = buildTraffic(scene);
+const car = buildCar(scene, carEnv);
+const traffic = buildTraffic(scene, carEnv);
 const sound = createSound();
 const smoke = createSmoke(scene);
 const headlights = createHeadlights(scene);
@@ -85,6 +145,15 @@ const gates = buildGates(scene, SPRINT_GAP);
 // between the two scenes when a run starts or ends.
 const garageScene = new THREE.Scene();
 buildGarage(garageScene);
+
+// The garage props are flat colour, so they need no lights of their own.
+// The car does: a warm key light and a cool fill show off its paint and chrome.
+const garageHemi = new THREE.HemisphereLight(0xfff6e8, 0x8b8f96, 1.7);
+const garageKey = new THREE.DirectionalLight(0xfff1dc, 2.3);
+garageKey.position.set(-5, 9, 8);
+const garageRim = new THREE.DirectionalLight(0xdfe9ff, 0.9);
+garageRim.position.set(6, 5, -4);
+garageScene.add(garageHemi, garageKey, garageRim);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -102,7 +171,7 @@ const cam = {
   gFov: 38,
   gPos: [1.4, 2.9, 8.8],
   gLook: [-1.3, 0.7, 0],
-  gScale: 1.48,
+  gScale: 1.15,
 };
 
 function fitCamera() {
@@ -125,13 +194,13 @@ function fitCamera() {
     cam.gFov = 52;
     cam.gPos = [2.2, 3.3, 11.0];
     cam.gLook = [0, -1.6, -0.5];
-    cam.gScale = 1.48;
+    cam.gScale = 0.95;
   } else {
     // Car in the right part of the screen, beside the left card.
     cam.gFov = 38;
     cam.gPos = [1.4, 2.9, 8.8];
     cam.gLook = [-1.3, 0.7, 0];
-    cam.gScale = 1.48;
+    cam.gScale = 1.15;
   }
 
   camera.aspect = aspect;
@@ -149,8 +218,11 @@ function setFov(fov) {
 /*  Game state and input                                               */
 /* ------------------------------------------------------------------ */
 
+// The last body, colour and mode picked, so the garage opens on the same car.
+const pick = readPick();
+
 const state = {
-  mode: 'sprint', // 'sprint' or 'goal'
+  mode: pick.mode, // 'sprint' or 'goal'
   pos: 0,
   speed: 0,
   playerX: 0,
@@ -159,9 +231,8 @@ const state = {
   slipYaw: 0,
   steer: 0,
   off: 0,
-  type: CAR_TYPES[0].id,
-  color: 0,
-  view: 'rear',
+  type: pick.type,
+  color: pick.color,
   score: 0,
   dist: 0,
   timeLeft: RUN_TIME,
@@ -332,6 +403,13 @@ function updateSteerWidget() {
 /* ------------------------------------------------------------------ */
 
 const menu = createMenu({ state, car, onStart: startDrive });
+
+// The garage button ends the run and goes back to the car and colour pick.
+// Bests are kept: they are saved while you drive.
+const garageBtn = document.getElementById('garage-btn');
+garageBtn.addEventListener('click', () => {
+  if (running) showMenu();
+});
 const goal = createGoal({
   onAgain: startDrive,
   onMenu: showMenu,
@@ -372,8 +450,6 @@ function resetRun() {
   state.barrierCool = 0;
   state.shake = 0;
   state.dusk = 0;
-  state.view = 'rear';
-  car.setView('rear');
   goal.reset(state);
   lastScore = -1;
   lastKmh = -1;
@@ -611,7 +687,7 @@ function updateScene(t, dt) {
   dusk.update(state.dusk, wet);
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
-  traffic.setNight(night, wet, dusk.tint);
+  traffic.setNight(night, wet);
   gates.update(pos, dusk.tint, state.mode === 'sprint' && running && !ended, state.dist);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
@@ -622,20 +698,6 @@ function updateScene(t, dt) {
   if (running) {
     if (car.parent !== scene) scene.add(car);
     setFov(cam.fov);
-
-    // Turned views: while the car turns, show the drawing for that side.
-    // A small dead band stops the view flicking back and forth.
-    const turn = state.vx + state.steer * 0.6 * clamp(state.speed / 12, 0, 1);
-    let view = state.view;
-    if (view === 'left') {
-      if (turn > -0.28) view = turn > 0.5 ? 'right' : 'rear';
-    } else if (view === 'right') {
-      if (turn < 0.28) view = turn < -0.5 ? 'left' : 'rear';
-    } else {
-      view = turn < -0.5 ? 'left' : turn > 0.5 ? 'right' : 'rear';
-    }
-    state.view = view;
-    car.setView(view);
 
     // Chase camera: behind and above the car, tilted with the hill.
     const shake = off * pct * 0.05;
@@ -656,16 +718,13 @@ function updateScene(t, dt) {
     const wob = Math.sin((state.crashDur - state.crashT) * 32) * (state.crashT / state.crashDur);
     const travel = clamp(Math.atan2(state.vx * ROAD_HALF, Math.max(state.speed, 6)), -0.34, 0.34);
     const lean = clamp((state.vx + state.steer * 0.4) * 0.035, -0.095, 0.095);
-    // The turned sprites already show the car at an angle, so the plane
-    // turns less then.
-    const yawAmt = view === 'rear' ? 1 : 0.35;
-    car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 1.0);
+    car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 0);
     car.rotation.set(
       Math.atan(slope) + Math.sin(t * 61) * 0.02 * off * pct,
-      -(travel * yawAmt + state.slipYaw * 0.07 * yawAmt) + wob * 0.17,
+      -(travel + state.slipYaw * 0.07) + wob * 0.17,
       lean + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
     );
-    car.scale.setScalar(1.08);
+    car.scale.setScalar(1);
 
     // Tyre smoke from the rear wheels while the car slides.
     if (!ended && state.slip > SMOKE_MIN) {
@@ -682,19 +741,16 @@ function updateScene(t, dt) {
     // Garage view for the start menu: the car sits in the garage scene,
     // shown from its front-right side and above, facing the camera.
     if (car.parent !== garageScene) garageScene.add(car);
-    state.view = 'rear';
-    car.setView('right');
     setFov(cam.gFov);
     camera.position.set(cam.gPos[0], cam.gPos[1], cam.gPos[2]);
     camera.lookAt(cam.gLook[0], cam.gLook[1], cam.gLook[2]);
-    const gyaw = Math.atan2(cam.gPos[0], cam.gPos[2]);
     car.position.set(0, 0.035, 0.2);
-    car.rotation.set(0, gyaw, 0);
+    car.rotation.set(0, Math.PI + 0.55, 0);
     car.scale.setScalar(cam.gScale);
   }
 
   smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
-  car.setNight(night, dusk.tint);
+  car.setNight(night);
   headlights.update(pos, px, running ? night : 0, wet);
   wetRoad.update(pos, px, wet, night, car.brakeLevel, scene.fog);
   rain.update(dt, camera, wet, running ? state.speed : 0);
