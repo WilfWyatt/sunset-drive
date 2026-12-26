@@ -21,10 +21,11 @@ It works on desktop and on a phone.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run or starts a new one from the end card, and Y changes the camera view.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint and glass pick up reflections from a small painted sky, so the body has shine and long highlights. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint and glass pick up reflections from a small painted sky, so the body has shine and long highlights. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -67,6 +68,12 @@ The game also remembers your last mode, car type and colour. The next time you o
 - **Hood:** a low view from the windscreen. The car is hidden and the road fills the screen.
 - **Far chase:** further back and higher, so more of the road and traffic shows.
 - **Postcard:** the camera button saves a PNG picture called `sunset-drive-postcard.png`. It frames the current view in a cream postcard with a title and the car and run details.
+
+## Gamepad and phone feedback
+
+- **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
+- **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it.
+- **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble.
 
 ## Handling
 
