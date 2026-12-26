@@ -1,0 +1,184 @@
+import * as THREE from 'three';
+import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX } from './track.js';
+import { buildCar, CAR_TYPES } from './car.js';
+
+/* ------------------------------------------------------------------ */
+/*  Ghost car: a see-through car that repeats your best run            */
+/* ------------------------------------------------------------------ */
+
+// In Sprint and Score run, the best run of that mode is recorded as a row
+// of [distance, lateral] samples. A new run plays it back in a ghost car,
+// so you can race yourself. The ghost cannot touch the player or traffic.
+
+const KEY = 'sunset-drive-ghost-v1'; // local storage key for the saved best runs
+const STEP = 0.1; // seconds between recorded samples (ten per second)
+const MODES = ['sprint', 'goal'];
+
+const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
+
+// Read the saved ghosts. Junk or missing data gives an empty store.
+function readStore() {
+  const store = {};
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!saved || typeof saved !== 'object') return store;
+    for (const mode of MODES) {
+      const rec = saved[mode];
+      if (!rec || typeof rec !== 'object') continue;
+      if (!Number.isFinite(rec.dur) || rec.dur <= 0) continue;
+      const pts = rec.pts;
+      if (!Array.isArray(pts) || pts.length < 4 || pts.length % 2 !== 0) continue;
+      let ok = pts.length <= 60000;
+      for (let i = 0; ok && i < pts.length; i++) {
+        if (!Number.isFinite(pts[i])) ok = false;
+      }
+      if (!ok) continue;
+      const type = CAR_TYPES.some((t) => t.id === rec.type) ? rec.type : CAR_TYPES[0].id;
+      store[mode] = { type, dur: rec.dur, pts: pts.slice() };
+    }
+  } catch {
+    /* Storage is blocked, or it holds junk. Start with no ghost. */
+  }
+  return store;
+}
+
+function writeStore(store) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(store));
+  } catch {
+    /* Storage is full or blocked. The ghost still works on this page. */
+  }
+}
+
+export function buildGhost(scene, env) {
+  const root = buildCar(scene, env, { compact: true });
+
+  // One pale, see-through material for every part of the car.
+  const ghostMat = new THREE.MeshBasicMaterial({
+    color: 0xcfeeff,
+    transparent: true,
+    opacity: 0.3,
+    depthWrite: false,
+  });
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    o.material = ghostMat;
+    o.renderOrder = 1;
+  });
+  root.visible = false;
+
+  const store = readStore();
+  let rec = null; // saved run being played back, if any
+  let active = false; // true while a ghost is shown
+  let startPos = 0; // player road position at the start of the run
+  let t = 0; // run time in seconds
+  let gDist = 0;
+  let gX = 0;
+  let gVx = 0;
+  let recording = false;
+  let recT = 0;
+  let nextT = 0;
+  let pts = [];
+
+  // The ghost's distance and lateral position at run time `time`.
+  function sampleAt(time) {
+    const n = rec.pts.length / 2;
+    const last = n - 1; // the final sample, at rec.dur
+    const gridT = (last - 1) * STEP; // the last regular sample before it
+    if (time >= rec.dur) return [rec.pts[last * 2], rec.pts[last * 2 + 1]];
+    if (time >= gridT) {
+      const u = rec.dur > gridT ? (time - gridT) / (rec.dur - gridT) : 1;
+      return [lerp(rec.pts[(last - 1) * 2], rec.pts[last * 2], u), lerp(rec.pts[(last - 1) * 2 + 1], rec.pts[last * 2 + 1], u)];
+    }
+    const f = time / STEP;
+    const i = Math.floor(f);
+    const u = f - i;
+    return [lerp(rec.pts[i * 2], rec.pts[i * 2 + 2], u), lerp(rec.pts[i * 2 + 1], rec.pts[i * 2 + 3], u)];
+  }
+
+  return {
+    // True when this run has a saved ghost to race against.
+    hasGhost() {
+      return active;
+    },
+
+    // Start a new run: load the ghost for the mode and clear the recording.
+    reset(state) {
+      const mode = state.mode;
+      const playable = MODES.includes(mode);
+      rec = playable && store[mode] ? store[mode] : null;
+      active = Boolean(rec);
+      startPos = state.pos;
+      t = 0;
+      gDist = 0;
+      gX = 0;
+      gVx = 0;
+      if (rec) root.setStyle(rec.type, 0xffffff);
+      root.visible = false;
+      recording = playable;
+      recT = 0;
+      nextT = STEP;
+      pts = playable ? [0, 0] : [];
+    },
+
+    // One frame of the run: move the ghost on and record the player.
+    tick(dt, state) {
+      if (active && dt > 0) {
+        t += dt;
+        const [d, x] = sampleAt(Math.min(t, rec.dur));
+        gVx += ((x - gX) / dt - gVx) * Math.min(1, dt * 8);
+        gDist = d;
+        gX = x;
+      }
+      if (recording) {
+        recT += dt;
+        while (recT >= nextT) {
+          pts.push(state.dist, state.playerX);
+          nextT += STEP;
+        }
+      }
+    },
+
+    // Called when a run ends. A run that sets a new best for its mode
+    // becomes the ghost for next time.
+    finish(state, newBest) {
+      if (!recording) return false;
+      recording = false;
+      const mode = state.mode;
+      if (!newBest || !MODES.includes(mode)) return false;
+      pts.push(state.dist, state.playerX);
+      store[mode] = { type: state.type, dur: Math.max(recT, 0.001), pts };
+      writeStore(store);
+      return true;
+    },
+
+    // Put the ghost car on the road near the player for the camera.
+    place(playerPos, show) {
+      if (!show || !active || t >= rec.dur) {
+        root.visible = false;
+        return;
+      }
+      const gs = mod(startPos + gDist, TRACK_LEN);
+      const d = wrapDelta(gs - playerPos);
+      if (d > VISIBLE - 8 || d < -4) {
+        root.visible = false;
+        return;
+      }
+      const baseY = elevationAt(playerPos);
+      const dd = Math.max(0, d);
+      const slope = (elevationAt(gs + 1.8) - elevationAt(gs - 1.8)) / 3.6;
+      const dx = (sampleX(dd + 1.4) - sampleX(dd - 1.4)) / 2.8;
+      root.visible = true;
+      root.position.set(
+        sampleX(dd) + gX * ROAD_HALF,
+        elevationAt(gs) - baseY + ROAD_Y + 0.006,
+        -d
+      );
+      root.rotation.set(
+        Math.atan(slope),
+        -Math.atan(dx) - clamp(gVx * 0.06, -0.1, 0.1),
+        clamp(-gVx * 0.04, -0.07, 0.07)
+      );
+    },
+  };
+}
