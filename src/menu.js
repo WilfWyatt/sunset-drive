@@ -1,5 +1,5 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
-import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS } from './goal.js';
+import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -9,14 +9,20 @@ const MODES = [
   {
     id: 'sprint',
     name: 'Sprint',
-    note: `${SPRINT_TIME} seconds on the clock. Each gate adds ${SPRINT_BONUS} seconds.`,
-    line: `Pick a body and a colour. Reach each checkpoint gate before the clock runs out.`,
+    note: `${SPRINT_TIME} s, gates add time`,
+    line: `Pick a body and a colour. Reach each checkpoint gate before the clock runs out. Each gate adds ${SPRINT_BONUS} seconds.`,
   },
   {
     id: 'goal',
     name: 'Score run',
-    note: `Score ${GOAL_POINTS} points in ${RUN_TIME} seconds.`,
+    note: `${GOAL_POINTS} pts in ${RUN_TIME} s`,
     line: `Pick a body and a colour. Score ${GOAL_POINTS} points in ${RUN_TIME} seconds.`,
+  },
+  {
+    id: 'race',
+    name: 'GT Race',
+    note: `${RACE_LAPS} laps, 3 rivals`,
+    line: `Pick a body and a colour. Race three rivals over ${RACE_LAPS} laps. First to the finish gate wins.`,
   },
 ];
 
@@ -56,12 +62,14 @@ export function createMenu({ state, car, onStart }) {
   const colorNameEl = document.getElementById('color-name');
   const menuNoteEl = document.getElementById('menu-note');
   const startBtn = document.getElementById('start');
+  const startLabelEl = document.getElementById('start-label');
 
   function pickMode(id) {
     const mode = MODES.find((m) => m.id === id) || MODES[0];
     state.mode = mode.id;
     savePick(state);
     menuNoteEl.textContent = mode.line;
+    if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : 'Start drive';
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
