@@ -253,6 +253,11 @@ let running = false;
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
 const input = { left: false, right: false, gas: false, brake: false };
+// Gamepad state, filled in each frame. It sits beside the key and touch input.
+const pad = { gas: false, brake: false, steer: 0 };
+let padRef = null;
+let padStart = false;
+let padView = false;
 const actButtons = [...document.querySelectorAll('#touch button')];
 const buttonFor = Object.fromEntries(actButtons.map((b) => [b.dataset.act, b]));
 const hintEl = document.getElementById('hint');
@@ -280,7 +285,8 @@ function showToast(text, kind) {
 function setAct(act, on) {
   if (input[act] === on) return;
   input[act] = on;
-  if (buttonFor[act]) buttonFor[act].classList.toggle('on', on);
+  const padHold = act === 'gas' || act === 'brake' ? pad[act] : false;
+  if (buttonFor[act]) buttonFor[act].classList.toggle('on', on || padHold);
   if (on) hintEl.classList.add('hide');
 }
 
@@ -556,6 +562,90 @@ function savePostcard() {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Gamepad and phone feedback                                         */
+/* ------------------------------------------------------------------ */
+
+// Standard gamepad map: the left stick and D-pad steer, RT or A is gas,
+// LT, B or X is brake, Start begins a run (or a new one from the end card)
+// and Y changes the camera view.
+let padGasShown = false;
+let padBrakeShown = false;
+
+function pollGamepad() {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let gp = null;
+  for (const p of list) {
+    if (p && p.connected) {
+      gp = p;
+      break;
+    }
+  }
+  padRef = gp;
+
+  const val = (i) => {
+    const b = gp && gp.buttons[i];
+    return b ? b.value || (b.pressed ? 1 : 0) : 0;
+  };
+  const held = (i) => val(i) > 0.5;
+
+  // Left stick with a small dead zone, plus the D-pad for full lock.
+  let sx = gp && gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+  if (Math.abs(sx) < 0.15) sx = 0;
+  else sx = clamp((sx - Math.sign(sx) * 0.15) / 0.85, -1, 1);
+  if (held(14)) sx = -1;
+  if (held(15)) sx = 1;
+  pad.steer = sx;
+  pad.gas = val(7) > 0.25 || held(0);
+  pad.brake = val(6) > 0.25 || held(2) || held(1);
+
+  // Show the touch gas and brake buttons pressed while a pad holds them.
+  const showGas = input.gas || pad.gas;
+  if (showGas !== padGasShown) {
+    padGasShown = showGas;
+    if (buttonFor.gas) buttonFor.gas.classList.toggle('on', showGas);
+  }
+  const showBrake = input.brake || pad.brake;
+  if (showBrake !== padBrakeShown) {
+    padBrakeShown = showBrake;
+    if (buttonFor.brake) buttonFor.brake.classList.toggle('on', showBrake);
+  }
+
+  // Button edges: Start begins a drive or a new one, Y changes the view.
+  const start = held(9);
+  if (start && !padStart && gp) startDrive();
+  padStart = start;
+  const view = held(3);
+  if (view && !padView && running && !ended) setView(viewIdx + 1);
+  padView = view;
+
+  // Using the pad hides the keyboard hint.
+  if (pad.gas || pad.brake || pad.steer !== 0) hintEl.classList.add('hide');
+}
+
+// Short phone vibration and gamepad rumble on a crash or a barrier hit.
+// Browsers that do not support them simply skip the call.
+function buzz(ms, strength = 0.6) {
+  try {
+    if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+  } catch {
+    /* ignore */
+  }
+  const act = padRef && padRef.vibrationActuator;
+  if (act && typeof act.playEffect === 'function') {
+    try {
+      const p = act.playEffect('dual-rumble', {
+        duration: ms + 40,
+        strongMagnitude: strength,
+        weakMagnitude: strength * 0.5,
+      });
+      if (p && typeof p.catch === 'function') p.catch(() => {});
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /*  Start menu and run goal                                            */
 /* ------------------------------------------------------------------ */
 
@@ -680,7 +770,10 @@ function updateDrive(dt) {
   const h = carHandling(state.type);
   // Keys give full lock; the slider gives anything between the two ends.
   const keyIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  const steerIn = clamp(steerPad + keyIn, -1, 1);
+  // A stick gives analogue steering; keys and the slider work as before.
+  const steerIn = pad.steer !== 0 ? pad.steer : clamp(steerPad + keyIn, -1, 1);
+  const gas = input.gas || pad.gas;
+  const brake = input.brake || pad.brake;
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
 
   // Crash timers run down as the car recovers.
@@ -690,8 +783,8 @@ function updateDrive(dt) {
   state.barrierCool = Math.max(0, state.barrierCool - dt);
 
   const pct0 = state.speed / h.maxSpeed;
-  if (input.gas) state.speed += h.accel * (1 - 0.55 * pct0) * dt;
-  else if (input.brake) state.speed -= h.brake * dt;
+  if (gas) state.speed += h.accel * (1 - 0.55 * pct0) * dt;
+  else if (brake) state.speed -= h.brake * dt;
   else state.speed -= COAST * dt;
 
   // Grass beside the road is slow.
@@ -709,7 +802,7 @@ function updateDrive(dt) {
 
   // Tyres hold less at high speed, on grass and under braking. The car keeps
   // some of its sideways speed, so it slides a little before it takes the line.
-  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (input.brake ? GRIP_BRAKE : 1);
+  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1);
   state.vx += (want - state.vx) * Math.min(1, dt * hold);
 
   // Sliding: the gap between the sideways speed the tyres want and the one
@@ -744,6 +837,7 @@ function updateDrive(dt) {
         state.shake = Math.max(state.shake, 0.4);
         state.barrierCool = 0.55;
         sound.crash(0.55);
+        buzz(35, 0.35);
       }
       state.speed = Math.max(0, state.speed - BARRIER_DRAG * dt);
     }
@@ -778,6 +872,7 @@ function crashInto(t) {
   t.laneKick = -dir * 0.36;
 
   sound.crash();
+  buzz(80, 0.8);
   showToast('Crash!', 'crash');
   flashEl.classList.remove('on');
   void flashEl.offsetWidth;
@@ -937,6 +1032,7 @@ function updateScene(t, dt) {
 const clock = new THREE.Clock();
 
 function animate() {
+  pollGamepad();
   const dt = Math.min(clock.getDelta(), 0.05);
   if (running && !ended) {
     updateDrive(dt);
@@ -947,8 +1043,8 @@ function animate() {
     toastT -= dt;
     if (toastT <= 0) toastEl.classList.remove('show');
   }
-  car.setBrake(running && !ended && (input.brake || state.crashT > 0.2));
-  sound.setEngine(running && !ended, state.speed / carHandling(state.type).maxSpeed, input.gas);
+  car.setBrake(running && !ended && (input.brake || pad.brake || state.crashT > 0.2));
+  sound.setEngine(running && !ended, state.speed / carHandling(state.type).maxSpeed, input.gas || pad.gas);
   sound.setSlip(running && !ended ? state.slip : 0);
   car.update(dt);
   updateScene(clock.elapsedTime, dt);
