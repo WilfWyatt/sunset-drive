@@ -37,7 +37,7 @@ Pick a mode at the start menu.
 
 ### Sprint
 
-Race the clock from gate to gate. The run starts with 30 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. Each gate you drive under adds 5 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends.
+Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Rain starts later on the road.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
@@ -61,6 +61,7 @@ The game saves your best results in your browser (local storage). Score run keep
 - **Steering:** the car turns the way you press. It keeps some of its sideways speed, so it slides a little before it takes the line you ask for.
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
+- **Grass and barriers:** the grass beside the road and the bend barriers slow the car, but they never hold it at a full stop. You can always steer back onto the road.
 - **Bends:** bends push the car toward the outside. Steer into the bend and start early.
 
 ## Dusk
@@ -86,7 +87,7 @@ The grass and the road are drawn from small pixel-art tiles. Each texel is a har
 Your car and the traffic cars are 2D pixel-art sprites too, with hard pixels, dark outlines and banded shades like the trees. Each body has its own sprite: three for your car and three for traffic (hatch, van and pickup). Your car comes in the seven paint colours, and traffic cars use their own set of seven colours. A separate lamp layer sits on the car sprites, so the tail lamps, brake lamps and their glow still brighten with the night and the brake pedal, and the wet-road glow still lies under the cars. Like the trees, the cars take the dusk shade and the haze.
 
 ## Roadside
-The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car: it cannot drive through them, and it drops speed when it hits one. The signs, trees and bushes do not block the car.
+The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
 
 ## Sound
 
