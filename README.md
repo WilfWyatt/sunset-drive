@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are two modes: **Sprint**, where checkpoint gates add time to the clock, and **Score run**, where you score 1,000 points in 90 seconds.
+Drive along a sunset road with bends and hills. Pick a mode, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are three modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, and **GT Race**, where you race three rival cars over two laps to the finish gate.
 
 ## Play
 
@@ -47,6 +47,15 @@ Race the clock from gate to gate. The run starts with 20 seconds on the clock. C
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
 - The end card shows the gates reached, the distance driven, and your best results. Choose **Drive again** or **Change car**.
 
+### GT Race
+
+Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish gate at the end of lap 2 wins.
+
+- **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
+- **Gate markers:** the checkpoint gates mark each lap. The gate on the start line stays hidden at the start. A gold toast says **Final lap!** when you cross the line for the last lap.
+- **Top of the screen:** the race clock counts up, the place shows 1st to 4th of 4, the bar fills toward the finish gate, and the row below shows all four cars in live order. The right pill shows the lap (1/2 or 2/2).
+- **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
+
 ### Score run
 
 Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
@@ -58,7 +67,7 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. GT Race keeps a best place and a best time. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
 
 The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
 
@@ -105,7 +114,7 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 
 The grass and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. The grass tile holds tufts and blades of grass. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes and signs are 2D pixel-art sprites.
 
-The cars are not pixel art. Your car and the traffic hatch, van and pickup are 3D models, as described under Cars.
+The cars are not pixel art. Your car and the traffic hatch, van and pickup are 3D models, as described under Cars. The three GT Race rivals drive the same 3D car bodies.
 
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
