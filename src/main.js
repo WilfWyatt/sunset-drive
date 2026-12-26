@@ -13,7 +13,7 @@ import {
 } from './track.js';
 import { buildWorld } from './world.js';
 import { createDusk, HAZE, nightLevel } from './dusk.js';
-import { buildCar, CAR_TYPES } from './car.js';
+import { buildCar, CAR_TYPES, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
@@ -28,13 +28,10 @@ import { createWetRoad } from './wetroad.js';
 /*  Driving constants                                                  */
 /* ------------------------------------------------------------------ */
 
-const MAX_SPEED = 46; // road units per second
-const ACCEL = 17;
-const BRAKE = 36;
+// Top speed, engine push, braking, steering rate and tyre grip come from
+// the chosen body; see CAR_TYPES in car.js.
 const COAST = 6;
 const OFF_DRAG = 12; // grass drag: less than engine acceleration, so the car can crawl back onto the road
-const STEER_RATE = 1.9; // road half-widths per second at full grip
-const CENTRIF = 0.5; // how hard bends push the car outward
 const X_LIMIT = 1.42; // how far the car can leave the centre line
 const KMH_PER_UNIT = 4;
 const NEAR_MISS_GAP = 0.7; // a pass closer than this (in road units) scores a near miss
@@ -44,13 +41,10 @@ const CAR_HALF_W = 0.88; // half the player car width, in road units
 const BARRIER_X = (BARRIER_LAT - CAR_HALF_W) / ROAD_HALF; // car centre when it touches a barrier
 const BARRIER_CUT = 0.62; // share of the speed kept at the moment of the hit
 const BARRIER_DRAG = 12; // scrubbing a barrier holds the car back, but leaves enough speed to steer away
-const GRIP_LOW = 11; // how fast the tyres answer the wheel near walking pace (per second)
-const GRIP_HIGH = 4; // ... at top speed
 const GRIP_GRASS = 0.5; // share of grip lost on grass
 const GRIP_BRAKE = 0.45; // share of grip left while braking
 const SLIP_START = 0.28; // sideways speed gap where a slide starts
 const SLIP_FULL = 0.85; // ... where it is at its strongest
-const SLIDE_DRAG = 3; // speed lost per second at full slide
 const SMOKE_MIN = 0.28; // slide needed before smoke shows
 const SMOKE_EVERY = 0.04; // seconds between smoke puffs
 
@@ -383,6 +377,7 @@ function showMenu() {
 /* ------------------------------------------------------------------ */
 
 function updateDrive(dt) {
+  const h = carHandling(state.type);
   const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
 
@@ -392,27 +387,27 @@ function updateDrive(dt) {
   state.crashCooldown = Math.max(0, state.crashCooldown - dt);
   state.barrierCool = Math.max(0, state.barrierCool - dt);
 
-  const pct0 = state.speed / MAX_SPEED;
-  if (input.gas) state.speed += ACCEL * (1 - 0.55 * pct0) * dt;
-  else if (input.brake) state.speed -= BRAKE * dt;
+  const pct0 = state.speed / h.maxSpeed;
+  if (input.gas) state.speed += h.accel * (1 - 0.55 * pct0) * dt;
+  else if (input.brake) state.speed -= h.brake * dt;
   else state.speed -= COAST * dt;
 
   // Grass beside the road is slow.
   const off = clamp((Math.abs(state.playerX) - 1.0) / 0.14, 0, 1);
   state.off = off;
   if (off > 0) state.speed -= OFF_DRAG * off * dt;
-  state.speed = clamp(state.speed, 0, MAX_SPEED);
-  const pct = state.speed / MAX_SPEED;
+  state.speed = clamp(state.speed, 0, h.maxSpeed);
+  const pct = state.speed / h.maxSpeed;
 
   // Steering works with speed. Bends push the car toward the outside.
   const kappa = curveAt(state.pos + 1.5);
   const grip = clamp(state.speed / 9, 0, 1);
-  const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * CENTRIF * grip;
-  const want = steerIn * STEER_RATE * grip * (1 - 0.3 * off) - pull;
+  const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * h.centrif * grip;
+  const want = steerIn * h.steer * grip * (1 - 0.3 * off) - pull;
 
   // Tyres hold less at high speed, on grass and under braking. The car keeps
   // some of its sideways speed, so it slides a little before it takes the line.
-  const hold = lerp(GRIP_LOW, GRIP_HIGH, pct * pct) * (1 - GRIP_GRASS * off) * (input.brake ? GRIP_BRAKE : 1);
+  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (input.brake ? GRIP_BRAKE : 1);
   state.vx += (want - state.vx) * Math.min(1, dt * hold);
 
   // Sliding: the gap between the sideways speed the tyres want and the one
@@ -422,7 +417,7 @@ function updateDrive(dt) {
   const slipTarget = clamp((gap - SLIP_START) / (SLIP_FULL - SLIP_START), 0, 1) * grip * (1 - off);
   state.slip += (slipTarget - state.slip) * Math.min(1, dt * 14);
   state.slipYaw += (clamp(over, -1.8, 1.8) - state.slipYaw) * Math.min(1, dt * 10);
-  state.speed = Math.max(0, state.speed - SLIDE_DRAG * state.slip * dt);
+  state.speed = Math.max(0, state.speed - h.slideDrag * state.slip * dt);
 
   let tryX = state.playerX + state.vx * dt;
 
@@ -551,11 +546,11 @@ function updateScene(t, dt) {
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
   traffic.setNight(night, wet, dusk.tint);
-  gates.update(pos, dusk.tint, state.mode === 'sprint' && running && !ended);
+  gates.update(pos, dusk.tint, state.mode === 'sprint' && running && !ended, state.dist);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
-  const pct = state.speed / MAX_SPEED;
+  const pct = state.speed / carHandling(state.type).maxSpeed;
   const off = state.off;
 
   if (running) {
@@ -632,7 +627,7 @@ function animate() {
     if (toastT <= 0) toastEl.classList.remove('show');
   }
   car.setBrake(running && !ended && (input.brake || state.crashT > 0.2));
-  sound.setEngine(running && !ended, state.speed / MAX_SPEED, input.gas);
+  sound.setEngine(running && !ended, state.speed / carHandling(state.type).maxSpeed, input.gas);
   sound.setSlip(running && !ended ? state.slip : 0);
   car.update(dt);
   updateScene(clock.elapsedTime, dt);
