@@ -1,606 +1,348 @@
 import * as THREE from 'three';
+import rearUrl from '../sprites/incoming/rear_facing_136x204.png';
+import leftUrl from '../sprites/incoming/left_facing_136x204.png';
+import rightUrl from '../sprites/incoming/right_facing_136x204.png';
 
 /* ------------------------------------------------------------------ */
 /*  Pixel-art car sprites                                              */
 /* ------------------------------------------------------------------ */
 
-// World units for one sprite pixel. A 60-pixel-wide car is about 1.9
+// World units for one sprite pixel. A 60-pixel-wide car is about 2.1
 // units wide, close to the old 3D models, so the camera framing stays.
-export const PX = 0.032;
+export const PX = 0.034;
 
-// Shade sets shared by every car. Light comes from the upper left, as for
-// the trees and bushes.
-const DARK = {
-  out: '#0a0c12',
-  deep: '#13161f',
-  mid: '#1c202c',
-  lit: '#283042',
-  hi: '#3a4358',
+// The three sheets are 136 x 204: 2 columns x 3 rows of 68 px cells.
+// Cell order on every sheet: coupe, gt / muscle, hatch / van, pickup.
+const CELL = 68;
+const COLS = 2;
+const CAR_IDS = ['coupe', 'gt', 'muscle', 'hatch', 'van', 'pickup'];
+
+/* ------------------------------------------------------------------ */
+/*  Import clean-up                                                    */
+/* ------------------------------------------------------------------ */
+
+// Paint colour baked into each body on the sheets. The hue range, minimum
+// saturation and minimum brightness pick out the paint pixels; the last two
+// numbers are the paint's own saturation and brightness, used to scale a
+// new colour's shade.
+const PAINT = {
+  coupe: { hue: [335, 30], sMin: 0.3, vMin: 0.18, s: 0.913, v: 0.898 },
+  gt: { hue: [185, 250], sMin: 0.3, vMin: 0.45, s: 0.971, v: 0.8 },
+  muscle: { hue: [12, 48], sMin: 0.4, vMin: 0.18, s: 0.883, v: 0.973 },
+  hatch: { hue: [25, 65], sMin: 0.18, vMin: 0.35, s: 0.82, v: 0.97 },
+  van: { hue: [15, 65], sMin: 0.03, vMin: 0.55, s: 0.09, v: 0.97 },
+  pickup: { hue: [240, 310], sMin: 0.15, vMin: 0.25, s: 0.42, v: 0.72 },
 };
 
-const CHROME = {
-  out: '#3f4857',
-  deep: '#7d8899',
-  mid: '#b6c0cd',
-  lit: '#e2e8f0',
-  hi: '#ffffff',
+// Tail lamp pixels on the sheets, as [x0, y0, x1, y1, gate] boxes in cell
+// pixels. The gate keeps only lamp pixels inside the box:
+//   n  any pixel not dark (white and red lamp on the Coupe)
+//   r  red pixels
+//   g  red or grey pixels (the round lamps on the GT, with pale rims)
+const LAMPS = {
+  rear: {
+    coupe: [[22, 37, 30, 41, 'n'], [48, 37, 56, 41, 'n']],
+    gt: [[19, 35, 24, 39, 'g'], [27, 35, 32, 39, 'g'], [36, 35, 41, 39, 'g'], [44, 35, 49, 39, 'g'], [29, 21, 39, 22, 'r']],
+    muscle: [[20, 34, 22, 39, 'r'], [24, 34, 26, 39, 'r'], [27, 34, 29, 39, 'r'], [47, 34, 50, 39, 'r'], [51, 34, 53, 39, 'r'], [54, 34, 56, 39, 'r']],
+    hatch: [[13, 34, 17, 41, 'r'], [52, 34, 55, 41, 'r']],
+    van: [[19, 39, 22, 47, 'r'], [53, 39, 56, 47, 'r']],
+    pickup: [[8, 36, 13, 43, 'r'], [55, 36, 60, 43, 'r']],
+  },
+  left: {
+    coupe: [[31, 38, 39, 42, 'n'], [52, 38, 59, 42, 'n']],
+    gt: [[32, 35, 36, 39, 'g'], [39, 35, 43, 39, 'g'], [46, 35, 50, 39, 'g'], [52, 35, 56, 39, 'g']],
+    muscle: [[30, 35, 32, 40, 'r'], [33, 35, 35, 40, 'r'], [36, 35, 38, 40, 'r'], [52, 34, 54, 40, 'r'], [55, 34, 60, 40, 'r']],
+    hatch: [[31, 34, 35, 40, 'r'], [59, 33, 63, 40, 'r']],
+    van: [[26, 35, 34, 47, 'r'], [57, 34, 62, 45, 'r']],
+    pickup: [[28, 35, 35, 43, 'r'], [58, 33, 63, 41, 'r']],
+  },
+  right: {
+    coupe: [[8, 37, 17, 42, 'n'], [31, 37, 40, 42, 'n']],
+    gt: [[19, 35, 24, 39, 'g'], [26, 35, 30, 39, 'g'], [32, 35, 36, 39, 'g'], [38, 35, 43, 39, 'g']],
+    muscle: [[10, 33, 12, 39, 'r'], [13, 33, 15, 39, 'r'], [16, 33, 18, 39, 'r'], [34, 34, 37, 40, 'r'], [38, 34, 40, 40, 'r'], [41, 34, 43, 40, 'r']],
+    hatch: [[14, 33, 17, 38, 'r'], [41, 34, 44, 40, 'r']],
+    van: [[13, 34, 16, 43, 'r'], [41, 36, 45, 45, 'r']],
+    pickup: [[12, 34, 15, 39, 'r'], [42, 35, 46, 40, 'r']],
+  },
 };
 
-const GLASS = ['#12233a', '#1a3250', '#27466a', '#395e86', '#567fa4'];
-const GLINT = '#88adc9';
-const PLATE = { edge: '#1b2029', bg: '#efe8d4', shade: '#c5bea9', ink: '#2a3040', red: '#d9462a' };
-const LENS_OFF = '#5e110d';
-const LENS_DIM = '#3e0b08';
-const REVERSE = '#d6d2c5';
-
-// Paint palette from one colour: hard bands from highlight to outline, in
-// the same style as the tree palettes.
-export function paintPalette(hex) {
-  const r = (hex >> 16) & 255;
-  const g = (hex >> 8) & 255;
-  const b = hex & 255;
-  const mix = (tr, tg, tb, t) => {
-    const rr = Math.round(r + (tr - r) * t);
-    const gg = Math.round(g + (tg - g) * t);
-    const bb = Math.round(b + (tb - b) * t);
-    return 'rgb(' + rr + ',' + gg + ',' + bb + ')';
-  };
-  return {
-    out: mix(12, 10, 22, 0.72),
-    deep: mix(16, 12, 28, 0.45),
-    shade: mix(22, 14, 32, 0.24),
-    base: mix(r, g, b, 0),
-    light: mix(255, 238, 210, 0.24),
-    hi: mix(255, 247, 224, 0.56),
-  };
+function loadImage(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Could not load sprite sheet'));
+    img.src = url;
+  });
 }
 
-/* ------------------------------------------------------------------ */
-/*  Pixel grid                                                         */
-/* ------------------------------------------------------------------ */
-
-// A sprite is drawn into an indexed pixel grid. The same drawing also
-// fills a second grid with the lamp pixels, so the lamp overlay always
-// lines up with the body.
-class Sprite {
-  constructor(w, h) {
-    this.w = w;
-    this.h = h;
-    this.px = new Array(w * h).fill(null);
-    this.glow = new Array(w * h).fill(null);
-  }
-
-  set(x, y, c) {
-    if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.px[y * this.w + x] = c;
-  }
-
-  get(x, y) {
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return null;
-    return this.px[y * this.w + x];
-  }
-
-  rect(x, y, w, h, c) {
-    for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) {
-        this.set(x + i, y + j, typeof c === 'function' ? c(x + i, y + j) : c);
-      }
+// Copy one 68 px cell out of a sheet, with hard transparency.
+function readCell(src, index) {
+  const ox = (index % COLS) * CELL;
+  const oy = Math.floor(index / COLS) * CELL;
+  const data = new Uint8ClampedArray(CELL * CELL * 4);
+  for (let y = 0; y < CELL; y++) {
+    for (let x = 0; x < CELL; x++) {
+      const si = ((oy + y) * src.width + ox + x) * 4;
+      const di = (y * CELL + x) * 4;
+      data[di] = src.data[si];
+      data[di + 1] = src.data[si + 1];
+      data[di + 2] = src.data[si + 2];
+      data[di + 3] = src.data[si + 3] >= 128 ? 255 : 0;
     }
   }
+  return data;
+}
 
-  // Draw a rectangle and its mirror image across the centre line.
-  sym(x, y, w, h, c) {
-    this.rect(x, y, w, h, c);
-    this.rect(this.w - x - w, y, w, h, c);
-  }
-
-  // Scanline polygon fill. Pixels are set when their centre is inside.
-  poly(pts, c) {
-    let y0 = this.h - 1;
-    let y1 = 0;
-    for (const p of pts) {
-      y0 = Math.min(y0, Math.floor(p[1]));
-      y1 = Math.max(y1, Math.ceil(p[1]));
-    }
-    y0 = Math.max(0, y0);
-    y1 = Math.min(this.h - 1, y1);
-    for (let y = y0; y <= y1; y++) {
-      const yc = y + 0.5;
-      const xs = [];
-      for (let i = 0; i < pts.length; i++) {
-        const a = pts[i];
-        const b = pts[(i + 1) % pts.length];
-        if ((a[1] <= yc && b[1] > yc) || (b[1] <= yc && a[1] > yc)) {
-          xs.push(a[0] + ((yc - a[1]) / (b[1] - a[1])) * (b[0] - a[0]));
-        }
-      }
-      xs.sort((a, b) => a - b);
-      for (let k = 0; k + 1 < xs.length; k += 2) {
-        for (let x = Math.ceil(xs[k] - 0.5); x <= Math.floor(xs[k + 1] - 0.5); x++) {
-          this.set(x, y, typeof c === 'function' ? c(x, y) : c);
+// Keep only the largest connected opaque piece, so stray bits drop out.
+function largestPiece(data) {
+  const seen = new Uint8Array(CELL * CELL);
+  let best = null;
+  for (let i = 0; i < CELL * CELL; i++) {
+    if (seen[i] || data[i * 4 + 3] === 0) continue;
+    const stack = [i];
+    seen[i] = 1;
+    const piece = [];
+    while (stack.length) {
+      const p = stack.pop();
+      piece.push(p);
+      const px = p % CELL;
+      const py = Math.floor(p / CELL);
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = px + dx;
+          const ny = py + dy;
+          if (nx < 0 || ny < 0 || nx >= CELL || ny >= CELL) continue;
+          const q = ny * CELL + nx;
+          if (seen[q] || data[q * 4 + 3] === 0) continue;
+          seen[q] = 1;
+          stack.push(q);
         }
       }
     }
+    if (!best || piece.length > best.length) best = piece;
   }
+  const keep = new Uint8Array(CELL * CELL);
+  if (best) for (const p of best) keep[p] = 1;
+  return keep;
+}
 
-  // A lamp: the dark lens goes into the body, the glow goes into the
-  // lamp overlay. The overlay is white so the material colour tints it.
-  lamp(x, y, w, h, lens, glow = '#ffffff') {
-    for (let j = 0; j < h; j++) {
-      for (let i = 0; i < w; i++) {
-        const X = x + i;
-        const Y = y + j;
-        this.set(X, Y, lens);
-        if (X >= 0 && Y >= 0 && X < this.w && Y < this.h) this.glow[Y * this.w + X] = glow;
+function lampGate(kind, r, g, b) {
+  const mx = Math.max(r, g, b);
+  if (kind === 'n') return mx > 0.32;
+  const red = r > 0.35 && r > 1.45 * g && r > 1.45 * b;
+  if (kind === 'r') return red;
+  if (red) return true;
+  return mx > 0.35 && (mx - Math.min(r, g, b)) / mx < 0.35;
+}
+
+function isLampPixel(rects, x, y, r, g, b) {
+  for (const [x0, y0, x1, y1, kind] of rects) {
+    if (x < x0 || x >= x1 || y < y0 || y >= y1) continue;
+    if (lampGate(kind, r, g, b)) return true;
+  }
+  return false;
+}
+
+// Clean one sheet: drop stray pieces, crop each car, put it on its bottom
+// centre, and cut out the lamp layer. Returns one entry per car.
+function cleanSheet(src, view) {
+  const out = {};
+  CAR_IDS.forEach((id, index) => {
+    const cell = readCell(src, index);
+    const keep = largestPiece(cell);
+    let minX = CELL;
+    let maxX = -1;
+    let minY = CELL;
+    let maxY = -1;
+    for (let y = 0; y < CELL; y++) {
+      for (let x = 0; x < CELL; x++) {
+        if (!keep[y * CELL + x]) continue;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
       }
     }
-  }
-
-  lampSym(x, y, w, h, lens, glow) {
-    this.lamp(x, y, w, h, lens, glow);
-    this.lamp(this.w - x - w, y, w, h, lens, glow);
-  }
-
-  // Hard 1-pixel outline around the whole silhouette.
-  outline(c) {
-    const add = [];
-    for (let y = 0; y < this.h; y++) {
-      for (let x = 0; x < this.w; x++) {
-        if (this.px[y * this.w + x]) continue;
-        if (this.get(x - 1, y) || this.get(x + 1, y) || this.get(x, y - 1) || this.get(x, y + 1)) add.push(x, y);
+    const w = maxX - minX + 1;
+    const h = maxY - minY + 1;
+    const px = new Uint8ClampedArray(w * h * 4);
+    const lamp = new Uint8ClampedArray(w * h * 4);
+    const rects = LAMPS[view][id];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const sx = minX + x;
+        const sy = minY + y;
+        if (!keep[sy * CELL + sx]) continue;
+        const si = (sy * CELL + sx) * 4;
+        const di = (y * w + x) * 4;
+        const r = cell[si];
+        const g = cell[si + 1];
+        const b = cell[si + 2];
+        px[di] = r;
+        px[di + 1] = g;
+        px[di + 2] = b;
+        px[di + 3] = 255;
+        if (isLampPixel(rects, sx, sy, r / 255, g / 255, b / 255)) {
+          lamp[di] = 255;
+          lamp[di + 1] = 255;
+          lamp[di + 2] = 255;
+          lamp[di + 3] = 255;
+        }
       }
     }
-    for (let i = 0; i < add.length; i += 2) this.px[add[i + 1] * this.w + add[i]] = c;
-  }
+    out[id] = { w, h, px, lamp };
+  });
+  return out;
+}
 
-  toCanvas(pixels) {
-    const c = document.createElement('canvas');
-    c.width = this.w;
-    c.height = this.h;
-    const g = c.getContext('2d');
-    for (let y = 0; y < this.h; y++) {
-      for (let x = 0; x < this.w; x++) {
-        const col = pixels[y * this.w + x];
-        if (!col) continue;
-        g.fillStyle = col;
-        g.fillRect(x, y, 1, 1);
-      }
-    }
-    return c;
+function readSheet(img) {
+  const c = document.createElement('canvas');
+  c.width = img.naturalWidth;
+  c.height = img.naturalHeight;
+  const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(img, 0, 0);
+  return g.getImageData(0, 0, c.width, c.height);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Colour handling                                                    */
+/* ------------------------------------------------------------------ */
+
+function rgbToHsv(r, g, b) {
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const d = mx - mn;
+  let h = 0;
+  if (d > 0) {
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    else if (mx === g) h = ((b - r) / d + 2) / 6;
+    else h = ((r - g) / d + 4) / 6;
+  }
+  return [h, mx === 0 ? 0 : d / mx, mx];
+}
+
+function hsvToRgb(h, s, v) {
+  const i = Math.floor(h * 6);
+  const f = h * 6 - i;
+  const p = v * (1 - s);
+  const q = v * (1 - f * s);
+  const t = v * (1 - (1 - f) * s);
+  switch (i % 6) {
+    case 0:
+      return [v, t, p];
+    case 1:
+      return [q, v, p];
+    case 2:
+      return [p, v, t];
+    case 3:
+      return [p, q, v];
+    case 4:
+      return [t, p, v];
+    default:
+      return [v, p, q];
   }
 }
+
+// Swap the baked-in paint colour for the chosen one. Paint pixels keep their
+// own light and shade, scaled to the new colour. Lamp pixels are left alone.
+function recolor(data, lamp, paint, hex) {
+  const tr = ((hex >> 16) & 255) / 255;
+  const tg = ((hex >> 8) & 255) / 255;
+  const tb = (hex & 255) / 255;
+  const [th, ts, tv] = rgbToHsv(tr, tg, tb);
+  const a = paint.hue[0] / 360;
+  const b = paint.hue[1] / 360;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] !== 255 || lamp[i + 3] !== 0) continue;
+    const r = data[i] / 255;
+    const g = data[i + 1] / 255;
+    const bl = data[i + 2] / 255;
+    const [h, s, v] = rgbToHsv(r, g, bl);
+    const inHue = a <= b ? h >= a && h <= b : h >= a || h <= b;
+    if (!inHue || s <= paint.sMin || v <= paint.vMin) continue;
+    const ns = Math.min(1, (s * ts) / paint.s);
+    const nv = Math.min(1, (v * tv) / paint.v);
+    const [nr, ng, nb] = hsvToRgb(th, ns, nv);
+    data[i] = Math.round(nr * 255);
+    data[i + 1] = Math.round(ng * 255);
+    data[i + 2] = Math.round(nb * 255);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Textures                                                           */
+/* ------------------------------------------------------------------ */
 
 function toTexture(canvas) {
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
   t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestMipmapLinearFilter;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   return t;
 }
 
-// Glass pane with a top-to-bottom shade ramp and one diagonal glint.
-function windowPane(s, x0, y0, x1, y1, taper = 0) {
-  for (let y = y0; y <= y1; y++) {
-    const t = (y - y0) / (y1 - y0 || 1);
-    const inset = Math.round(taper * (1 - t));
-    const a = x0 + inset;
-    const b = x1 - inset;
-    const c = t < 0.3 ? GLASS[3] : t < 0.62 ? GLASS[2] : GLASS[1];
-    for (let x = a; x <= b; x++) s.set(x, y, c);
-    s.set(a, y, c);
-    s.set(b, y, c);
-  }
-  const h = y1 - y0;
-  const gx = x0 + Math.round((x1 - x0) * 0.24);
-  for (let i = 1; i < h; i++) {
-    const y = y0 + i;
-    const x = gx + Math.round(i * 0.7);
-    if (x + 1 < x1) {
-      s.set(x, y, GLINT);
-      s.set(x + 1, y, GLASS[4]);
-    }
-  }
+function makeCanvas(w, h, data) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.putImageData(new ImageData(data, w, h), 0, 0);
+  return c;
 }
 
-// Two exhaust tips: a chrome ring with a dark throat.
-function exhaust(s, x, y, c = CHROME) {
-  const w = 5;
-  const h = 3;
-  for (let j = 0; j < h; j++) {
-    for (let i = 0; i < w; i++) {
-      const edge = j === 0 || j === h - 1 || i === 0 || i === w - 1;
-      const corner = (i === 0 || i === w - 1) && (j === 0 || j === h - 1);
-      if (corner) continue;
-      const X = x + i;
-      const Y = y + j;
-      if (!edge) s.set(X, Y, DARK.out);
-      else if (j === 0) s.set(X, Y, c.mid);
-      else if (j === h - 1) s.set(X, Y, c.deep);
-      else s.set(X, Y, c.mid);
-    }
-  }
-  s.set(x + 2, y + 1, DARK.mid);
-}
-
-function exhaustSym(s, x, y, c) {
-  exhaust(s, x, y, c);
-  exhaust(s, s.w - x - 5, y, c);
-}
-
-// A small number plate with a dark border and pixel marks for the text.
-function plate(s, x, y, w = 18, h = 5) {
-  s.rect(x, y, w, h, PLATE.edge);
-  s.rect(x + 1, y + 1, w - 2, h - 2, PLATE.bg);
-  s.rect(x + 1, y + h - 2, w - 2, 1, PLATE.shade);
-  // Red roundel and a row of letter marks.
-  s.set(x + 2, y + 2, PLATE.red);
-  s.set(x + 2, y + (h > 5 ? 3 : 2), PLATE.red);
-  const tx = x + 4;
-  const tw = w - 6;
-  for (let i = 0; i < tw; i++) {
-    if (i % 3 !== 2) s.set(tx + i, y + 2, PLATE.ink);
-  }
-  if (h > 5) for (let i = 0; i < tw; i++) if (i % 3 === 0) s.set(tx + i, y + 3, PLATE.shade);
-}
-
-/* ------------------------------------------------------------------ */
-/*  Player cars (rear view)                                            */
-/* ------------------------------------------------------------------ */
-
-function drawCoupe(s, p) {
-  // Rear tyres show at the lower corners.
-  s.sym(2, 33, 8, 12, (x, y) => (x === 3 || x === 9 ? DARK.out : DARK.deep));
-  s.sym(4, 35, 1, 8, DARK.mid);
-  s.sym(2, 43, 8, 2, DARK.out);
-
-  // Roof and cabin pillars.
-  s.poly(
-    [[19, 2], [45, 2], [48, 6], [53, 21], [11, 21], [16, 6]],
-    (x, y) => (y <= 4 ? p.hi : y <= 6 ? p.light : x < 32 ? p.light : p.shade)
-  );
-  s.rect(20, 2, 24, 1, p.hi);
-
-  // Rear window.
-  windowPane(s, 18, 7, 45, 18, 4);
-  s.rect(18, 7, 28, 1, p.out);
-  s.rect(15, 18, 34, 1, p.deep);
-
-  // Trunk and haunches.
-  s.poly(
-    [[9, 20], [54, 20], [57, 24], [59, 30], [58, 37], [55, 41], [8, 41], [5, 37], [4, 30], [6, 24]],
-    (x, y) => {
-      if (y <= 22) return p.light;
-      if (y >= 38) return p.shade;
-      return p.base;
-    }
-  );
-  // Shoulder highlights over the rear wheels.
-  s.sym(4, 25, 4, 8, p.light);
-  s.sym(5, 33, 3, 5, p.shade);
-  s.rect(54, 25, 3, 14, p.shade);
-
-  // Lip spoiler with its brake lamp.
-  s.rect(12, 18, 40, 3, (x, y) => (y === 18 ? p.hi : y === 19 ? p.light : p.shade));
-  s.sym(11, 18, 2, 4, DARK.mid);
-  s.sym(11, 21, 2, 2, p.out);
-  s.lamp(27, 18, 10, 2, LENS_OFF, '#ffffff');
-  s.lamp(27, 19, 10, 1, LENS_DIM, '#c4c4c4');
-
-  // Rear fascia with a slim lamp bar.
-  s.rect(11, 24, 42, 10, '#1b202b');
-  s.rect(11, 24, 42, 1, '#2d3444');
-  s.rect(11, 33, 42, 1, '#12161f');
-  s.set(11, 24, p.base);
-  s.set(52, 24, p.base);
-  s.set(11, 33, p.shade);
-  s.set(52, 33, p.shade);
-  s.lampSym(15, 26, 15, 3, LENS_OFF, '#ffffff');
-  s.lampSym(15, 28, 15, 1, LENS_DIM, '#c4c4c4');
-  s.lamp(30, 27, 4, 2, LENS_OFF, '#ffffff');
-  s.sym(16, 30, 6, 2, REVERSE);
-  s.sym(21, 30, 1, 2, '#9d9a90');
-
-  // Plate and bumper with twin exhausts.
-  plate(s, 23, 34, 18, 5);
-  s.rect(6, 39, 52, 4, (x, y) => (y === 39 ? DARK.lit : y === 42 ? DARK.deep : DARK.mid));
-  exhaustSym(s, 13, 40, CHROME);
-  s.rect(10, 43, 44, 1, DARK.out);
-
-  s.outline(p.out);
-}
-
-function drawGT(s, p) {
-  // Wide tyres.
-  s.sym(2, 32, 8, 12, (x, y) => (x === 3 || x === 9 ? DARK.out : DARK.deep));
-  s.sym(4, 34, 1, 8, DARK.mid);
-  s.sym(2, 42, 8, 2, DARK.out);
-
-  // Cabin under the wing.
-  s.poly(
-    [[21, 3], [43, 3], [46, 7], [50, 19], [14, 19], [18, 7]],
-    (x, y) => (y <= 5 ? p.hi : y <= 7 ? p.light : x < 32 ? p.light : p.shade)
-  );
-  s.rect(22, 3, 20, 1, p.hi);
-  windowPane(s, 21, 7, 42, 16, 3);
-  s.rect(21, 7, 22, 1, p.out);
-
-  // Body and big haunches.
-  s.poly(
-    [[11, 18], [52, 18], [57, 22], [60, 28], [60, 36], [56, 41], [8, 41], [4, 36], [4, 28], [7, 22]],
-    (x, y) => (y <= 20 ? p.light : y >= 37 ? p.shade : p.base)
-  );
-  s.sym(4, 24, 4, 9, p.light);
-  s.sym(5, 33, 3, 5, p.shade);
-  s.rect(56, 22, 4, 16, p.shade);
-
-  // Rear wing on two struts.
-  s.sym(18, 12, 3, 7, DARK.mid);
-  s.sym(18, 12, 1, 7, DARK.lit);
-  s.rect(5, 8, 54, 4, (x, y) => (y === 8 ? p.hi : y === 9 ? p.light : p.base));
-  s.rect(5, 11, 54, 1, p.shade);
-  s.sym(4, 6, 3, 8, (x, y) => (y === 6 ? p.light : y === 13 ? p.shade : p.base));
-  s.sym(4, 6, 3, 1, p.hi);
-  s.lamp(26, 9, 12, 2, LENS_OFF, '#ffffff');
-  s.lamp(26, 10, 12, 1, LENS_DIM, '#c4c4c4');
-
-  // Rear fascia with four round lamps.
-  s.rect(12, 22, 40, 9, '#1b202b');
-  s.rect(12, 22, 40, 1, '#2d3444');
-  s.rect(12, 30, 40, 1, '#12161f');
-  s.set(12, 22, p.base);
-  s.set(51, 22, p.base);
-  s.set(12, 30, p.shade);
-  s.set(51, 30, p.shade);
-  for (const lx of [17, 25]) {
-    for (const x of [lx, s.w - lx - 5]) {
-      s.lamp(x + 1, 25, 3, 2, LENS_OFF, '#ffffff');
-      s.lamp(x + 1, 27, 3, 1, LENS_DIM, '#c8c8c8');
-      s.rect(x + 1, 24, 3, 1, CHROME.lit);
-      s.rect(x + 1, 28, 3, 1, CHROME.out);
-      s.rect(x, 25, 1, 3, CHROME.mid);
-      s.rect(x + 4, 25, 1, 3, CHROME.deep);
-    }
-  }
-  s.sym(22, 29, 4, 1, REVERSE);
-
-  // Plate, bumper and four exhausts.
-  plate(s, 23, 32, 18, 5);
-  s.rect(5, 37, 54, 4, (x, y) => (y === 37 ? DARK.lit : y === 40 ? DARK.deep : DARK.mid));
-  for (const ex of [12, 17, 42, 47]) exhaust(s, ex, 39, CHROME);
-  s.rect(10, 41, 44, 1, DARK.out);
-
-  s.outline(p.out);
-}
-
-function drawMuscle(s, p) {
-  // Tyres.
-  s.sym(2, 34, 8, 13, (x, y) => (x === 3 || x === 9 ? DARK.out : DARK.deep));
-  s.sym(4, 36, 1, 9, DARK.mid);
-  s.sym(2, 45, 8, 2, DARK.out);
-
-  // Tall cabin.
-  s.poly(
-    [[18, 2], [46, 2], [48, 5], [52, 20], [12, 20], [16, 5]],
-    (x, y) => (y <= 4 ? p.hi : y <= 6 ? p.light : x < 32 ? p.light : p.shade)
-  );
-  s.rect(19, 2, 26, 1, p.hi);
-  windowPane(s, 17, 6, 46, 17, 3);
-  s.rect(17, 6, 30, 1, p.out);
-
-  // Broad body.
-  s.poly(
-    [[8, 19], [55, 19], [58, 23], [60, 30], [59, 38], [55, 43], [8, 43], [4, 38], [3, 30], [5, 23]],
-    (x, y) => (y <= 21 ? p.light : y >= 39 ? p.shade : p.base)
-  );
-  s.sym(4, 25, 4, 9, p.light);
-  s.sym(5, 34, 3, 5, p.shade);
-  s.rect(56, 23, 4, 16, p.shade);
-
-  // Ducktail spoiler with its brake lamp.
-  s.rect(11, 17, 42, 3, (x, y) => (y === 17 ? p.hi : y === 18 ? p.light : p.shade));
-  s.sym(10, 17, 2, 4, DARK.mid);
-  s.lamp(27, 17, 10, 2, LENS_OFF, '#ffffff');
-  s.lamp(27, 18, 10, 1, LENS_DIM, '#c4c4c4');
-
-  // Rear panel with three upright lamps on each side.
-  s.rect(13, 22, 38, 11, '#1b202b');
-  s.rect(13, 22, 38, 1, '#2d3444');
-  s.rect(13, 32, 38, 1, '#12161f');
-  s.set(13, 22, p.base);
-  s.set(50, 22, p.base);
-  for (const lx of [16, 20, 24]) {
-    s.lamp(lx, 24, 3, 7, LENS_OFF, '#ffffff');
-    s.lamp(lx, 30, 3, 1, LENS_DIM, '#c4c4c4');
-    s.lamp(s.w - lx - 3, 24, 3, 7, LENS_OFF, '#ffffff');
-    s.lamp(s.w - lx - 3, 30, 3, 1, LENS_DIM, '#c4c4c4');
-  }
-
-  // Chrome bumper with the plate in the middle.
-  s.rect(4, 35, 56, 3, (x, y) => (y === 35 ? CHROME.lit : y === 37 ? CHROME.deep : CHROME.mid));
-  s.sym(8, 35, 2, 3, CHROME.lit);
-  s.sym(8, 37, 2, 1, CHROME.out);
-  plate(s, 23, 33, 18, 6);
-
-  // Dark valance, twin exhausts and the shadow under the car.
-  s.rect(7, 38, 50, 4, (x, y) => (y === 38 ? DARK.lit : y === 41 ? DARK.deep : DARK.mid));
-  exhaustSym(s, 12, 39, CHROME);
-  s.rect(10, 43, 44, 2, DARK.out);
-
-  s.outline(p.out);
-}
-
-/* ------------------------------------------------------------------ */
-/*  Traffic cars (rear view)                                           */
-/* ------------------------------------------------------------------ */
-
-function drawHatch(s, p) {
-  // Tyres.
-  s.sym(2, 34, 7, 12, (x, y) => (x === 2 || x === 8 ? DARK.out : DARK.deep));
-  s.sym(3, 36, 1, 8, DARK.mid);
-  s.sym(2, 44, 7, 2, DARK.out);
-
-  // Tall hatch cabin.
-  s.poly(
-    [[9, 3], [48, 3], [50, 6], [53, 22], [4, 22], [7, 6]],
-    (x, y) => (y <= 5 ? p.hi : y <= 7 ? p.light : x < 28 ? p.light : p.shade)
-  );
-  s.rect(11, 3, 36, 1, p.hi);
-
-  // Big rear window.
-  windowPane(s, 9, 7, 48, 18, 2);
-  s.rect(9, 7, 40, 1, p.out);
-  s.rect(8, 18, 42, 1, p.deep);
-
-  // Tailgate and body.
-  s.rect(5, 19, 48, 20, (x, y) => (y <= 21 ? p.light : y >= 37 ? p.shade : p.base));
-  s.sym(3, 25, 4, 11, p.light);
-  s.rect(50, 25, 4, 12, p.shade);
-
-  // Vertical tail lamps.
-  s.lampSym(5, 25, 5, 8, LENS_OFF, '#ffffff');
-  s.lampSym(5, 32, 5, 1, LENS_DIM, '#c4c4c4');
-  s.lampSym(9, 27, 1, 4, REVERSE, '#8a8a8a');
-
-  // Tailgate handle, plate and dark bumper.
-  s.rect(22, 22, 14, 2, DARK.mid);
-  plate(s, 20, 32, 18, 6);
-  s.rect(2, 39, 54, 4, (x, y) => (y === 39 ? DARK.lit : y === 42 ? DARK.deep : DARK.mid));
-  s.rect(8, 43, 42, 1, DARK.out);
-
-  s.outline(p.out);
-}
-
-function drawVan(s, p) {
-  // Tyres.
-  s.sym(1, 48, 8, 16, (x, y) => (x === 2 || x === 8 ? DARK.out : DARK.deep));
-  s.sym(3, 50, 1, 12, DARK.mid);
-  s.sym(1, 62, 8, 2, DARK.out);
-
-  // Roof rack.
-  s.rect(12, 1, 40, 2, DARK.mid);
-  s.rect(12, 1, 40, 1, DARK.lit);
-  s.sym(16, 2, 2, 3, DARK.mid);
-
-  // Tall box body.
-  s.rect(2, 4, 60, 55, (x, y) => {
-    if (y <= 6) return p.hi;
-    if (y <= 8) return p.light;
-    if (y >= 55) return p.shade;
-    return p.base;
-  });
-  s.rect(3, 9, 2, 44, p.light);
-  s.rect(58, 9, 3, 46, p.shade);
-  s.rect(2, 4, 60, 1, p.hi);
-  s.sym(2, 4, 1, 55, p.light);
-
-  // Split rear doors: centre seam, door windows and handles.
-  s.rect(31, 10, 2, 44, p.deep);
-  s.rect(31, 10, 1, 44, p.out);
-  windowPane(s, 8, 13, 27, 25, 1);
-  windowPane(s, 36, 13, 55, 25, 1);
-  s.rect(8, 13, 20, 1, p.out);
-  s.rect(36, 13, 20, 1, p.out);
-  s.rect(10, 26, 38, 1, p.deep);
-  s.sym(25, 32, 3, 2, DARK.mid);
-
-  // Upright tail lamps at the lower corners.
-  s.lampSym(4, 36, 5, 13, LENS_OFF, '#ffffff');
-  s.lampSym(4, 47, 5, 2, LENS_DIM, '#c4c4c4');
-  s.lampSym(5, 39, 1, 3, REVERSE, '#8a8a8a');
-
-  // Plate and heavy bumper.
-  plate(s, 23, 45, 18, 6);
-  s.rect(1, 55, 62, 5, (x, y) => (y === 55 ? DARK.lit : y === 59 ? DARK.deep : DARK.mid));
-  s.sym(3, 57, 3, 1, DARK.lit);
-  s.rect(9, 60, 46, 2, DARK.out);
-
-  s.outline(p.out);
-}
-
-function drawPickup(s, p) {
-  // Tyres.
-  s.sym(2, 40, 8, 15, (x, y) => (x === 3 || x === 9 ? DARK.out : DARK.deep));
-  s.sym(4, 42, 1, 11, DARK.mid);
-  s.sym(2, 53, 8, 2, DARK.out);
-
-  // Cabin toward the front, seen above the bed.
-  s.poly(
-    [[15, 4], [48, 4], [50, 7], [51, 23], [12, 23], [13, 7]],
-    (x, y) => (y <= 6 ? p.hi : y <= 8 ? p.light : x < 31 ? p.light : p.shade)
-  );
-  s.rect(17, 4, 29, 1, p.hi);
-  windowPane(s, 16, 8, 47, 18, 2);
-  s.rect(16, 8, 32, 1, p.out);
-  s.rect(13, 19, 38, 4, (x, y) => (y === 19 ? p.light : p.base));
-
-  // Cargo bed sides and tailgate.
-  s.rect(3, 23, 57, 19, (x, y) => {
-    if (y <= 25) return p.hi;
-    if (y <= 27) return p.light;
-    if (y >= 40) return p.shade;
-    return p.base;
-  });
-  s.rect(8, 27, 47, 13, (x, y) => (y === 27 ? p.light : y === 39 ? p.shade : p.base));
-  s.rect(8, 27, 47, 1, p.deep);
-  s.rect(8, 39, 47, 1, p.deep);
-  s.rect(3, 26, 5, 15, p.light);
-  s.rect(55, 26, 5, 15, p.shade);
-
-  // Upright tail lamps on the bed corners.
-  s.lampSym(4, 30, 5, 8, LENS_OFF, '#ffffff');
-  s.lampSym(4, 37, 5, 1, LENS_DIM, '#c4c4c4');
-
-  // Plate, chrome bumper and exhaust.
-  plate(s, 23, 33, 18, 6);
-  s.rect(2, 42, 59, 4, (x, y) => (y === 42 ? CHROME.lit : y === 45 ? CHROME.deep : CHROME.mid));
-  s.sym(6, 43, 2, 2, CHROME.out);
-  exhaustSym(s, 11, 46, CHROME);
-  s.rect(9, 45, 46, 1, DARK.out);
-
-  s.outline(p.out);
-}
-
-/* ------------------------------------------------------------------ */
-/*  Sprite registry                                                    */
-/* ------------------------------------------------------------------ */
-
-const PLAYER = {
-  coupe: { w: 64, h: 46, draw: drawCoupe },
-  gt: { w: 64, h: 44, draw: drawGT },
-  muscle: { w: 64, h: 48, draw: drawMuscle },
-};
-
-const TRAFFIC = {
-  hatch: { w: 58, h: 48, draw: drawHatch },
-  van: { w: 64, h: 66, draw: drawVan },
-  pickup: { w: 63, h: 57, draw: drawPickup },
-};
-
-const bodyCache = new Map();
 const lampCache = new Map();
+const bodyCache = new Map();
 
-function build(kind, def, hex) {
-  const key = kind + ':' + hex;
-  let entry = bodyCache.get(key);
-  if (!entry) {
-    const s = new Sprite(def.w, def.h);
-    def.draw(s, paintPalette(hex));
-    const body = toTexture(s.toCanvas(s.px));
-    let lamp = lampCache.get(kind);
-    if (!lamp) {
-      lamp = toTexture(s.toCanvas(s.glow));
-      lampCache.set(kind, lamp);
-    }
-    entry = { body, lamp, w: def.w, h: def.h };
-    bodyCache.set(key, entry);
+function lampTexture(view, id) {
+  const key = view + ':' + id;
+  let tex = lampCache.get(key);
+  if (!tex) {
+    const s = sheets[view][id];
+    tex = toTexture(makeCanvas(s.w, s.h, s.lamp));
+    lampCache.set(key, tex);
   }
-  return entry;
+  return tex;
 }
 
-export function playerSprite(typeId, colorHex) {
-  return build('player-' + typeId, PLAYER[typeId], colorHex);
+function bodyTexture(view, id, hex) {
+  const key = view + ':' + id + ':' + hex;
+  let tex = bodyCache.get(key);
+  if (!tex) {
+    const s = sheets[view][id];
+    const data = new Uint8ClampedArray(s.px);
+    recolor(data, s.lamp, PAINT[id], hex);
+    tex = toTexture(makeCanvas(s.w, s.h, data));
+    bodyCache.set(key, tex);
+  }
+  return tex;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Loading the sheets                                                 */
+/* ------------------------------------------------------------------ */
+
+const URLS = { rear: rearUrl, left: leftUrl, right: rightUrl };
+const sheets = {};
+const images = await Promise.all([loadImage(URLS.rear), loadImage(URLS.left), loadImage(URLS.right)]);
+sheets.rear = cleanSheet(readSheet(images[0]), 'rear');
+sheets.left = cleanSheet(readSheet(images[1]), 'left');
+sheets.right = cleanSheet(readSheet(images[2]), 'right');
+
+/* ------------------------------------------------------------------ */
+/*  Public helpers                                                     */
+/* ------------------------------------------------------------------ */
+
+// `view` is 'rear', 'left' (car turning left) or 'right' (turning right).
+export function playerSprite(typeId, colorHex, view = 'rear') {
+  const id = sheets.rear[typeId] ? typeId : 'coupe';
+  const v = sheets[view] ? view : 'rear';
+  const s = sheets[v][id];
+  return { body: bodyTexture(v, id, colorHex), lamp: lampTexture(v, id), w: s.w, h: s.h };
 }
 
 export function trafficSprite(kind, colorHex) {
-  return build('traffic-' + kind, TRAFFIC[kind], colorHex);
+  const id = sheets.rear[kind] ? kind : 'hatch';
+  const s = sheets.rear[id];
+  return { body: bodyTexture('rear', id, colorHex), lamp: lampTexture('rear', id), w: s.w, h: s.h };
 }
