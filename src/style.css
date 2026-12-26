@@ -64,6 +64,7 @@ body.menu-open #hud {
 #score,
 #hint,
 #mute,
+#garage-btn,
 #touch button {
   background: var(--card);
   border: 1px solid var(--card-edge);
@@ -182,6 +183,45 @@ body.menu-open #hud {
 /* No score pill on the start menu, so the mute button moves up. */
 body.menu-open #mute {
   top: var(--top);
+}
+
+/* Garage button: ends the run and goes back to the car and colour pick. */
+#garage-btn {
+  position: absolute;
+  top: calc(var(--top) + 110px);
+  right: 20px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, color 0.15s ease;
+}
+
+#garage-btn svg {
+  width: 23px;
+  height: 23px;
+  fill: none;
+}
+
+#garage-btn:active {
+  transform: scale(0.94);
+}
+
+#garage-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.35);
+  outline-offset: 2px;
+}
+
+body.run-over #garage-btn {
+  display: none;
 }
 
 /* Run goal: timer, goal progress and saved bests. */
@@ -1110,6 +1150,13 @@ body.run-over #hint {
 
   #mute {
     top: calc(var(--top) + 48px);
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  #garage-btn {
+    top: calc(var(--top) + 96px);
     right: 12px;
     width: 42px;
     height: 42px;
