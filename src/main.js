@@ -209,7 +209,7 @@ function showToast(text, kind) {
 function setAct(act, on) {
   if (input[act] === on) return;
   input[act] = on;
-  buttonFor[act].classList.toggle('on', on);
+  if (buttonFor[act]) buttonFor[act].classList.toggle('on', on);
   if (on) hintEl.classList.add('hide');
 }
 
@@ -274,6 +274,59 @@ for (const btn of actButtons) {
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+// Steering slider: the thumb drags the knob behind the wheel. The further
+// from the middle, the sharper the steer; letting go centres it again.
+const steerEl = document.getElementById('steer');
+const knobEl = steerEl.querySelector('.steer-knob');
+const wheelEl = steerEl.querySelector('.steer-wheel');
+let steerPad = 0; // analogue steering from the slider, -1..1
+let steerDrag = false;
+let steerShown = -999; // last value written to the wheel and knob
+
+function setSteerPad(e) {
+  const r = steerEl.getBoundingClientRect();
+  const span = r.width / 2 - 12;
+  steerPad = clamp((e.clientX - r.left - r.width / 2) / span, -1, 1);
+  hintEl.classList.add('hide');
+}
+
+function steerRelease() {
+  steerDrag = false;
+  steerPad = 0;
+  steerEl.classList.remove('on');
+}
+
+steerEl.addEventListener('pointerdown', (e) => {
+  e.preventDefault();
+  steerDrag = true;
+  steerEl.classList.add('on');
+  try {
+    steerEl.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+  setSteerPad(e);
+});
+steerEl.addEventListener('pointermove', (e) => {
+  if (steerDrag) setSteerPad(e);
+});
+steerEl.addEventListener('pointerup', steerRelease);
+steerEl.addEventListener('pointercancel', steerRelease);
+steerEl.addEventListener('lostpointercapture', steerRelease);
+steerEl.addEventListener('contextmenu', (e) => e.preventDefault());
+window.addEventListener('blur', steerRelease);
+
+// Turn the steering wheel and slide the knob to match the steering value.
+function updateSteerWidget() {
+  const v = Math.round(state.steer * 100);
+  if (v === steerShown) return;
+  steerShown = v;
+  const span = steerEl.clientWidth / 2 - 12;
+  knobEl.style.transform = `translateX(${(state.steer * span).toFixed(1)}px)`;
+  wheelEl.style.transform = `rotate(${(state.steer * 130).toFixed(1)}deg)`;
+  steerEl.setAttribute('aria-valuenow', String(v));
+}
+
 /* ------------------------------------------------------------------ */
 /*  Start menu and run goal                                            */
 /* ------------------------------------------------------------------ */
@@ -296,8 +349,9 @@ const goal = createGoal({
 function clearInput() {
   for (const act of Object.keys(input)) {
     input[act] = false;
-    buttonFor[act].classList.remove('on');
+    if (buttonFor[act]) buttonFor[act].classList.remove('on');
   }
+  steerRelease();
 }
 
 function resetRun() {
@@ -327,14 +381,6 @@ function resetRun() {
   smokeT = 0;
   smoke.clear();
   toastEl.classList.remove('show');
-  flashEl.classList.remove('on');
-  for (const t of traffic.cars) {
-    t.prevDelta = wrapDelta(t.s - state.pos);
-    t.clean = true;
-    t.hitCooldown = 0;
-    t.jolt = 0;
-    t.laneKick = 0;
-  }
 }
 
 function startDrive() {
@@ -388,7 +434,9 @@ function showMenu() {
 
 function updateDrive(dt) {
   const h = carHandling(state.type);
-  const steerIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  // Keys give full lock; the slider gives anything between the two ends.
+  const keyIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+  const steerIn = clamp(steerPad + keyIn, -1, 1);
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
 
   // Crash timers run down as the car recovers.
@@ -413,7 +461,7 @@ function updateDrive(dt) {
   const kappa = curveAt(state.pos + 1.5);
   const grip = clamp(state.speed / 9, 0, 1);
   const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * h.centrif * grip;
-  const want = steerIn * h.steer * grip * (1 - 0.3 * off) - pull;
+  const want = state.steer * h.steer * grip * (1 - 0.3 * off) - pull;
 
   // Tyres hold less at high speed, on grass and under braking. The car keeps
   // some of its sideways speed, so it slides a little before it takes the line.
@@ -567,8 +615,8 @@ function updateScene(t, dt) {
     if (car.parent !== scene) scene.add(car);
     setFov(cam.fov);
 
-    // Turned views: while the car turns, show the sheet drawn for that
-    // side. A small dead band stops the view flicking back and forth.
+    // Turned views: while the car turns, show the drawing for that side.
+    // A small dead band stops the view flicking back and forth.
     const turn = state.vx + state.steer * 0.6 * clamp(state.speed / 12, 0, 1);
     let view = state.view;
     if (view === 'left') {
@@ -643,6 +691,7 @@ function updateScene(t, dt) {
   wetRoad.update(pos, px, wet, night, car.brakeLevel, scene.fog);
   rain.update(dt, camera, wet, running ? state.speed : 0);
   dusk.sky.position.copy(camera.position);
+  updateSteerWidget();
   updateHud();
 }
 
