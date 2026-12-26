@@ -1,3 +1,5 @@
+import { TRACK_LEN } from './track.js';
+
 /* ------------------------------------------------------------------ */
 /*  Run modes, saved bests and the end-of-run card                     */
 /* ------------------------------------------------------------------ */
@@ -9,10 +11,19 @@ export const SPRINT_GAP = 167; // road units from one checkpoint gate to the nex
 export const SPRINT_BONUS = 3; // seconds added at each gate
 export const SPRINT_DUSK = 3300; // road units from day to night in a Sprint
 
+export const RACE_LAPS = 2; // laps in one GT Race
+export const RACE_GATES_PER_LAP = Math.round(TRACK_LEN / SPRINT_GAP); // 12 gates round the loop
+export const RACE_GATE_COUNT = RACE_GATES_PER_LAP * RACE_LAPS; // gates to the finish
+export const RACE_DIST = RACE_LAPS * TRACK_LEN; // road units from the start to the finish gate
+
+export const PLACE_NAMES = ['1st', '2nd', '3rd', '4th'];
+export const placeName = (n) => PLACE_NAMES[Math.min(4, Math.max(1, Math.round(n) || 1)) - 1];
+
 const LOW_TIME = 10; // the timer turns red below this many seconds
 const M_PER_UNIT = 4 / 3.6; // one road unit is one second at 4 km/h
 const BEST_KEY = 'sunset-drive-best-v1'; // local storage key for the Score run bests
 const SPRINT_KEY = 'sunset-drive-sprint-best-v1'; // ... and for the Sprint bests
+const RACE_KEY = 'sunset-drive-race-best-v1'; // ... and for the GT Race bests
 
 function readBest(key, a, b) {
   try {
@@ -29,6 +40,18 @@ function readBest(key, a, b) {
   return { [a]: 0, [b]: 0 };
 }
 
+function readRaceBest() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(RACE_KEY) || 'null');
+    if (saved && Number.isFinite(saved.place) && Number.isFinite(saved.time)) {
+      return { place: Math.min(4, Math.max(0, Math.round(saved.place))), time: Math.max(0, saved.time) };
+    }
+  } catch {
+    /* Storage is blocked, or it holds junk. Start from zero. */
+  }
+  return { place: 0, time: 0 };
+}
+
 function formatDist(m) {
   return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m`;
 }
@@ -38,8 +61,17 @@ function formatTime(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// Race clock with tenths, like 1:42.3.
+function formatRaceTime(sec) {
+  const t = Math.max(0, sec);
+  const m = Math.floor(t / 60);
+  const s = Math.floor(t % 60);
+  const tenth = Math.floor((t * 10) % 10);
+  return `${m}:${String(s).padStart(2, '0')}.${tenth}`;
+}
+
 // Returns the goal helpers. `state` holds mode, score, dist, timeLeft,
-// gates and goalHit.
+// gates, goalHit and, in a GT Race, raceTime, racePlace and raceOrder.
 export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const goalEl = document.getElementById('goal');
   const timeValEl = document.getElementById('time-val');
@@ -49,9 +81,12 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const goalTargetEl = document.getElementById('goal-target');
   const hintTailEl = document.getElementById('hint-tail');
   const goalFillEl = document.getElementById('goal-fill');
+  const standingsEl = document.getElementById('standings');
   const bestScoreValEl = document.getElementById('best-score-val');
   const bestDistValEl = document.getElementById('best-dist-val');
+  const scoreLabelEl = document.querySelector('#score .score-label');
   const endEl = document.getElementById('end');
+  const endKickerEl = document.getElementById('end-kicker');
   const endTitleEl = document.getElementById('end-title');
   const endNoteEl = document.getElementById('end-note');
   const endNewEl = document.getElementById('end-new');
@@ -61,11 +96,14 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const endBestDistEl = document.getElementById('end-best-dist');
   const statLabelEls = [...document.querySelectorAll('.end-stats .stat span')];
   const againBtn = document.getElementById('again');
+  const againLabelEl = document.getElementById('again-label');
   const toMenuBtn = document.getElementById('to-menu');
 
   const best = readBest(BEST_KEY, 'score', 'dist');
   const sprintBest = readBest(SPRINT_KEY, 'gates', 'dist');
+  const raceBest = readRaceBest();
   const runStartBest = { score: best.score, dist: best.dist, gates: sprintBest.gates, sdist: sprintBest.dist };
+  const runStartRace = { place: 0, time: 0 };
   let goalDirty = false;
   let goalSaveT = 0;
   let sprintDirty = false;
@@ -77,11 +115,14 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   let lastLow = false;
   let lastBestScore = -1;
   let lastBestDist = -1;
+  let lastPlace = '';
+  let lastStand = '';
 
   function saveBest() {
     try {
       localStorage.setItem(BEST_KEY, JSON.stringify({ score: best.score, dist: best.dist }));
       localStorage.setItem(SPRINT_KEY, JSON.stringify({ gates: sprintBest.gates, dist: sprintBest.dist }));
+      localStorage.setItem(RACE_KEY, JSON.stringify({ place: raceBest.place, time: raceBest.time }));
     } catch {
       /* The run still works without storage. */
     }
@@ -107,18 +148,25 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   return {
     best,
     sprintBest,
+    raceBest,
 
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
       flushBest();
       const sprint = isSprint(state);
-      state.timeLeft = sprint ? SPRINT_TIME : RUN_TIME;
+      const race = state.mode === 'race';
       state.goalHit = false;
       state.gates = 0;
+      state.raceTime = 0;
+      state.racePlace = 0;
+      state.raceWinner = '';
+      state.raceOrder = [];
       runStartBest.score = best.score;
       runStartBest.dist = best.dist;
       runStartBest.gates = sprintBest.gates;
       runStartBest.sdist = sprintBest.dist;
+      runStartRace.place = raceBest.place;
+      runStartRace.time = raceBest.time;
       lastTime = '';
       lastGoal = -1;
       lastGoalDone = false;
@@ -126,18 +174,38 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       lastLow = false;
       lastBestScore = -1;
       lastBestDist = -1;
+      lastPlace = '';
+      lastStand = '';
       goalEl.classList.remove('done');
       goalEl.classList.toggle('sprint', sprint);
+      goalEl.classList.toggle('race', race);
       timeValEl.classList.remove('low');
-      goalLabelEl.textContent = sprint ? 'Gates' : 'Goal';
-      goalSepEl.hidden = sprint;
-      goalTargetEl.hidden = sprint;
-      if (!sprint) goalTargetEl.textContent = String(GOAL_POINTS);
-      if (hintTailEl) hintTailEl.textContent = sprint ? `drive under each gate for +${SPRINT_BONUS}s` : 'pass traffic close for points';
+      if (race) {
+        state.timeLeft = 0;
+        goalLabelEl.textContent = 'Place';
+        goalSepEl.hidden = false;
+        goalTargetEl.hidden = false;
+        goalTargetEl.textContent = '4';
+        if (scoreLabelEl) scoreLabelEl.textContent = 'Lap';
+        if (hintTailEl) hintTailEl.textContent = `beat three rivals over ${RACE_LAPS} laps`;
+        if (standingsEl) standingsEl.replaceChildren();
+        if (againLabelEl) againLabelEl.textContent = 'Race again';
+      } else {
+        state.timeLeft = sprint ? SPRINT_TIME : RUN_TIME;
+        goalLabelEl.textContent = sprint ? 'Gates' : 'Goal';
+        goalSepEl.hidden = sprint;
+        goalTargetEl.hidden = sprint;
+        if (!sprint) goalTargetEl.textContent = String(GOAL_POINTS);
+        if (scoreLabelEl) scoreLabelEl.textContent = 'Score';
+        if (hintTailEl) hintTailEl.textContent = sprint ? `drive under each gate for +${SPRINT_BONUS}s` : 'pass traffic close for points';
+        if (againLabelEl) againLabelEl.textContent = 'Drive again';
+      }
     },
 
     // Add points and show the toast. In a Score run, the first time the goal is reached, it says so.
+    // A GT Race gives no score points, so it skips this.
     award(state, points, label, kind, showToast) {
+      if (state.mode === 'race') return;
       state.score += points;
       let text = `${label} +${points}`;
       if (!isSprint(state) && !state.goalHit && state.score >= GOAL_POINTS) {
@@ -148,8 +216,19 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       showToast(text, kind);
     },
 
-    // Run the timer, the gates and the saved bests while driving. Returns true when time is up.
+    // Run the clock, the gates and the saved bests while driving. Returns true when the run is over.
     tick(state, dt) {
+      if (state.mode === 'race') {
+        state.raceTime += dt;
+        const reached = Math.min(RACE_GATE_COUNT, Math.floor(state.dist / SPRINT_GAP));
+        if (reached > state.gates) {
+          const add = reached - state.gates;
+          state.gates = reached;
+          if (onGate) onGate(reached, add);
+        }
+        return state.dist >= RACE_DIST;
+      }
+
       state.timeLeft = Math.max(0, state.timeLeft - dt);
 
       let changed = false;
@@ -201,8 +280,43 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       return state.timeLeft <= 0;
     },
 
-    // Draw the goal card: timer, progress (points or next gate) and bests.
+    // Draw the goal card: timer, progress (points, next gate or race place) and bests.
     update(state, driving) {
+      if (state.mode === 'race') {
+        const time = formatRaceTime(state.raceTime);
+        if (time !== lastTime) {
+          timeValEl.textContent = time;
+          lastTime = time;
+        }
+        const place = state.racePlace || 4;
+        const placeTxt = placeName(place);
+        if (placeTxt !== lastPlace) {
+          goalValEl.textContent = placeTxt;
+          lastPlace = placeTxt;
+        }
+        const fillPct = Math.round(Math.min(1, Math.max(0, state.dist / RACE_DIST)) * 100);
+        if (fillPct !== lastFill) {
+          goalFillEl.style.width = `${fillPct}%`;
+          lastFill = fillPct;
+        }
+        const order = state.raceOrder || [];
+        const key = order.map((r) => (r.you ? 'You' : r.name)).join('|');
+        if (key !== lastStand && order.length === 4 && standingsEl) {
+          lastStand = key;
+          standingsEl.replaceChildren(
+            ...order.map((r, i) => {
+              const span = document.createElement('span');
+              span.className = r.you ? 'standing you' : 'standing';
+              const rank = document.createElement('b');
+              rank.textContent = String(i + 1);
+              span.append(rank, ` ${r.you ? 'You' : r.name}`);
+              return span;
+            })
+          );
+        }
+        return;
+      }
+
       const sprint = isSprint(state);
       const time = formatTime(state.timeLeft);
       if (time !== lastTime) {
@@ -255,9 +369,37 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     // Fill and show the end-of-run card. Returns true when a new best was set.
     end(state) {
       flushBest();
-      const sprint = isSprint(state);
       const distM = Math.floor(state.dist * M_PER_UNIT);
       let newBest;
+
+      if (state.mode === 'race') {
+        const place = Math.min(4, Math.max(1, Math.round(state.racePlace) || 4));
+        const time = Math.max(0, state.raceTime);
+        newBest = runStartRace.place === 0 || place < runStartRace.place || time < runStartRace.time;
+        if (raceBest.place === 0 || place < raceBest.place) raceBest.place = place;
+        if (raceBest.time <= 0 || time < raceBest.time) raceBest.time = time;
+        saveBest();
+        const suffix = placeName(place);
+        if (endKickerEl) endKickerEl.textContent = 'GT Race';
+        endTitleEl.textContent = place === 1 ? 'You win!' : `${suffix} place`;
+        endTitleEl.classList.toggle('done', place === 1);
+        const who = state.raceWinner && state.raceWinner !== 'You' ? `${state.raceWinner} won. ` : '';
+        endNoteEl.textContent = `${who}You finished ${suffix} of 4 in ${formatRaceTime(time)}.`;
+        endScoreEl.textContent = `${suffix} / 4`;
+        endDistEl.textContent = formatRaceTime(time);
+        endBestScoreEl.textContent = raceBest.place ? placeName(raceBest.place) : suffix;
+        endBestDistEl.textContent = raceBest.time ? formatRaceTime(raceBest.time) : formatRaceTime(time);
+        ['Place', 'Time', 'Best place', 'Best time'].forEach((text, i) => {
+          if (statLabelEls[i]) statLabelEls[i].textContent = text;
+        });
+        endNewEl.hidden = !newBest;
+        endEl.hidden = false;
+        againBtn.focus({ preventScroll: true });
+        return newBest;
+      }
+
+      if (endKickerEl) endKickerEl.textContent = `Time's up`;
+      const sprint = isSprint(state);
       if (sprint) {
         newBest = sprintBest.gates > runStartBest.gates || sprintBest.dist > runStartBest.sdist;
         endTitleEl.textContent = 'Sprint over';
