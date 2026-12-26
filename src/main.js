@@ -17,7 +17,8 @@ import { createDusk, HAZE, nightLevel } from './dusk.js';
 import { buildCar, CAR_TYPES, CAR_COLORS, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
-import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
+import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
+import { buildRace } from './race.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
 import { createSound } from './sound.js';
@@ -134,6 +135,7 @@ const dusk = createDusk(scene, { hemi: hemiLight, sunLight });
 const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
+const race = buildRace(scene, carEnv);
 const sound = createSound();
 const smoke = createSmoke(scene);
 const headlights = createHeadlights(scene);
@@ -222,7 +224,7 @@ function setFov(fov) {
 const pick = readPick();
 
 const state = {
-  mode: pick.mode, // 'sprint' or 'goal'
+  mode: pick.mode, // 'sprint', 'goal' or 'race'
   pos: 0,
   speed: 0,
   playerX: 0,
@@ -245,6 +247,10 @@ const state = {
   crashCooldown: 0,
   barrierCool: 0,
   shake: 0,
+  raceTime: 0,
+  racePlace: 0,
+  raceWinner: '',
+  raceOrder: [],
 };
 
 let running = false;
@@ -266,7 +272,7 @@ const scoreValEl = document.getElementById('score-val');
 const toastEl = document.getElementById('toast');
 const flashEl = document.getElementById('flash');
 
-let lastScore = -1;
+let lastScore = '';
 let lastKmh = -1;
 let toastT = 0;
 let smokeT = 0;
@@ -488,9 +494,15 @@ function formatKm(units) {
 function postcardLines() {
   const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
   const colour = CAR_COLORS[state.color] || CAR_COLORS[0];
-  if (running && !ended) {
-    const mode = state.mode === 'sprint' ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}` : `Score run · ${state.score} pts`;
-    return [`${type.name} · ${colour.name}`, `${mode} · ${formatKm(state.dist)}`];
+  if (running) {
+    if (state.mode === 'race') {
+      const place = state.racePlace ? ` · ${placeName(state.racePlace)} of 4` : '';
+      return [`${type.name} · ${colour.name}`, `GT Race${place}`];
+    }
+    if (!ended) {
+      const mode = state.mode === 'sprint' ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}` : `Score run · ${state.score} pts`;
+      return [`${type.name} · ${colour.name}`, `${mode} · ${formatKm(state.dist)}`];
+    }
   }
   return ['In the garage', `${type.name} · ${colour.name}`];
 }
@@ -691,8 +703,12 @@ const goal = createGoal({
   onMenu: showMenu,
   onGoal: () => sound.goal(),
   onGate: (count) => {
-    showToast(`Checkpoint ${count} +${SPRINT_BONUS}s`, 'gate');
     sound.gate();
+    if (state.mode === 'race') {
+      if (count === RACE_GATES_PER_LAP) showToast('Final lap!', 'gate');
+    } else {
+      showToast(`Checkpoint ${count} +${SPRINT_BONUS}s`, 'gate');
+    }
   },
 });
 
@@ -726,8 +742,10 @@ function resetRun() {
   state.barrierCool = 0;
   state.shake = 0;
   state.dusk = 0;
+  if (state.mode === 'race') state.pos = 0;
+  race.reset();
   goal.reset(state);
-  lastScore = -1;
+  lastScore = '';
   lastKmh = -1;
   toastT = 0;
   smokeT = 0;
@@ -772,8 +790,14 @@ function endRun() {
   flashEl.classList.remove('on');
   toastT = 0;
   toastEl.classList.remove('show');
+  if (state.mode === 'race') {
+    const order = race.order(state, true, state.raceTime);
+    state.racePlace = order.findIndex((o) => o.you) + 1;
+    state.raceWinner = order[0].you ? 'You' : order[0].name;
+  }
   const newBest = goal.end(state);
-  sound.timeUp(state.mode === 'goal' ? state.score >= GOAL_POINTS : newBest);
+  const won = state.mode === 'race' ? state.racePlace === 1 : state.mode === 'goal' ? state.score >= GOAL_POINTS : newBest;
+  sound.timeUp(won);
   document.body.classList.add('run-over');
 }
 
@@ -908,6 +932,20 @@ function crashInto(t) {
   flashEl.classList.add('on');
 }
 
+function onRivalHit() {
+  state.speed = Math.min(state.speed * 0.2, 11);
+  state.crashKick = (state.vx >= 0 ? 1 : -1) * 1.9;
+  state.crashT = state.crashDur;
+  state.shake = 0.75;
+  state.crashCooldown = 1.0;
+  sound.crash();
+  buzz(80, 0.8);
+  showToast('Crash!', 'crash');
+  flashEl.classList.remove('on');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('on');
+}
+
 function updateTrafficPlay(dt) {
   traffic.advance(dt);
   for (const t of traffic.cars) {
@@ -932,10 +970,10 @@ function updateTrafficPlay(dt) {
       const gap = lateral - hitW;
       if (gap < NEAR_MISS_GAP) {
         sound.nearMiss();
-        goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
+        if (state.mode !== 'race') goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
       } else {
         sound.pass();
-        goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
+        if (state.mode !== 'race') goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
       }
     }
     t.prevDelta = delta;
@@ -952,9 +990,20 @@ function updateHud() {
     speedEl.textContent = String(kmh);
     lastKmh = kmh;
   }
-  if (state.score !== lastScore) {
-    scoreValEl.textContent = String(state.score);
-    lastScore = state.score;
+  let scoreText;
+  if (state.mode === 'race') {
+    const lap = Math.min(RACE_LAPS, Math.floor(state.dist / TRACK_LEN) + 1);
+    scoreText = `${lap}/${RACE_LAPS}`;
+    const order = race.order(state, ended, state.raceTime);
+    state.raceOrder = order;
+    state.racePlace = order.findIndex((o) => o.you) + 1;
+    state.raceWinner = order[0].you ? 'You' : order[0].name;
+  } else {
+    scoreText = String(state.score);
+  }
+  if (scoreText !== lastScore) {
+    scoreValEl.textContent = scoreText;
+    lastScore = scoreText;
   }
   goal.update(state, running && !ended);
 }
@@ -964,15 +1013,21 @@ function updateScene(t, dt) {
 
   // The sun drops with the run clock, from day at the start to night at the
   // end. Rain starts a little later and wets the road.
-  // Sprint ties dusk to distance, so every Sprint runs from day into night.
-  state.dusk = state.mode === 'sprint' ? clamp(state.dist / SPRINT_DUSK, 0, 1) : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+  // Sprint and GT Race tie dusk to distance, so every run goes from day into night.
+  state.dusk =
+    state.mode === 'sprint'
+      ? clamp(state.dist / SPRINT_DUSK, 0, 1)
+      : state.mode === 'race'
+        ? clamp(state.dist / RACE_DIST, 0, 1)
+        : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
   const night = nightLevel(state.dusk);
   const wet = rainLevel(state.dusk);
   dusk.update(state.dusk, wet);
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
   traffic.setNight(night, wet);
-  gates.update(pos, dusk.tint, state.mode === 'sprint' && running && !ended, state.dist);
+  gates.update(pos, dusk.tint, (state.mode === 'sprint' || state.mode === 'race') && running && !ended, state.dist);
+  race.place(pos, night, running && state.mode === 'race');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -1066,6 +1121,7 @@ function animate() {
   if (running && !ended) {
     updateDrive(dt);
     updateTrafficPlay(dt);
+    if (state.mode === 'race') race.update(dt, state, traffic, onRivalHit);
     if (goal.tick(state, dt)) endRun();
   }
   if (toastT > 0) {
@@ -1088,3 +1144,6 @@ window.addEventListener('resize', fitCamera);
 fitCamera();
 updateScene(0, 0);
 renderer.setAnimationLoop(animate);
+
+// A read-only look at the run for local development checks; the build drops it.
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race };
