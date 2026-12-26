@@ -31,8 +31,8 @@ function flat(color) {
   return new THREE.MeshBasicMaterial({ color });
 }
 
-// A box with a lighter top and darker sides, so it reads as solid even
-// though the garage scene has no lights.
+// A box with a lighter top and darker sides, so it reads as solid with
+// flat colour and needs no lights.
 function shadeBox(w, h, d, front, side = front, top = front) {
   const m = (c) => new THREE.MeshBasicMaterial({ color: c });
   return new THREE.Mesh(new THREE.BoxGeometry(w, h, d), [m(side), m(side), m(top), m(side), m(front), m(side)]);
