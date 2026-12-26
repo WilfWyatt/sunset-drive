@@ -24,6 +24,8 @@ const PACE_SCALE = { easy: 0.92, normal: 0.985, fast: 1.06 };
 
 const LOOK = 26; // road units a rival looks ahead for traffic and other cars
 const CLOSE = 10; // ... and the distance where it slows down behind one
+const STOP_LOOK = 46; // road units a boxed-in rival looks ahead to brake in time
+const SIDE_GAP = 8; // road units alongside where a lane is not clear to move into
 const LATERAL_SPEED = 1.15; // lane change speed in road half-widths per second
 const HIT_W = 1.78; // half widths added: player plus rival, world units
 const HIT_L = 4.0; // half lengths added, road units
@@ -74,6 +76,32 @@ export function buildRace(scene, env) {
     return { near, speed };
   }
 
+  // True when this lane is not clear to move into: a traffic car, another
+  // rival or the player is alongside in the lane to enter, or in any lane
+  // the rival has to cross to get there, or is behind and closing fast
+  // enough to arrive while the rival crosses over.
+  function laneHasCar(r, lane, state, traffic, rivals) {
+    const right = lane > r.x + 0.02;
+    const left = lane < r.x - 0.02;
+    const inLane = right
+      ? (lat) => lat > r.x + 0.02 && lat < lane + 0.5
+      : left
+        ? (lat) => lat < r.x - 0.02 && lat > lane - 0.5
+        : (lat) => Math.abs(lat - lane) < 0.5;
+    const blocks = (s, speed) => {
+      const dd = wrapDelta(s - r.s);
+      if (dd > 0) return dd < SIDE_GAP;
+      return -dd < SIDE_GAP + Math.max(0, speed - r.speed) * 0.7;
+    };
+    for (const t of traffic.cars) {
+      if (inLane(t.lane + t.laneKick) && blocks(t.s, t.speed)) return true;
+    }
+    for (const o of rivals) {
+      if (o !== r && inLane(o.x) && blocks(o.s, o.speed)) return true;
+    }
+    return inLane(state.playerX) && blocks(state.pos, state.speed);
+  }
+
   return {
     rivals,
 
@@ -117,12 +145,15 @@ export function buildRace(scene, env) {
         target *= 1 + clamp(ahead / 250, -1, 1) * 0.045;
 
         // Pick a clear lane when a slower car, a rival or the player is
-        // in the way ahead.
+        // in the way ahead. A lane with a car alongside is not clear, and
+        // a rival pulls back to its lane if one appears during a change.
         const cur = obstacleAhead(r, r.laneTarget, LOOK, state, traffic, rivals);
+        const home = LANES.reduce((a, b) => (Math.abs(b - r.x) < Math.abs(a - r.x) ? b : a));
         if (cur.near < LOOK) {
           let bestLane = r.laneTarget;
           let bestScore = Infinity;
           for (const lane of LANES) {
+            if (laneHasCar(r, lane, state, traffic, rivals)) continue;
             const c = obstacleAhead(r, lane, LOOK, state, traffic, rivals);
             const blocked = c.near < LOOK ? 6 + (LOOK - c.near) * 0.3 : 0;
             const score = Math.abs(lane - r.laneTarget) * 1.5 + blocked + Math.abs(lane - r.x) * 0.15;
@@ -132,11 +163,18 @@ export function buildRace(scene, env) {
             }
           }
           r.laneTarget = bestLane;
+        } else if (r.laneTarget !== home && laneHasCar(r, r.laneTarget, state, traffic, rivals)) {
+          r.laneTarget = home;
         }
 
-        // Slow down behind a car that is still directly in front.
-        const close = obstacleAhead(r, r.x, CLOSE, state, traffic, rivals);
-        if (close.near < CLOSE) target = Math.min(target, Math.max(0, close.speed * 0.93));
+        // Slow down behind a car still directly in front. A rival that cannot
+        // change lane brakes smoothly and follows the car ahead at a safe gap.
+        const close = obstacleAhead(r, r.x, STOP_LOOK, state, traffic, rivals);
+        if (close.near < STOP_LOOK) {
+          const room = Math.max(0, close.near - 7);
+          const allowed = close.speed + Math.sqrt(2 * h.brake * 0.65 * room);
+          target = Math.min(target, room > 0 ? allowed : close.speed * 0.93);
+        }
 
         // Smooth lane change.
         const dxMax = LATERAL_SPEED * dt;
