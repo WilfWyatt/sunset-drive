@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ------------------------------------------------------------------ */
 /*  Choices shown in the start menu                                    */
@@ -47,7 +48,7 @@ export const CAR_TYPES = [
       accel: 22, // strongest launch
       brake: 32, // heavy car, so it stops slower
       steer: 1.8,
-      centrif: 0.54, // heavy car, so bends push it wider
+      centrif: 0.54, // heavy car, so it bends push it wider
       gripLow: 9,
       gripHigh: 3.2, // loose rear at speed
       slideDrag: 3.4, // slides scrub more speed
@@ -563,14 +564,64 @@ function buildMuscle(M) {
 /*  Car                                                                */
 /* ------------------------------------------------------------------ */
 
-export function buildCar(scene, env) {
+// Merge the parts of a body that share a material into one mesh each. The
+// body does not move part by part (only its materials change), so this
+// keeps the same look with far fewer draw calls. Used for the race rivals.
+function compactModel(model) {
+  try {
+    const byMat = new Map();
+    model.updateMatrixWorld(true);
+    model.traverse((o) => {
+      if (!o.isMesh) return;
+      let entry = byMat.get(o.material);
+      if (!entry) {
+        entry = { material: o.material, geos: [], order: 0 };
+        byMat.set(o.material, entry);
+      }
+      entry.order = Math.max(entry.order, o.renderOrder);
+      o.updateMatrix();
+      const g = o.geometry.clone();
+      g.applyMatrix4(o.matrix);
+      entry.geos.push(g);
+    });
+    const compact = new THREE.Group();
+    for (const entry of byMat.values()) {
+      const wantUv = Boolean(entry.material.map);
+      const keep = wantUv ? ['position', 'normal', 'uv'] : ['position', 'normal'];
+      const list = entry.geos.map((g) => {
+        const out = g.index ? g.toNonIndexed() : g;
+        for (const name of Object.keys(out.attributes)) {
+          if (!keep.includes(name)) out.deleteAttribute(name);
+        }
+        if (!out.attributes.normal) out.computeVertexNormals();
+        if (wantUv && !out.attributes.uv) {
+          out.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(out.attributes.position.count * 2), 2));
+        }
+        out.morphAttributes = {};
+        return out;
+      });
+      const geo = list.length === 1 ? list[0] : mergeGeometries(list, false);
+      if (!geo) return model;
+      const mesh = new THREE.Mesh(geo, entry.material);
+      mesh.renderOrder = entry.order;
+      compact.add(mesh);
+    }
+    return compact;
+  } catch {
+    /* If anything cannot merge, keep the separate parts. */
+    return model;
+  }
+}
+
+export function buildCar(scene, env, opts = {}) {
   const root = new THREE.Group();
   const M = makeMaterials(env);
 
   const builders = { coupe: buildCoupe, gt: buildGT, muscle: buildMuscle };
   const models = {};
   for (const type of CAR_TYPES) {
-    const model = builders[type.id](M);
+    let model = builders[type.id](M);
+    if (opts.compact) model = compactModel(model);
     model.visible = false;
     models[type.id] = model;
     root.add(model);
