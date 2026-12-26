@@ -1,6 +1,7 @@
 import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, curveAt, elevationAt, sampleX } from './track.js';
 import { buildCar, CAR_COLORS, carHandling } from './car.js';
 import { RACE_DIST } from './goal.js';
+import { settings } from './settings.js';
 
 /* ------------------------------------------------------------------ */
 /*  GT Race rivals                                                     */
@@ -16,6 +17,9 @@ const GRID = [
   { name: 'Nova', type: 'coupe', color: 3, pace: 0.87, startDist: 10, lane: 0.64 },
   { name: 'Tank', type: 'muscle', color: 4, pace: 0.86, startDist: 20, lane: 0 },
 ];
+
+// Rival pace option: Easy, Normal and Fast scale every rival's top speed.
+const PACE_SCALE = { easy: 0.92, normal: 1, fast: 1.06 };
 
 const LOOK = 26; // road units a rival looks ahead for traffic and other cars
 const CLOSE = 10; // ... and the distance where it slows down behind one
@@ -99,7 +103,8 @@ export function buildRace(scene, env) {
         r.jolt = Math.max(0, r.jolt - dt * 2.4);
 
         const h = carHandling(r.type);
-        let target = h.maxSpeed * r.pace;
+        const paceScale = PACE_SCALE[settings.pace] || 1;
+        let target = h.maxSpeed * r.pace * paceScale;
 
         // Ease off a little through the bends.
         const kappa = Math.abs(curveAt(r.s + 6));

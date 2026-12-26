@@ -1,0 +1,92 @@
+/* ------------------------------------------------------------------ */
+/*  Options: rival pace picker                                         */
+/* ------------------------------------------------------------------ */
+
+.opt-pace,
+.opt-volume {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+}
+
+.opt-pace {
+  gap: 8px;
+}
+
+.pace-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pace-btn {
+  height: 36px;
+  padding: 0 8px;
+  border: 1px solid rgba(31, 42, 58, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pace-btn:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.pace-btn:active {
+  transform: scale(0.98);
+}
+
+.pace-btn[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff9ef;
+  box-shadow: 0 4px 12px rgba(31, 42, 58, 0.24);
+}
+
+.pace-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+/* Short screens: tighten the pace buttons with the other option rows. */
+@media (max-height: 600px) {
+  .pace-btn {
+    height: 32px;
+  }
+}
+
+/* Short landscape phones: keep the whole options card, including Done, on screen. */
+@media (max-height: 480px) {
+  .options-card {
+    gap: 5px;
+    padding: 10px 14px 8px;
+  }
+
+  .options-card .kicker {
+    display: none;
+  }
+
+  .options-card h2 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .options-card .opt-row {
+    padding: 5px 10px 6px;
+  }
+
+  .options-card .opt-pace,
+  .options-card .opt-volume {
+    gap: 4px;
+  }
+
+  .options-card .pace-btn {
+    height: 28px;
+  }
+}
