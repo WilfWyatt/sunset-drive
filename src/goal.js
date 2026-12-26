@@ -110,6 +110,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
+      flushBest();
       const sprint = isSprint(state);
       state.timeLeft = sprint ? SPRINT_TIME : RUN_TIME;
       state.goalHit = false;
