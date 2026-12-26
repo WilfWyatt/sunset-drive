@@ -21,7 +21,8 @@ It works on desktop and on a phone.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
-- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run or starts a new one from the end card, and Y changes the camera view.
+- **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view.
 
 ## Cars
 
@@ -71,6 +72,16 @@ The game saves your best results in your browser (local storage). Score run keep
 
 The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
 
+## Pause and options
+
+- **Pause:** press ESC, press Start on a gamepad, or tap the pause button on the right of the screen. The run stops: the road, the clock, the rivals, the rain and the engine sound all hold still. The pause card has four buttons: **Resume** continues the run, **Restart run** starts the same car and mode again from the start line, **Garage** ends the run and goes back to the start menu, and **Options** opens the options panel.
+- **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
+  - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
+  - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
+  - **Sound level:** a slider from 0% to 100% sets how loud the game is. Mute (M or the speaker button) still turns all sound off. Raising the slider above 0% turns mute off.
+
+The game saves the options and the sound level in the browser (local storage) and loads them next time.
+
 ## Camera views and postcards
 
 - **Chase:** the default view, behind and above the car.
@@ -82,8 +93,8 @@ The game also remembers your last mode, car type and colour. The next time you o
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
 - **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it.
-- **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble.
+- **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it. The **Vibration and rumble** option turns it off.
+- **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble. The **Vibration and rumble** option turns it off.
 
 ## Handling
 
@@ -131,7 +142,7 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
 
-The browser starts sound after your first tap, click or key press. Use the speaker button or the M key to mute and unmute. The game remembers the setting.
+The browser starts sound after your first tap, click or key press. Use the speaker button or the M key to mute and unmute. The game remembers the setting. Use the **Sound level** slider in Options to set how loud the game is.
 
 ## Run locally
 
