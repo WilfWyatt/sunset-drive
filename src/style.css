@@ -71,6 +71,7 @@ body.menu-open #hud {
 #snap-btn,
 #view-btn,
 #garage-btn,
+#pad-hint,
 #touch button {
   background: var(--card);
   border: 1px solid var(--card-edge);
@@ -304,6 +305,75 @@ body.run-over #view-btn {
 
 body.run-over #garage-btn {
   display: none;
+}
+
+/* Gamepad hint: shows when a gamepad connects and hides after its first use,
+   after a few seconds, or when the pad is unplugged. */
+#pad-hint {
+  position: fixed;
+  top: calc(var(--top) + 86px);
+  left: 50%;
+  z-index: 7;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  max-width: min(560px, calc(100vw - 40px));
+  padding: 8px 16px 9px;
+  border-radius: 16px;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: padHintFade 0.25s ease;
+}
+
+#pad-hint[hidden] {
+  display: none;
+}
+
+#pad-hint span {
+  white-space: nowrap;
+}
+
+#pad-hint b {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: rgba(31, 42, 58, 0.09);
+  font-weight: 900;
+}
+
+#pad-hint .pad-name {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #d64a22;
+}
+
+@keyframes padHintFade {
+  from {
+    opacity: 0;
+  }
+}
+
+body.run-over #pad-hint {
+  display: none;
+}
+
+/* On wide screens the garage hint sits to the right of the menu card. */
+@media (min-width: 761px) {
+  body.menu-open #pad-hint {
+    left: auto;
+    right: 86px;
+    max-width: calc(100vw - 450px);
+    transform: none;
+  }
 }
 
 /* Run goal: timer, goal progress and saved bests. */
@@ -1073,6 +1143,24 @@ body.run-over #hint {
 
   #toast {
     top: calc(var(--top) + 140px);
+  }
+
+  /* The pad hint sits left of the right button column, below the goal card. */
+  #pad-hint {
+    top: calc(var(--top) + 150px);
+    left: 12px;
+    right: 78px;
+    max-width: none;
+    justify-content: flex-start;
+    gap: 3px 10px;
+    padding: 7px 12px 8px;
+    font-size: 12px;
+    text-align: left;
+    transform: none;
+  }
+
+  body.menu-open #pad-hint {
+    top: calc(var(--top) + 56px);
   }
 }
 
