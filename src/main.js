@@ -1026,7 +1026,7 @@ function updateScene(t, dt) {
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
   traffic.setNight(night, wet);
-  gates.update(pos, dusk.tint, (state.mode === 'sprint' || state.mode === 'race') && running && !ended, state.dist);
+  gates.update(pos, dusk.tint, (state.mode === 'sprint' || state.mode === 'race') && running && !ended, state.dist, state.mode === 'race');
   race.place(pos, night, running && state.mode === 'race');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
@@ -1146,4 +1146,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, renderer, scene, gates, camera };
