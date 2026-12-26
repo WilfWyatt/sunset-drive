@@ -29,7 +29,7 @@ export function buildRace(scene, env) {
   let time = 0;
 
   const rivals = GRID.map((g, i) => {
-    const car = buildCar(scene, env);
+    const car = buildCar(scene, env, { compact: true });
     car.setStyle(g.type, CAR_COLORS[g.color].hex);
     car.visible = false;
     return {
@@ -144,6 +144,7 @@ export function buildRace(scene, env) {
         else r.speed = Math.max(target, r.speed - h.brake * 0.7 * dt);
         r.braking = r.speed > target + 0.8 || close.near < CLOSE;
         r.car.setBrake(r.braking);
+        r.car.update(dt);
 
         const ds = r.speed * dt;
         r.s = mod(r.s + ds, TRACK_LEN);
