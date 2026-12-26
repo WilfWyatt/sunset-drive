@@ -16,7 +16,8 @@ import { createDusk, HAZE, nightLevel } from './dusk.js';
 import { buildCar, CAR_TYPES } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
-import { createGoal, RUN_TIME, GOAL_POINTS } from './goal.js';
+import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
+import { buildGates } from './gates.js';
 import { createSound } from './sound.js';
 import { createSmoke } from './smoke.js';
 import { createHeadlights } from './headlights.js';
@@ -83,6 +84,7 @@ const smoke = createSmoke(scene);
 const headlights = createHeadlights(scene);
 const wetRoad = createWetRoad(scene, traffic);
 const rain = createRain(scene);
+const gates = buildGates(scene, SPRINT_GAP);
 
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
@@ -147,6 +149,7 @@ function setFov(fov) {
 /* ------------------------------------------------------------------ */
 
 const state = {
+  mode: 'sprint', // 'sprint' or 'goal'
   pos: 0,
   speed: 0,
   playerX: 0,
@@ -160,6 +163,7 @@ const state = {
   score: 0,
   dist: 0,
   timeLeft: RUN_TIME,
+  gates: 0,
   dusk: 0,
   goalHit: false,
   crashKick: 0,
@@ -197,7 +201,7 @@ function showToast(text, kind) {
   toastEl.classList.remove('show');
   void toastEl.offsetWidth;
   toastEl.classList.add('show');
-  toastT = kind === 'crash' ? 1.3 : 1.1;
+  toastT = kind === 'crash' ? 1.3 : kind === 'gate' ? 1.5 : 1.1;
 }
 
 function setAct(act, on) {
@@ -273,7 +277,15 @@ for (const btn of actButtons) {
 /* ------------------------------------------------------------------ */
 
 const menu = createMenu({ state, car, onStart: startDrive });
-const goal = createGoal({ onAgain: startDrive, onMenu: showMenu, onGoal: () => sound.goal() });
+const goal = createGoal({
+  onAgain: startDrive,
+  onMenu: showMenu,
+  onGoal: () => sound.goal(),
+  onGate: (count) => {
+    showToast(`Checkpoint ${count} +${SPRINT_BONUS}s`, 'gate');
+    sound.gate();
+  },
+});
 
 /* ------------------------------------------------------------------ */
 /*  Run flow: start, end, back to the menu                             */
@@ -290,6 +302,7 @@ function resetRun() {
   clearInput();
   state.speed = 0;
   state.steer = 0;
+  state.gates = 0;
   state.playerX = 0;
   state.vx = 0;
   state.slip = 0;
@@ -344,14 +357,13 @@ function endRun() {
   state.vx = 0;
   state.slip = 0;
   state.slipYaw = 0;
-  state.dusk = 1;
   smoke.clear();
   clearInput();
   flashEl.classList.remove('on');
   toastT = 0;
   toastEl.classList.remove('show');
-  goal.end(state);
-  sound.timeUp(state.score >= GOAL_POINTS);
+  const newBest = goal.end(state);
+  sound.timeUp(state.mode === 'goal' ? state.score >= GOAL_POINTS : newBest);
   document.body.classList.add('run-over');
 }
 
@@ -531,13 +543,15 @@ function updateScene(t, dt) {
 
   // The sun drops with the run clock, from day at the start to night at the
   // end. Rain starts a little later and wets the road.
-  state.dusk = clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+  // Sprint ties dusk to distance, so every Sprint runs from day into night.
+  state.dusk = state.mode === 'sprint' ? clamp(state.dist / SPRINT_DUSK, 0, 1) : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
   const night = nightLevel(state.dusk);
   const wet = rainLevel(state.dusk);
   dusk.update(state.dusk, wet);
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
   traffic.setNight(night, wet, dusk.tint);
+  gates.update(pos, dusk.tint, state.mode === 'sprint' && running && !ended);
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -629,4 +643,3 @@ window.addEventListener('resize', fitCamera);
 fitCamera();
 updateScene(0, 0);
 renderer.setAnimationLoop(animate);
-
