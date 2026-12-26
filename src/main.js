@@ -18,6 +18,7 @@ import { buildTraffic } from './traffic.js';
 import { createMenu } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
 import { buildGates } from './gates.js';
+import { buildGarage } from './garage.js';
 import { createSound } from './sound.js';
 import { createSmoke } from './smoke.js';
 import { createHeadlights } from './headlights.js';
@@ -80,6 +81,11 @@ const wetRoad = createWetRoad(scene, traffic);
 const rain = createRain(scene);
 const gates = buildGates(scene, SPRINT_GAP);
 
+// The start menu shows the car in a garage scene of its own. The car moves
+// between the two scenes when a run starts or ends.
+const garageScene = new THREE.Scene();
+buildGarage(garageScene);
+
 /* ------------------------------------------------------------------ */
 /*  Camera fit                                                         */
 /* ------------------------------------------------------------------ */
@@ -91,11 +97,12 @@ const cam = {
   height: 2.5,
   lookAhead: 24,
   lookY: 1.0,
-  // Showroom camera behind the start menu.
-  showFov: 38,
-  showPos: [-1.45, 1.9, 7.6],
-  showLook: [-1.45, 0.95, 0],
-  showScale: 1.5,
+  // Garage camera behind the start menu: in front of the car and to its
+  // right, looking down at it.
+  gFov: 38,
+  gPos: [1.4, 2.9, 8.8],
+  gLook: [-1.3, 0.7, 0],
+  gScale: 1.48,
 };
 
 function fitCamera() {
@@ -111,20 +118,20 @@ function fitCamera() {
   cam.lookY = lerp(1.0, 0.9, t);
 
   // The start menu sits at the bottom on tall screens and on the left on
-  // wide screens. The showroom camera frames the car in the free space.
+  // wide screens. The garage camera frames the car in the free space.
   const stacked = w <= 760 && h >= w;
   if (stacked) {
     // Car in the top part of the screen, above the bottom sheet.
-    cam.showFov = 52;
-    cam.showPos = [0.8, 3.0, 10.8];
-    cam.showLook = [0.3, -1.3, -0.6];
-    cam.showScale = 1.35;
+    cam.gFov = 52;
+    cam.gPos = [2.2, 3.3, 11.0];
+    cam.gLook = [0, -1.6, -0.5];
+    cam.gScale = 1.48;
   } else {
     // Car in the right part of the screen, beside the left card.
-    cam.showFov = 38;
-    cam.showPos = [-1.45, 1.9, 7.6];
-    cam.showLook = [-1.45, 0.95, 0];
-    cam.showScale = 1.5;
+    cam.gFov = 38;
+    cam.gPos = [1.4, 2.9, 8.8];
+    cam.gLook = [-1.3, 0.7, 0];
+    cam.gScale = 1.48;
   }
 
   camera.aspect = aspect;
@@ -154,6 +161,7 @@ const state = {
   off: 0,
   type: CAR_TYPES[0].id,
   color: 0,
+  view: 'rear',
   score: 0,
   dist: 0,
   timeLeft: RUN_TIME,
@@ -310,6 +318,8 @@ function resetRun() {
   state.barrierCool = 0;
   state.shake = 0;
   state.dusk = 0;
+  state.view = 'rear';
+  car.setView('rear');
   goal.reset(state);
   lastScore = -1;
   lastKmh = -1;
@@ -554,7 +564,22 @@ function updateScene(t, dt) {
   const off = state.off;
 
   if (running) {
+    if (car.parent !== scene) scene.add(car);
     setFov(cam.fov);
+
+    // Turned views: while the car turns, show the sheet drawn for that
+    // side. A small dead band stops the view flicking back and forth.
+    const turn = state.vx + state.steer * 0.6 * clamp(state.speed / 12, 0, 1);
+    let view = state.view;
+    if (view === 'left') {
+      if (turn > -0.28) view = turn > 0.5 ? 'right' : 'rear';
+    } else if (view === 'right') {
+      if (turn < 0.28) view = turn < -0.5 ? 'left' : 'rear';
+    } else {
+      view = turn < -0.5 ? 'left' : turn > 0.5 ? 'right' : 'rear';
+    }
+    state.view = view;
+    car.setView(view);
 
     // Chase camera: behind and above the car, tilted with the hill.
     const shake = off * pct * 0.05;
@@ -575,10 +600,13 @@ function updateScene(t, dt) {
     const wob = Math.sin((state.crashDur - state.crashT) * 32) * (state.crashT / state.crashDur);
     const travel = clamp(Math.atan2(state.vx * ROAD_HALF, Math.max(state.speed, 6)), -0.34, 0.34);
     const lean = clamp((state.vx + state.steer * 0.4) * 0.035, -0.095, 0.095);
+    // The turned sprites already show the car at an angle, so the plane
+    // turns less then.
+    const yawAmt = view === 'rear' ? 1 : 0.35;
     car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 1.0);
     car.rotation.set(
       Math.atan(slope) + Math.sin(t * 61) * 0.02 * off * pct,
-      -(travel + state.slipYaw * 0.07) + wob * 0.17,
+      -(travel * yawAmt + state.slipYaw * 0.07 * yawAmt) + wob * 0.17,
       lean + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
     );
     car.scale.setScalar(1.08);
@@ -595,13 +623,18 @@ function updateScene(t, dt) {
       smokeT = 0;
     }
   } else {
-    // Showroom view for the start menu: the car faces the camera.
-    setFov(cam.showFov);
-    camera.position.set(cam.showPos[0], cam.showPos[1], cam.showPos[2]);
-    camera.lookAt(cam.showLook[0], cam.showLook[1], cam.showLook[2]);
-    car.position.set(0, 0.035, 0);
-    car.rotation.set(0, 0, 0);
-    car.scale.setScalar(cam.showScale);
+    // Garage view for the start menu: the car sits in the garage scene,
+    // shown from its front-right side and above, facing the camera.
+    if (car.parent !== garageScene) garageScene.add(car);
+    state.view = 'rear';
+    car.setView('right');
+    setFov(cam.gFov);
+    camera.position.set(cam.gPos[0], cam.gPos[1], cam.gPos[2]);
+    camera.lookAt(cam.gLook[0], cam.gLook[1], cam.gLook[2]);
+    const gyaw = Math.atan2(cam.gPos[0], cam.gPos[2]);
+    car.position.set(0, 0.035, 0.2);
+    car.rotation.set(0, gyaw, 0);
+    car.scale.setScalar(cam.gScale);
   }
 
   smoke.update(dt, running && !ended ? state.speed : 0, running && !ended ? state.vx : 0, slope);
@@ -631,7 +664,7 @@ function animate() {
   sound.setSlip(running && !ended ? state.slip : 0);
   car.update(dt);
   updateScene(clock.elapsedTime, dt);
-  renderer.render(scene, camera);
+  renderer.render(running ? scene : garageScene, camera);
 }
 
 window.addEventListener('resize', fitCamera);
