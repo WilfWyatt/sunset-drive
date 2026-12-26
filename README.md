@@ -72,6 +72,7 @@ The game also remembers your last mode, car type and colour. The next time you o
 ## Gamepad and phone feedback
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
+- **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
 - **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it.
 - **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble.
 
