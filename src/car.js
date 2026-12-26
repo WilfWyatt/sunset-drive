@@ -173,14 +173,32 @@ export function buildCar(scene) {
   let nightLevel = 0;
   root.brakeLevel = 0; // read by the wet road, to mirror the brake lamps
 
-  root.setStyle = (typeId, colorHex) => {
-    const spr = playerSprite(typeId, colorHex);
+  // The chosen body, colour and view. The sheets hold three views: straight
+  // rear, left turn and right turn. Changing any of them swaps the textures.
+  let curType = CAR_TYPES[0].id;
+  let curColor = CAR_COLORS[0].hex;
+  let curView = 'rear';
+
+  const applyStyle = () => {
+    const spr = playerSprite(curType, curColor, curView);
     bodyMat.map = spr.body;
     lampMat.map = spr.lamp;
     bodyMat.needsUpdate = true;
     lampMat.needsUpdate = true;
     body.scale.set(spr.w * PX, spr.h * PX, 1);
     lamp.scale.set(spr.w * PX, spr.h * PX, 1);
+  };
+
+  root.setStyle = (typeId, colorHex) => {
+    curType = typeId;
+    curColor = colorHex;
+    applyStyle();
+  };
+
+  root.setView = (view) => {
+    if (view === curView) return;
+    curView = view;
+    applyStyle();
   };
 
   root.setBrake = (on) => {
