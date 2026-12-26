@@ -67,6 +67,12 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 - The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
 - When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
 
+### Ghost car
+
+In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
+
+The game records each run as you drive. When a run sets a new best for its mode (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that mode. The game saves the ghost in the browser and keeps it for next time. GT Race has no ghost.
+
 ## Best results
 
 The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. GT Race keeps a best place and a best time. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
