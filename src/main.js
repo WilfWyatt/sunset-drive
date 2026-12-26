@@ -14,7 +14,7 @@ import {
 } from './track.js';
 import { buildWorld } from './world.js';
 import { createDusk, HAZE, nightLevel } from './dusk.js';
-import { buildCar, CAR_TYPES, carHandling } from './car.js';
+import { buildCar, CAR_TYPES, CAR_COLORS, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK } from './goal.js';
@@ -302,6 +302,11 @@ function onKey(e, down) {
     if (down && !e.repeat) sound.toggle();
     return;
   }
+  // P saves a postcard at any time, in the garage and on the road.
+  if (e.code === 'KeyP') {
+    if (down && !e.repeat) snapshot();
+    return;
+  }
   if (!running || ended) {
     // Enter starts a drive, or a new one from the end card, unless a button
     // already has the focus.
@@ -309,6 +314,11 @@ function onKey(e, down) {
       e.preventDefault();
       startDrive();
     }
+    return;
+  }
+  // C swaps the driving camera between chase, hood and far chase.
+  if (e.code === 'KeyC') {
+    if (down && !e.repeat) setView(viewIdx + 1);
     return;
   }
   const act = KEYMAP[e.code];
@@ -396,6 +406,153 @@ function updateSteerWidget() {
   knobEl.style.transform = `translateX(${(state.steer * span).toFixed(1)}px)`;
   wheelEl.style.transform = `rotate(${(state.steer * 130).toFixed(1)}deg)`;
   steerEl.setAttribute('aria-valuenow', String(v));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Camera views, garage spin and postcard snapshot                    */
+/* ------------------------------------------------------------------ */
+
+const VIEWS = [
+  { id: 'chase', name: 'Chase' },
+  { id: 'hood', name: 'Hood' },
+  { id: 'far', name: 'Far chase' },
+];
+let viewIdx = 0;
+const viewBtn = document.getElementById('view-btn');
+const snapBtn = document.getElementById('snap-btn');
+
+function setView(idx) {
+  viewIdx = (idx + VIEWS.length) % VIEWS.length;
+  const name = VIEWS[viewIdx].name;
+  viewBtn.setAttribute('aria-label', `Camera view: ${name}`);
+  viewBtn.title = `Camera view: ${name} (C)`;
+}
+
+viewBtn.addEventListener('click', () => setView(viewIdx + 1));
+
+// Garage drag: drag left or right across the garage view to spin the car,
+// and let it coast a little when you let go.
+let spinYaw = 0;
+let spinVel = 0;
+let spinDrag = false;
+let spinX = 0;
+
+renderer.domElement.addEventListener('pointerdown', (e) => {
+  if (!document.body.classList.contains('menu-open')) return;
+  e.preventDefault();
+  spinDrag = true;
+  spinX = e.clientX;
+  spinVel = 0;
+  try {
+    renderer.domElement.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+});
+renderer.domElement.addEventListener('pointermove', (e) => {
+  if (!spinDrag) return;
+  const dx = e.clientX - spinX;
+  spinX = e.clientX;
+  spinYaw += dx * 0.012;
+  spinVel = dx * 0.012 * 55;
+});
+const spinEnd = () => {
+  spinDrag = false;
+};
+renderer.domElement.addEventListener('pointerup', spinEnd);
+renderer.domElement.addEventListener('pointercancel', spinEnd);
+renderer.domElement.addEventListener('lostpointercapture', spinEnd);
+
+// Postcard snapshot: after the next frame is drawn, the picture is copied
+// into a cream postcard with a title and the run details, then saved as a
+// PNG file.
+let snapPending = false;
+
+function snapshot() {
+  snapPending = true;
+}
+
+snapBtn.addEventListener('click', snapshot);
+
+function formatKm(units) {
+  const m = Math.floor(units * (4 / 3.6));
+  return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m`;
+}
+
+function postcardLines() {
+  const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
+  const colour = CAR_COLORS[state.color] || CAR_COLORS[0];
+  if (running && !ended) {
+    const mode = state.mode === 'sprint' ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}` : `Score run · ${state.score} pts`;
+    return [`${type.name} · ${colour.name}`, `${mode} · ${formatKm(state.dist)}`];
+  }
+  return ['In the garage', `${type.name} · ${colour.name}`];
+}
+
+function makePostcard() {
+  const W = 1200;
+  const H = 800;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fffaf2';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#e8452a';
+  g.fillRect(0, 0, W, 8);
+
+  // Title row.
+  g.fillStyle = '#1f2a3a';
+  g.font = '900 34px Arial Black, Arial, sans-serif';
+  g.textBaseline = 'middle';
+  g.textAlign = 'left';
+  g.fillText('SUNSET DRIVE', 44, 54);
+  g.fillStyle = '#e8452a';
+  g.font = '800 15px Arial, sans-serif';
+  g.textAlign = 'right';
+  g.fillText('POSTCARD', W - 44, 56);
+
+  // Photo area: cover the frame with the current view, cropped to fit.
+  const px = 40;
+  const py = 88;
+  const pw = W - 80;
+  const ph = 620;
+  const src = renderer.domElement;
+  const scale = Math.max(pw / src.width, ph / src.height);
+  const sw = pw / scale;
+  const sh = ph / scale;
+  g.save();
+  g.beginPath();
+  g.roundRect(px, py, pw, ph, 20);
+  g.clip();
+  g.drawImage(src, (src.width - sw) / 2, (src.height - sh) / 2, sw, sh, px, py, pw, ph);
+  g.restore();
+
+  // Footer with the car and run details.
+  const [line1, line2] = postcardLines();
+  g.textAlign = 'left';
+  g.fillStyle = '#1f2a3a';
+  g.font = '800 22px Arial, sans-serif';
+  g.fillText(line1, 44, 740);
+  g.fillStyle = 'rgba(31, 42, 58, 0.62)';
+  g.font = '700 18px Arial, sans-serif';
+  g.fillText(line2, 44, 770);
+  return c;
+}
+
+function savePostcard() {
+  const c = makePostcard();
+  c.toBlob((blob) => {
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sunset-drive-postcard.png';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }, 'image/png');
 }
 
 /* ------------------------------------------------------------------ */
@@ -504,6 +661,9 @@ function endRun() {
 function showMenu() {
   running = false;
   ended = false;
+  spinYaw = 0;
+  spinVel = 0;
+  spinDrag = false;
   goal.hide();
   document.body.classList.remove('run-over');
   document.body.classList.add('menu-open');
@@ -697,21 +857,29 @@ function updateScene(t, dt) {
 
   if (running) {
     if (car.parent !== scene) scene.add(car);
+    const view = VIEWS[viewIdx].id;
+    car.visible = view !== 'hood';
     setFov(cam.fov);
 
-    // Chase camera: behind and above the car, tilted with the hill.
+    // Chase camera: behind and above the car, tilted with the hill. The far
+    // chase sits further back and higher. The hood camera sits low at the
+    // windscreen, with no car in view, so the road fills the screen.
     const shake = off * pct * 0.05;
     const hit = state.shake;
-    camera.position.set(
-      px + Math.sin(t * 71) * hit * 0.16,
-      cam.height - slope * cam.back + 0.03 + Math.sin(t * 53) * shake + Math.sin(t * 67 + 0.8) * hit * 0.12,
-      cam.back
-    );
-    camera.lookAt(
-      px + state.steer * 1.4 * pct + Math.sin(t * 59) * hit * 0.1,
-      cam.lookY + slope * cam.lookAhead * 0.7 + Math.sin(t * 47 + 1) * shake + Math.sin(t * 73 + 2) * hit * 0.16,
-      -cam.lookAhead
-    );
+    const shakeX = Math.sin(t * 71) * hit * 0.16;
+    const shakeY = Math.sin(t * 53) * shake + Math.sin(t * 67 + 0.8) * hit * 0.12;
+    const lookX = px + state.steer * 1.4 * pct + Math.sin(t * 59) * hit * 0.1;
+    const lookPitch = slope * cam.lookAhead * 0.7 + Math.sin(t * 47 + 1) * shake + Math.sin(t * 73 + 2) * hit * 0.16;
+    if (view === 'hood') {
+      camera.position.set(px * 0.96 + shakeX, 1.22 - slope * 0.8 + shakeY, -0.5);
+      camera.lookAt(lookX, 1.02 + lookPitch, -cam.lookAhead);
+    } else {
+      const far = view === 'far';
+      const back = far ? cam.back + 5.4 : cam.back;
+      const high = far ? cam.height + 2.2 : cam.height;
+      camera.position.set(px + shakeX, high - slope * back + 0.03 + shakeY, back);
+      camera.lookAt(lookX, cam.lookY + (far ? 0.3 : 0) + lookPitch, -cam.lookAhead);
+    }
 
     // The car sits low in the middle of the screen. It points where it is
     // travelling, plus a little more into the slide. After a crash it wobbles.
@@ -739,13 +907,20 @@ function updateScene(t, dt) {
     }
   } else {
     // Garage view for the start menu: the car sits in the garage scene,
-    // shown from its front-right side and above, facing the camera.
+    // shown from its front-right side and above, facing the camera. A drag
+    // across the view spins the car, and it coasts to a stop when let go.
     if (car.parent !== garageScene) garageScene.add(car);
+    if (!spinDrag) {
+      spinYaw += spinVel * dt;
+      spinVel *= Math.exp(-dt * 3.5);
+      if (Math.abs(spinVel) < 0.01) spinVel = 0;
+    }
+    car.visible = true;
     setFov(cam.gFov);
     camera.position.set(cam.gPos[0], cam.gPos[1], cam.gPos[2]);
     camera.lookAt(cam.gLook[0], cam.gLook[1], cam.gLook[2]);
     car.position.set(0, 0.035, 0.2);
-    car.rotation.set(0, Math.PI + 0.55, 0);
+    car.rotation.set(0, Math.PI + 0.55 + spinYaw, 0);
     car.scale.setScalar(cam.gScale);
   }
 
@@ -778,6 +953,10 @@ function animate() {
   car.update(dt);
   updateScene(clock.elapsedTime, dt);
   renderer.render(running ? scene : garageScene, camera);
+  if (snapPending) {
+    snapPending = false;
+    savePostcard();
+  }
 }
 
 window.addEventListener('resize', fitCamera);
