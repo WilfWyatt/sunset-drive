@@ -96,6 +96,14 @@ function box(g, mat, w, h, d, x, y, z, rx = 0, ry = 0) {
   return m;
 }
 
+// Glass pane on a flat front or rear face. `face` is 1 for the rear (+z)
+// and -1 for the front (-z). The pane sits just outside the face, even when
+// it is tilted, so the paint never hides it.
+function glassPane(g, M, w, h, x, y, z, tilt, face) {
+  const out = Math.abs(Math.sin(tilt)) * (h / 2) + 0.024;
+  return box(g, M.glass, w, h, 0.028, x, y, z + face * out, tilt);
+}
+
 function addWheels(g, M, halfW, halfL, r, w) {
   const key = `${r}:${w}`;
   let tire = WHEEL_GEOS.get(key);
@@ -155,8 +163,8 @@ function buildHatch(M, paint) {
   const cabZ = 0.34;
   box(g, paint, W * 0.88, 0.58, cabL, 0, 1.17, cabZ);
   box(g, paint, W * 0.8, 0.05, cabL * 0.92, 0, 1.48, cabZ);
-  box(g, M.glass, W * 0.72, 0.4, 0.035, 0, 1.2, cabZ + cabL / 2 + 0.004, -0.18);
-  box(g, M.glass, W * 0.72, 0.36, 0.035, 0, 1.16, cabZ - cabL / 2 - 0.004, 0.32);
+  glassPane(g, M, W * 0.72, 0.4, 0, 1.2, cabZ + cabL / 2, -0.14, 1);
+  glassPane(g, M, W * 0.72, 0.36, 0, 1.16, cabZ - cabL / 2, 0.28, -1);
   for (const s of [-1, 1]) {
     box(g, M.glass, 0.02, 0.36, cabL * 0.68, s * (W * 0.44 + 0.005), 1.2, cabZ);
     box(g, M.tail, 0.3, 0.15, 0.04, s * (halfW - 0.24), 0.72, halfL + 0.012);
@@ -191,7 +199,7 @@ function buildVan(M, paint) {
     box(g, M.tail, 0.16, 0.42, 0.045, s * (halfW - 0.15), 0.92, halfL + 0.015);
     box(g, M.head, 0.26, 0.16, 0.04, s * (halfW - 0.32), 0.82, -halfL - 0.04);
   }
-  box(g, M.glass, W * 0.76, 0.5, 0.035, 0, 1.36, -halfL - 0.012, 0.1);
+  glassPane(g, M, W * 0.76, 0.5, 0, 1.36, -halfL, 0.08, -1);
   box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, halfL + 0.02);
   box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, -halfL - 0.02);
   addPlate(g, M, 0.64, halfL + 0.085);
@@ -219,8 +227,8 @@ function buildPickup(M, paint) {
   const cabZ = -0.5;
   box(g, paint, W * 0.9, 0.64, cabL, 0, 1.35, cabZ);
   box(g, paint, W * 0.82, 0.05, cabL * 0.92, 0, 1.69, cabZ);
-  box(g, M.glass, W * 0.68, 0.4, 0.035, 0, 1.4, cabZ + cabL / 2 + 0.004, -0.22);
-  box(g, M.glass, W * 0.72, 0.38, 0.035, 0, 1.38, cabZ - cabL / 2 - 0.004, 0.3);
+  glassPane(g, M, W * 0.68, 0.4, 0, 1.4, cabZ + cabL / 2, -0.16, 1);
+  glassPane(g, M, W * 0.72, 0.38, 0, 1.38, cabZ - cabL / 2, 0.28, -1);
   for (const s of [-1, 1]) {
     box(g, M.glass, 0.02, 0.38, cabL * 0.68, s * (W * 0.45 + 0.005), 1.4, cabZ);
   }
