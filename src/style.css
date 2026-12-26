@@ -385,6 +385,7 @@ body.run-over #pad-hint {
   flex-direction: column;
   gap: 5px;
   min-width: 188px;
+  max-width: calc(100vw - 24px);
   padding: 8px 15px 9px;
   border-radius: 18px;
   font-variant-numeric: tabular-nums;
@@ -469,6 +470,41 @@ body.run-over #pad-hint {
   line-height: 1.15;
   color: var(--ink-soft);
   white-space: nowrap;
+}
+
+/* GT Race: the place, a live order of all four cars, and no best line. */
+#goal.race #best {
+  display: none;
+}
+
+#goal.race #goal-val {
+  font-size: 19px;
+}
+
+#standings {
+  display: none;
+}
+
+#goal.race #standings {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.standing b {
+  font-weight: 900;
+  color: var(--ink-soft);
+}
+
+.standing.you,
+.standing.you b {
+  color: #d6481c;
 }
 
 #best b {
@@ -768,6 +804,11 @@ body.run-over #pad-hint {
   -webkit-user-select: none;
 }
 
+/* Keep menu rows at their full height when the card scrolls on a short screen. */
+.menu-card > * {
+  flex-shrink: 0;
+}
+
 .kicker {
   display: inline-flex;
   align-items: center;
@@ -839,7 +880,7 @@ body.run-over #pad-hint {
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1216,6 +1257,36 @@ body.run-over #hint {
   }
 }
 
+/* Small portrait phones: tighten the sheet so Start stays in view. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu-card {
+    gap: 9px;
+    max-height: 70vh;
+    padding: 14px 16px 12px;
+  }
+
+  .menu-card h1 {
+    font-size: 22px;
+  }
+
+  .menu-note {
+    font-size: 12px;
+    line-height: 1.32;
+  }
+
+  .menu-tip {
+    display: none;
+  }
+
+  .type {
+    padding: 8px 9px;
+  }
+
+  .start {
+    height: 46px;
+  }
+}
+
 /* Short screens, including phones on their side: tighten the menu. */
 @media (max-height: 600px) {
   .menu-card {
@@ -1381,6 +1452,11 @@ body.run-over #hint {
 
   #best {
     font-size: 11px;
+  }
+
+  #goal.race #standings {
+    gap: 6px;
+    font-size: 10.5px;
   }
 
   #toast {
