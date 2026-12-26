@@ -19,6 +19,7 @@ import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
 import { buildRace } from './race.js';
+import { buildGhost } from './ghost.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
 import { createSound } from './sound.js';
@@ -137,6 +138,7 @@ const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
 const race = buildRace(scene, carEnv);
+const ghost = buildGhost(scene, carEnv);
 const settings = readSettings();
 const sound = createSound(settings.volume);
 const smoke = createSmoke(scene);
@@ -779,6 +781,7 @@ function resetRun() {
   if (state.mode === 'race') state.pos = 0;
   race.reset();
   goal.reset(state);
+  ghost.reset(state);
   lastScore = '';
   lastKmh = -1;
   toastT = 0;
@@ -802,6 +805,7 @@ function beginDrive() {
   resetRun();
   ended = false;
   running = true;
+  if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
   goal.hide();
   document.body.classList.remove('run-over');
   hintEl.classList.remove('hide');
@@ -865,6 +869,7 @@ function endRun() {
     state.raceWinner = order[0].you ? 'You' : order[0].name;
   }
   const newBest = goal.end(state);
+  ghost.finish(state, newBest);
   const won = state.mode === 'race' ? state.racePlace === 1 : state.mode === 'goal' ? state.score >= GOAL_POINTS : newBest;
   sound.timeUp(won);
   document.body.classList.add('run-over');
@@ -1107,6 +1112,7 @@ function updateScene(t, dt) {
   traffic.setNight(night, wet);
   gates.update(pos, dusk.tint, (state.mode === 'sprint' || state.mode === 'race') && running && !ended, state.dist, state.mode === 'race');
   race.place(pos, night, running && state.mode === 'race');
+  ghost.place(pos, running && !ended && state.mode !== 'race');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -1207,6 +1213,7 @@ function animate() {
     updateDrive(dt);
     updateTrafficPlay(dt);
     if (state.mode === 'race') race.update(dt, state, traffic, onRivalHit);
+    ghost.tick(dt, state);
     if (goal.tick(state, dt)) endRun();
   }
   if (toastT > 0) {
@@ -1232,4 +1239,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, renderer, scene, gates, camera, settings, sound };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound };
