@@ -5,11 +5,13 @@ import {
   ROAD_HALF,
   ROAD_Y,
   VISIBLE,
+  clamp,
   mod,
   mulberry32,
   elevationAt,
   sampleX,
 } from './track.js';
+import { PX, trafficSprite } from './carsprite.js';
 
 /* ------------------------------------------------------------------ */
 /*  Slow traffic                                                       */
@@ -33,10 +35,18 @@ const PAINT_POOL = [
 ];
 const PAINT_COLORS = [0xe9b62c, 0x3f6fc0, 0xece6d6, 0x2f9c88, 0x7e6ab2, 0xcdd5dd, 0x6f8f4a];
 
-const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+// Body sizes, used for the crash test and the wet-road streaks.
+const KINDS = {
+  hatch: { halfLen: 1.8, halfW: 0.87 },
+  van: { halfLen: 2.45, halfW: 0.97 },
+  pickup: { halfLen: 2.35, halfW: 0.95 },
+};
+
+const TAIL_OFF = new THREE.Color(0x6e1310);
+const TAIL_ON = new THREE.Color(0xff2a18);
+const mix = (a, b, t) => a + (b - a) * t;
+
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
-const WHEEL_GEOS = new Map();
-const HUB_GEOS = new Map();
 
 function makeShadowTexture() {
   const c = document.createElement('canvas');
@@ -51,192 +61,6 @@ function makeShadowTexture() {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
-}
-
-function makeMaterials(env) {
-  const standard = (opts) => new THREE.MeshStandardMaterial({ envMap: env, ...opts });
-  return {
-    paint: PAINT_COLORS.map((hex) =>
-      standard({ color: hex, metalness: 0.12, roughness: 0.45, envMapIntensity: 0.26 })
-    ),
-    glass: standard({ color: 0x16273a, metalness: 0.3, roughness: 0.1, envMapIntensity: 0.9 }),
-    tire: new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.95, metalness: 0 }),
-    hub: standard({ color: 0xc6ccd4, metalness: 0.5, roughness: 0.42, envMapIntensity: 0.6 }),
-    trim: new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.82, metalness: 0.08 }),
-    chrome: standard({ color: 0xdfe3e9, metalness: 0.7, roughness: 0.26, envMapIntensity: 0.9 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0xf1ecdc, roughness: 0.62, metalness: 0 }),
-    tail: new THREE.MeshStandardMaterial({
-      color: 0x6e1310,
-      emissive: 0xff2a18,
-      emissiveIntensity: 1.5,
-      roughness: 0.35,
-      metalness: 0.05,
-    }),
-    head: new THREE.MeshStandardMaterial({
-      color: 0xd8d0b4,
-      emissive: 0xffe6b0,
-      emissiveIntensity: 0.55,
-      roughness: 0.35,
-      metalness: 0.05,
-    }),
-    shadow: new THREE.MeshBasicMaterial({
-      map: makeShadowTexture(),
-      transparent: true,
-      depthWrite: false,
-    }),
-  };
-}
-
-function box(g, mat, w, h, d, x, y, z, rx = 0, ry = 0) {
-  const m = new THREE.Mesh(UNIT_BOX, mat);
-  m.scale.set(w, h, d);
-  m.position.set(x, y, z);
-  m.rotation.set(rx, ry, 0);
-  g.add(m);
-  return m;
-}
-
-function addWheels(g, M, halfW, halfL, r, w) {
-  const key = `${r}:${w}`;
-  let tire = WHEEL_GEOS.get(key);
-  if (!tire) {
-    tire = new THREE.CylinderGeometry(r, r, w, 14);
-    WHEEL_GEOS.set(key, tire);
-  }
-  let hub = HUB_GEOS.get(key);
-  if (!hub) {
-    hub = new THREE.CylinderGeometry(r * 0.56, r * 0.56, w + 0.03, 12);
-    HUB_GEOS.set(key, hub);
-  }
-  const x = halfW + w / 2 - 0.06;
-  for (const sx of [-1, 1]) {
-    for (const z of [-halfL + 0.8, halfL - 0.8]) {
-      const t = new THREE.Mesh(tire, M.tire);
-      t.position.set(sx * x, r, z);
-      t.rotation.z = Math.PI / 2;
-      g.add(t);
-      const h = new THREE.Mesh(hub, M.hub);
-      h.position.set(sx * x, r, z);
-      h.rotation.z = Math.PI / 2;
-      g.add(h);
-    }
-  }
-}
-
-function addShadow(g, M, halfW, halfL) {
-  const s = new THREE.Mesh(UNIT_PLANE, M.shadow);
-  s.rotation.x = -Math.PI / 2;
-  s.position.y = 0.025;
-  s.scale.set(halfW * 2 + 0.7, halfL * 2 + 0.8, 1);
-  s.renderOrder = 2;
-  g.add(s);
-}
-
-function addPlate(g, M, y, z) {
-  box(g, M.plate, 0.42, 0.13, 0.025, 0, y, z);
-}
-
-/* ------------------------------------------------------------------ */
-/*  Traffic cars (nose toward -z, rear toward +z)                      */
-/* ------------------------------------------------------------------ */
-
-function buildHatch(M, paint) {
-  const g = new THREE.Group();
-  const L = 3.6;
-  const W = 1.74;
-  const halfL = L / 2;
-  const halfW = W / 2;
-
-  box(g, paint, W, 0.56, L, 0, 0.63, 0);
-  box(g, M.trim, W * 0.99, 0.14, L * 0.99, 0, 0.34, 0);
-
-  // Cabin sits toward the rear.
-  const cabL = 2.12;
-  const cabZ = 0.34;
-  box(g, paint, W * 0.88, 0.58, cabL, 0, 1.17, cabZ);
-  box(g, paint, W * 0.8, 0.05, cabL * 0.92, 0, 1.48, cabZ);
-  box(g, M.glass, W * 0.72, 0.4, 0.035, 0, 1.2, cabZ + cabL / 2 + 0.004, -0.18);
-  box(g, M.glass, W * 0.72, 0.36, 0.035, 0, 1.16, cabZ - cabL / 2 - 0.004, 0.32);
-  for (const s of [-1, 1]) {
-    box(g, M.glass, 0.02, 0.36, cabL * 0.68, s * (W * 0.44 + 0.005), 1.2, cabZ);
-    box(g, M.tail, 0.3, 0.15, 0.04, s * (halfW - 0.24), 0.72, halfL + 0.012);
-    box(g, M.head, 0.28, 0.13, 0.04, s * (halfW - 0.24), 0.72, -halfL - 0.012);
-  }
-  box(g, M.trim, W * 0.97, 0.15, 0.1, 0, 0.41, halfL + 0.008);
-  box(g, M.trim, W * 0.97, 0.15, 0.1, 0, 0.41, -halfL - 0.008);
-  addPlate(g, M, 0.57, halfL + 0.058);
-
-  addWheels(g, M, halfW, halfL, 0.31, 0.22);
-  addShadow(g, M, halfW, halfL);
-  return { group: g, halfLen: halfL, halfW };
-}
-
-function buildVan(M, paint) {
-  const g = new THREE.Group();
-  const L = 4.9;
-  const W = 1.94;
-  const halfL = L / 2;
-  const halfW = W / 2;
-
-  box(g, paint, W, 1.42, L, 0, 1.06, 0);
-  box(g, paint, W * 0.92, 0.16, L * 0.98, 0, 1.82, 0);
-  box(g, M.trim, W * 0.99, 0.16, L * 0.99, 0, 0.37, 0);
-  box(g, paint, W * 0.96, 0.5, 0.1, 0, 0.72, -halfL - 0.02);
-
-  // Split rear doors and windows.
-  box(g, M.trim, 0.05, 1.12, 0.03, 0, 1.04, halfL + 0.008);
-  for (const s of [-1, 1]) {
-    box(g, M.glass, W * 0.3, 0.46, 0.035, s * W * 0.2, 1.38, halfL + 0.012);
-    box(g, M.glass, 0.02, 0.44, 0.8, s * (halfW + 0.005), 1.38, -halfL + 0.85);
-    box(g, M.tail, 0.16, 0.42, 0.045, s * (halfW - 0.15), 0.92, halfL + 0.015);
-    box(g, M.head, 0.26, 0.16, 0.04, s * (halfW - 0.32), 0.82, -halfL - 0.04);
-  }
-  box(g, M.glass, W * 0.76, 0.5, 0.035, 0, 1.36, -halfL - 0.012, 0.1);
-  box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, halfL + 0.02);
-  box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, -halfL - 0.02);
-  addPlate(g, M, 0.64, halfL + 0.085);
-
-  // Roof rack.
-  for (const z of [-1.4, 0.5]) box(g, M.trim, W * 0.76, 0.05, 0.06, 0, 1.93, z);
-
-  addWheels(g, M, halfW, halfL, 0.36, 0.24);
-  addShadow(g, M, halfW, halfL);
-  return { group: g, halfLen: halfL, halfW };
-}
-
-function buildPickup(M, paint) {
-  const g = new THREE.Group();
-  const L = 4.7;
-  const W = 1.9;
-  const halfL = L / 2;
-  const halfW = W / 2;
-
-  box(g, paint, W, 0.58, L, 0, 0.76, 0);
-  box(g, M.trim, W * 0.99, 0.14, L * 0.99, 0, 0.44, 0);
-
-  // Cab toward the front, cargo bed at the rear.
-  const cabL = 1.6;
-  const cabZ = -0.5;
-  box(g, paint, W * 0.9, 0.64, cabL, 0, 1.35, cabZ);
-  box(g, paint, W * 0.82, 0.05, cabL * 0.92, 0, 1.69, cabZ);
-  box(g, M.glass, W * 0.68, 0.4, 0.035, 0, 1.4, cabZ + cabL / 2 + 0.004, -0.22);
-  box(g, M.glass, W * 0.72, 0.38, 0.035, 0, 1.38, cabZ - cabL / 2 - 0.004, 0.3);
-  for (const s of [-1, 1]) {
-    box(g, M.glass, 0.02, 0.38, cabL * 0.68, s * (W * 0.45 + 0.005), 1.4, cabZ);
-  }
-  box(g, M.trim, W * 0.78, 0.05, 1.55, 0, 1.06, 1.36);
-  box(g, paint, W * 0.93, 0.42, 0.06, 0, 0.86, halfL + 0.005);
-  for (const s of [-1, 1]) {
-    box(g, M.tail, 0.22, 0.26, 0.045, s * (halfW - 0.21), 0.82, halfL + 0.03);
-    box(g, M.head, 0.28, 0.16, 0.04, s * (halfW - 0.28), 0.82, -halfL - 0.012);
-  }
-  box(g, M.chrome, W * 0.99, 0.15, 0.12, 0, 0.5, halfL + 0.03);
-  box(g, M.chrome, W * 0.99, 0.15, 0.12, 0, 0.5, -halfL - 0.03);
-  addPlate(g, M, 0.68, halfL + 0.075);
-
-  addWheels(g, M, halfW, halfL, 0.35, 0.24);
-  addShadow(g, M, halfW, halfL);
-  return { group: g, halfLen: halfL, halfW };
 }
 
 /* ------------------------------------------------------------------ */
@@ -273,9 +97,37 @@ function makeBeamGeometry() {
 
 // Returns the traffic cars and two helpers. `advance` moves the cars on
 // the loop; `place` puts visible cars on the road for the camera.
-export function buildTraffic(scene, env) {
-  const M = makeMaterials(env);
-  const builders = { hatch: buildHatch, van: buildVan, pickup: buildPickup };
+export function buildTraffic(scene) {
+  // Every traffic car is a flat pixel-art sprite, like the trees: a body
+  // plane and a lamp overlay plane just in front of it. Body materials are
+  // shared per kind and paint colour; the lamp overlay is shared per kind.
+  const bodyMats = new Map();
+  const bodyList = [];
+  const lampMats = {};
+  const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false });
+
+  function bodyMaterial(kind, paintIdx) {
+    const key = kind + ':' + paintIdx;
+    let mat = bodyMats.get(key);
+    if (!mat) {
+      mat = new THREE.MeshBasicMaterial({ map: trafficSprite(kind, PAINT_COLORS[paintIdx]).body, alphaTest: 0.5 });
+      bodyMats.set(key, mat);
+      bodyList.push(mat);
+    }
+    return mat;
+  }
+
+  function lampMaterial(kind) {
+    if (!lampMats[kind]) {
+      lampMats[kind] = new THREE.MeshBasicMaterial({
+        map: trafficSprite(kind, PAINT_COLORS[0]).lamp,
+        transparent: true,
+        depthWrite: false,
+      });
+    }
+    return lampMats[kind];
+  }
+
   const rand = mulberry32(60142);
   const cars = [];
   let time = 0;
@@ -295,14 +147,38 @@ export function buildTraffic(scene, env) {
   for (let laneIdx = 0; laneIdx < LANES.length; laneIdx++) {
     for (let i = 0; i < PER_LANE; i++) {
       const kind = KIND_POOL[laneIdx][i];
-      const paint = M.paint[PAINT_POOL[laneIdx][i]];
-      const built = builders[kind](M, paint);
-      const root = built.group;
+      const paintIdx = PAINT_POOL[laneIdx][i];
+      const size = KINDS[kind];
+      const spr = trafficSprite(kind, PAINT_COLORS[paintIdx]);
+      const w = spr.w * PX;
+      const h = spr.h * PX;
+
+      const root = new THREE.Group();
+
+      // Sprite planes with the origin at the bottom centre, so the car
+      // stands on the road.
+      const bodyMesh = new THREE.Mesh(UNIT_PLANE, bodyMaterial(kind, paintIdx));
+      bodyMesh.scale.set(w, h, 1);
+      bodyMesh.position.y = h / 2;
+      const lampMesh = new THREE.Mesh(UNIT_PLANE, lampMaterial(kind));
+      lampMesh.scale.set(w, h, 1);
+      lampMesh.position.set(0, h / 2, 0.012);
+      lampMesh.renderOrder = 1;
+      root.add(bodyMesh, lampMesh);
+
+      // Soft shadow under the car.
+      const shadow = new THREE.Mesh(UNIT_PLANE, shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.025;
+      shadow.scale.set(size.halfW * 2 + 0.7, size.halfLen * 2 + 0.8, 1);
+      shadow.renderOrder = 2;
+      root.add(shadow);
+
       root.visible = false;
       scene.add(root);
 
       const beam = new THREE.Mesh(beamGeo, beamMat);
-      beam.position.set(0, 0.055, -built.halfLen - 0.05);
+      beam.position.set(0, 0.055, -size.halfLen - 0.05);
       beam.renderOrder = 3;
       beam.visible = false;
       root.add(beam);
@@ -315,8 +191,8 @@ export function buildTraffic(scene, env) {
         s,
         lane: LANES[laneIdx],
         speed: LANE_SPEEDS[laneIdx],
-        halfLen: built.halfLen,
-        halfW: built.halfW,
+        halfLen: size.halfLen,
+        halfW: size.halfW,
         wobble: rand() * TAU,
         jolt: 0,
         laneKick: 0,
@@ -327,15 +203,19 @@ export function buildTraffic(scene, env) {
     }
   }
 
+  const tailColor = new THREE.Color();
+
   return {
     cars,
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
     // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
-    setNight(v, wet = 0) {
-      const n = Math.min(1, Math.max(0, v));
-      M.head.emissiveIntensity = 0.55 + 2.65 * n;
-      M.tail.emissiveIntensity = 1.5 + 1.9 * n;
+    // `tint` is the dusk shade multiplier, the same one the trees use.
+    setNight(v, wet = 0, tint = null) {
+      const n = clamp(v, 0, 1);
+      if (tint) for (const mat of bodyList) mat.color.copy(tint);
+      tailColor.copy(TAIL_OFF).lerp(TAIL_ON, mix(0.55, 1, n)).multiplyScalar(mix(1.0, 1.4, n));
+      for (const kind of Object.keys(lampMats)) lampMats[kind].color.copy(tailColor);
       beamMat.opacity = 0.4 * n * (1 + 0.35 * wet);
       const on = n > 0.01;
       if (on !== beamsOn) {
