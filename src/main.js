@@ -22,6 +22,7 @@ import { buildRace } from './race.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
 import { createSound } from './sound.js';
+import { readSettings, saveSettings, createOptions } from './settings.js';
 import { createSmoke } from './smoke.js';
 import { createHeadlights } from './headlights.js';
 import { createRain, rainLevel } from './rain.js';
@@ -136,7 +137,8 @@ const world = buildWorld(scene, renderer);
 const car = buildCar(scene, carEnv);
 const traffic = buildTraffic(scene, carEnv);
 const race = buildRace(scene, carEnv);
-const sound = createSound();
+const settings = readSettings();
+const sound = createSound(settings.volume);
 const smoke = createSmoke(scene);
 const headlights = createHeadlights(scene);
 const wetRoad = createWetRoad(scene, traffic);
@@ -254,6 +256,7 @@ const state = {
 };
 
 let running = false;
+let paused = false;
 
 // Signed distance on the loop, in the range -TRACK_LEN/2 .. TRACK_LEN/2.
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
@@ -267,6 +270,7 @@ let padView = false;
 const actButtons = [...document.querySelectorAll('#touch button')];
 const buttonFor = Object.fromEntries(actButtons.map((b) => [b.dataset.act, b]));
 const hintEl = document.getElementById('hint');
+const pauseEl = document.getElementById('pause');
 const speedEl = document.getElementById('speed-val');
 const scoreValEl = document.getElementById('score-val');
 const toastEl = document.getElementById('toast');
@@ -319,15 +323,24 @@ function onKey(e, down) {
     if (down && !e.repeat) snapshot();
     return;
   }
+  // Esc closes the options panel, or pauses and resumes a run.
+  if (e.code === 'Escape') {
+    if (down && !e.repeat) {
+      if (opts.isOpen()) opts.close();
+      else if (running && !ended) togglePause();
+    }
+    return;
+  }
   if (!running || ended) {
     // Enter starts a drive, or a new one from the end card, unless a button
-    // already has the focus.
-    if (down && e.code === 'Enter' && !(e.target instanceof Element && e.target.closest('button'))) {
+    // already has the focus or the options panel is open.
+    if (down && e.code === 'Enter' && !opts.isOpen() && !(e.target instanceof Element && e.target.closest('button'))) {
       e.preventDefault();
       startDrive();
     }
     return;
   }
+  if (paused) return;
   // C swaps the driving camera between chase, hood and far chase.
   if (e.code === 'KeyC') {
     if (down && !e.repeat) setView(viewIdx + 1);
@@ -646,14 +659,20 @@ function pollGamepad() {
     if (buttonFor.brake) buttonFor.brake.classList.toggle('on', showBrake);
   }
 
-  // Button edges: Start begins a drive or a new one, Y changes the view.
+  // Button edges: Start begins a drive, pauses or resumes one, and closes the
+  // options panel. Y changes the view.
   const start = held(9);
   const startHit = start && !padStart;
-  if (startHit && gp) startDrive();
+  if (startHit && gp) {
+    if (opts.isOpen()) opts.close();
+    else if (paused) resumeDrive();
+    else if (running && !ended) pauseDrive();
+    else startDrive();
+  }
   padStart = start;
   const view = held(3);
   const viewHit = view && !padView;
-  if (viewHit && running && !ended) setView(viewIdx + 1);
+  if (viewHit && running && !ended && !paused) setView(viewIdx + 1);
   padView = view;
 
   // First use of the pad hides its hint and the keyboard hint.
@@ -664,8 +683,10 @@ function pollGamepad() {
 }
 
 // Short phone vibration and gamepad rumble on a crash or a barrier hit.
-// Browsers that do not support them simply skip the call.
+// Browsers that do not support them simply skip the call. The options can
+// turn both off.
 function buzz(ms, strength = 0.6) {
+  if (!settings.rumble) return;
   try {
     if (typeof navigator.vibrate === 'function') navigator.vibrate(ms);
   } catch {
@@ -698,6 +719,19 @@ const garageBtn = document.getElementById('garage-btn');
 garageBtn.addEventListener('click', () => {
   if (running) showMenu();
 });
+
+// Options panel: opened from the start menu or from the pause card.
+const opts = createOptions({
+  settings,
+  onChange: (s, key) => {
+    saveSettings(s);
+    if (key === 'volume') {
+      sound.setVolume(s.volume);
+      if (s.volume > 0) sound.setMuted(false);
+    }
+  },
+});
+document.getElementById('menu-opt').addEventListener('click', () => opts.open());
 const goal = createGoal({
   onAgain: startDrive,
   onMenu: showMenu,
@@ -761,9 +795,10 @@ function resetRun() {
   }
 }
 
-function startDrive() {
-  if (running && !ended) return;
-  sound.unlock();
+function beginDrive() {
+  paused = false;
+  pauseEl.hidden = true;
+  opts.close();
   resetRun();
   ended = false;
   running = true;
@@ -773,6 +808,40 @@ function startDrive() {
   document.body.classList.remove('menu-open');
   menu.hide();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function startDrive() {
+  if (running && !ended) return;
+  sound.unlock();
+  beginDrive();
+}
+
+// Restart run starts the same car and mode again from the start line.
+function restartRun() {
+  if (!running) return;
+  sound.unlock();
+  beginDrive();
+}
+
+// Pause puts the run on hold: the road, the clock and the rivals stop.
+function pauseDrive() {
+  if (!running || ended || paused || opts.isOpen()) return;
+  paused = true;
+  clearInput();
+  pauseEl.hidden = false;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function resumeDrive() {
+  if (!paused) return;
+  paused = false;
+  pauseEl.hidden = true;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function togglePause() {
+  if (paused) resumeDrive();
+  else pauseDrive();
 }
 
 function endRun() {
@@ -804,6 +873,9 @@ function endRun() {
 function showMenu() {
   running = false;
   ended = false;
+  paused = false;
+  pauseEl.hidden = true;
+  opts.close();
   spinYaw = 0;
   spinVel = 0;
   spinDrag = false;
@@ -814,6 +886,13 @@ function showMenu() {
   resetRun();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
+
+// Pause card buttons and the pause button on the right of the screen.
+document.getElementById('pause-btn').addEventListener('click', togglePause);
+document.getElementById('resume').addEventListener('click', resumeDrive);
+document.getElementById('restart').addEventListener('click', restartRun);
+document.getElementById('pause-garage').addEventListener('click', showMenu);
+document.getElementById('pause-options').addEventListener('click', () => opts.open());
 
 /* ------------------------------------------------------------------ */
 /*  Driving                                                            */
@@ -1043,8 +1122,10 @@ function updateScene(t, dt) {
     // Chase camera: behind and above the car, tilted with the hill. The far
     // chase sits further back and higher. The hood camera sits low at the
     // windscreen, with no car in view, so the road fills the screen.
-    const shake = off * pct * 0.05;
-    const hit = state.shake;
+    // The reduce-shake option scales the camera shake down to a quarter.
+    const sh = settings.shake ? 0.25 : 1;
+    const shake = off * pct * 0.05 * sh;
+    const hit = state.shake * sh;
     const shakeX = Math.sin(t * 71) * hit * 0.16;
     const shakeY = Math.sin(t * 53) * shake + Math.sin(t * 67 + 0.8) * hit * 0.12;
     const lookX = px + state.steer * 1.4 * pct + Math.sin(t * 59) * hit * 0.1;
@@ -1114,11 +1195,15 @@ function updateScene(t, dt) {
 }
 
 const clock = new THREE.Clock();
+let simT = 0; // scene time; it stops while the run is paused
 
 function animate() {
   pollGamepad();
-  const dt = Math.min(clock.getDelta(), 0.05);
-  if (running && !ended) {
+  const raw = Math.min(clock.getDelta(), 0.05);
+  // While paused, time stops: no driving, no clock, no rivals, no rain or smoke.
+  const dt = paused ? 0 : raw;
+  const driving = running && !ended && !paused;
+  if (driving) {
     updateDrive(dt);
     updateTrafficPlay(dt);
     if (state.mode === 'race') race.update(dt, state, traffic, onRivalHit);
@@ -1128,11 +1213,12 @@ function animate() {
     toastT -= dt;
     if (toastT <= 0) toastEl.classList.remove('show');
   }
-  car.setBrake(running && !ended && (input.brake || pad.brake || state.crashT > 0.2));
-  sound.setEngine(running && !ended, state.speed / carHandling(state.type).maxSpeed, input.gas || pad.gas);
-  sound.setSlip(running && !ended ? state.slip : 0);
+  car.setBrake(driving && (input.brake || pad.brake || state.crashT > 0.2));
+  sound.setEngine(driving, state.speed / carHandling(state.type).maxSpeed, input.gas || pad.gas);
+  sound.setSlip(driving ? state.slip : 0);
   car.update(dt);
-  updateScene(clock.elapsedTime, dt);
+  simT += dt;
+  updateScene(simT, dt);
   renderer.render(running ? scene : garageScene, camera);
   if (snapPending) {
     snapPending = false;
@@ -1146,4 +1232,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, renderer, scene, gates, camera };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, renderer, scene, gates, camera, settings, sound };
