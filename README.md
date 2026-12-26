@@ -21,7 +21,7 @@ It works on desktop and on a phone.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours. Every car is a 2D pixel-art sprite drawn from behind, in the same style as the trees and signs. The body you pick in the start menu is the sprite you drive.
 
 ## Traffic and score
 
@@ -69,6 +69,8 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 ## Pixel art
 
 The grass and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. The grass tile holds tufts and blades of grass. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes and signs are 2D pixel-art sprites.
+
+Your car and the traffic cars are 2D pixel-art sprites too, with hard pixels, dark outlines and banded shades like the trees. Each body has its own sprite: three for your car and three for traffic (hatch, van and pickup). Your car comes in the seven paint colours, and traffic cars use their own set of seven colours. A separate lamp layer sits on the car sprites, so the tail lamps, brake lamps and their glow still brighten with the night and the brake pedal, and the wet-road glow still lies under the cars. Like the trees, the cars take the dusk shade and the haze.
 
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car: it cannot drive through them, and it drops speed when it hits one. The signs, trees and bushes do not block the car.
