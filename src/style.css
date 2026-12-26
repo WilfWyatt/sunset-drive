@@ -40,6 +40,10 @@ body {
   touch-action: none;
 }
 
+body.menu-open #app canvas {
+  cursor: grab;
+}
+
 /* ------------------------------------------------------------------ */
 /*  HUD                                                                */
 /* ------------------------------------------------------------------ */
@@ -64,6 +68,8 @@ body.menu-open #hud {
 #score,
 #hint,
 #mute,
+#snap-btn,
+#view-btn,
 #garage-btn,
 #touch button {
   background: var(--card);
@@ -185,10 +191,86 @@ body.menu-open #mute {
   top: var(--top);
 }
 
+/* Snapshot button: saves a postcard picture. It sits under the mute button
+   and shows in the garage as well as on the road. */
+#snap-btn {
+  position: fixed;
+  top: calc(var(--top) + 110px);
+  right: 20px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, color 0.15s ease, top 0.2s ease;
+}
+
+#snap-btn svg {
+  width: 23px;
+  height: 23px;
+}
+
+#snap-btn:active {
+  transform: scale(0.94);
+}
+
+#snap-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.35);
+  outline-offset: 2px;
+}
+
+body.menu-open #snap-btn {
+  top: calc(var(--top) + 56px);
+}
+
+/* Camera view button: cycles chase, hood and far chase while driving. */
+#view-btn {
+  position: absolute;
+  top: calc(var(--top) + 164px);
+  right: 20px;
+  z-index: 7;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 999px;
+  color: var(--ink);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.08s ease, color 0.15s ease;
+}
+
+#view-btn svg {
+  width: 23px;
+  height: 23px;
+}
+
+#view-btn:active {
+  transform: scale(0.94);
+}
+
+#view-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.35);
+  outline-offset: 2px;
+}
+
+body.run-over #view-btn {
+  display: none;
+}
+
 /* Garage button: ends the run and goes back to the car and colour pick. */
 #garage-btn {
   position: absolute;
-  top: calc(var(--top) + 110px);
+  top: calc(var(--top) + 218px);
   right: 20px;
   z-index: 7;
   display: inline-flex;
@@ -651,6 +733,14 @@ body.run-over #garage-btn {
   color: var(--ink-soft);
 }
 
+.menu-tip {
+  margin: -8px 0 0;
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
 .pick {
   display: flex;
   flex-direction: column;
@@ -1052,6 +1142,7 @@ body.run-over #hint {
   }
 
   .menu-note,
+  .menu-tip,
   .type-note {
     display: none;
   }
@@ -1155,8 +1246,26 @@ body.run-over #hint {
     height: 42px;
   }
 
-  #garage-btn {
+  #snap-btn {
     top: calc(var(--top) + 96px);
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  body.menu-open #snap-btn {
+    top: calc(var(--top) + 48px);
+  }
+
+  #view-btn {
+    top: calc(var(--top) + 144px);
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
+
+  #garage-btn {
+    top: calc(var(--top) + 192px);
     right: 12px;
     width: 42px;
     height: 42px;
