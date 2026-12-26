@@ -381,6 +381,14 @@ function resetRun() {
   smokeT = 0;
   smoke.clear();
   toastEl.classList.remove('show');
+  flashEl.classList.remove('on');
+  for (const t of traffic.cars) {
+    t.prevDelta = wrapDelta(t.s - state.pos);
+    t.clean = true;
+    t.hitCooldown = 0;
+    t.jolt = 0;
+    t.laneKick = 0;
+  }
 }
 
 function startDrive() {
