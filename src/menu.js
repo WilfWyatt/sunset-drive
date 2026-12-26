@@ -20,6 +20,33 @@ const MODES = [
   },
 ];
 
+const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
+
+// Read the last mode, car type and colour chosen. Bad or blocked storage
+// falls back to the first choice in each list.
+export function readPick() {
+  const pick = { mode: MODES[0].id, type: CAR_TYPES[0].id, color: 0 };
+  try {
+    const saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null');
+    if (saved && MODES.some((m) => m.id === saved.mode)) pick.mode = saved.mode;
+    if (saved && CAR_TYPES.some((t) => t.id === saved.type)) pick.type = saved.type;
+    if (saved && Number.isInteger(saved.color) && saved.color >= 0 && saved.color < CAR_COLORS.length) {
+      pick.color = saved.color;
+    }
+  } catch {
+    /* The menu still works without storage. */
+  }
+  return pick;
+}
+
+function savePick(state) {
+  try {
+    localStorage.setItem(PICK_KEY, JSON.stringify({ mode: state.mode, type: state.type, color: state.color }));
+  } catch {
+    /* The menu still works without storage. */
+  }
+}
+
 // Builds the mode, car type and colour pickers, and hides or shows the menu.
 export function createMenu({ state, car, onStart }) {
   const menuEl = document.getElementById('menu');
@@ -33,6 +60,7 @@ export function createMenu({ state, car, onStart }) {
   function pickMode(id) {
     const mode = MODES.find((m) => m.id === id) || MODES[0];
     state.mode = mode.id;
+    savePick(state);
     menuNoteEl.textContent = mode.line;
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
@@ -41,6 +69,7 @@ export function createMenu({ state, car, onStart }) {
 
   function pickType(id) {
     state.type = id;
+    savePick(state);
     car.setStyle(state.type, CAR_COLORS[state.color].hex);
     for (const btn of typesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.type === id));
@@ -49,6 +78,7 @@ export function createMenu({ state, car, onStart }) {
 
   function pickColor(index) {
     state.color = index;
+    savePick(state);
     car.setStyle(state.type, CAR_COLORS[index].hex);
     colorNameEl.textContent = CAR_COLORS[index].name;
     [...colorsEl.children].forEach((btn, i) => {
