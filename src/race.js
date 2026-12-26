@@ -1,0 +1,222 @@
+import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, curveAt, elevationAt, sampleX } from './track.js';
+import { buildCar, CAR_COLORS, carHandling } from './car.js';
+import { RACE_DIST } from './goal.js';
+
+/* ------------------------------------------------------------------ */
+/*  GT Race rivals                                                     */
+/* ------------------------------------------------------------------ */
+
+// Three computer rivals start ahead of the player on the grid. Each one
+// drives a real car body with its own pace, brakes for bends, weaves around
+// traffic and moves over for the player when it catches up from behind.
+
+const LANES = [-0.64, 0, 0.64];
+const GRID = [
+  { name: 'Blaze', type: 'gt', color: 1, pace: 0.885, startDist: 10, lane: -0.64 },
+  { name: 'Nova', type: 'coupe', color: 3, pace: 0.87, startDist: 10, lane: 0.64 },
+  { name: 'Tank', type: 'muscle', color: 4, pace: 0.86, startDist: 20, lane: 0 },
+];
+
+const LOOK = 26; // road units a rival looks ahead for traffic and other cars
+const CLOSE = 10; // ... and the distance where it slows down behind one
+const LATERAL_SPEED = 1.15; // lane change speed in road half-widths per second
+const HIT_W = 1.78; // half widths added: player plus rival, world units
+const HIT_L = 4.0; // half lengths added, road units
+
+const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
+
+export function buildRace(scene, env) {
+  let time = 0;
+
+  const rivals = GRID.map((g, i) => {
+    const car = buildCar(scene, env);
+    car.setStyle(g.type, CAR_COLORS[g.color].hex);
+    car.visible = false;
+    return {
+      ...g,
+      car,
+      s: g.startDist,
+      dist: g.startDist,
+      x: g.lane,
+      laneTarget: g.lane,
+      xVel: 0,
+      speed: 0,
+      target: 0,
+      braking: false,
+      finished: false,
+      finishTime: 0,
+      hitCooldown: 0,
+      jolt: 0,
+      wobble: i * 2.1 + 0.7,
+    };
+  });
+
+  // Distance ahead and speed of the nearest car in a lane of the track.
+  function obstacleAhead(r, lane, look, state, traffic, rivals) {
+    let near = Infinity;
+    let speed = Infinity;
+    const take = (dd, lat, sp) => {
+      if (dd > 0.3 && dd < look && Math.abs(lat - lane) < 0.5 && dd < near) {
+        near = dd;
+        speed = sp;
+      }
+    };
+    for (const t of traffic.cars) take(wrapDelta(t.s - r.s), t.lane + t.laneKick, t.speed);
+    for (const o of rivals) {
+      if (o !== r) take(wrapDelta(o.s - r.s), o.x, o.speed);
+    }
+    take(wrapDelta(state.pos - r.s), state.playerX, state.speed);
+    return { near, speed };
+  }
+
+  return {
+    rivals,
+
+    reset() {
+      time = 0;
+      for (const r of rivals) {
+        r.s = r.startDist;
+        r.dist = r.startDist;
+        r.x = r.lane;
+        r.laneTarget = r.lane;
+        r.xVel = 0;
+        r.speed = 0;
+        r.target = 0;
+        r.braking = false;
+        r.finished = false;
+        r.finishTime = 0;
+        r.hitCooldown = 0;
+        r.jolt = 0;
+        r.car.setBrake(false);
+      }
+    },
+
+    // Move every rival one frame and check for a touch with the player car.
+    update(dt, state, traffic, onHit) {
+      time += dt;
+      for (const r of rivals) {
+        r.hitCooldown = Math.max(0, r.hitCooldown - dt);
+        r.jolt = Math.max(0, r.jolt - dt * 2.4);
+
+        const h = carHandling(r.type);
+        let target = h.maxSpeed * r.pace;
+
+        // Ease off a little through the bends.
+        const kappa = Math.abs(curveAt(r.s + 6));
+        target *= 1 - clamp(kappa / 0.004, 0, 1) * 0.09;
+
+        // Rubber band: a rival ahead of the player eases off a touch, and
+        // one behind pushes a little harder, so the race stays close.
+        const ahead = state.dist - r.dist;
+        target *= 1 + clamp(ahead / 250, -1, 1) * 0.045;
+
+        // Pick a clear lane when a slower car, a rival or the player is
+        // in the way ahead.
+        const cur = obstacleAhead(r, r.laneTarget, LOOK, state, traffic, rivals);
+        if (cur.near < LOOK) {
+          let bestLane = r.laneTarget;
+          let bestScore = Infinity;
+          for (const lane of LANES) {
+            const c = obstacleAhead(r, lane, LOOK, state, traffic, rivals);
+            const blocked = c.near < LOOK ? 6 + (LOOK - c.near) * 0.3 : 0;
+            const score = Math.abs(lane - r.laneTarget) * 1.5 + blocked + Math.abs(lane - r.x) * 0.15;
+            if (score < bestScore) {
+              bestScore = score;
+              bestLane = lane;
+            }
+          }
+          r.laneTarget = bestLane;
+        }
+
+        // Slow down behind a car that is still directly in front.
+        const close = obstacleAhead(r, r.x, CLOSE, state, traffic, rivals);
+        if (close.near < CLOSE) target = Math.min(target, Math.max(0, close.speed * 0.93));
+
+        // Smooth lane change.
+        const dxMax = LATERAL_SPEED * dt;
+        const step = clamp(r.laneTarget - r.x, -dxMax, dxMax);
+        r.x += step;
+        r.xVel += ((dt > 0 ? step / dt : 0) - r.xVel) * Math.min(1, dt * 6);
+
+        // Speed follows the target with the car's own push and brakes.
+        r.target = target;
+        if (r.speed < target) r.speed = Math.min(target, r.speed + h.accel * 0.9 * dt);
+        else r.speed = Math.max(target, r.speed - h.brake * 0.7 * dt);
+        r.braking = r.speed > target + 0.8 || close.near < CLOSE;
+        r.car.setBrake(r.braking);
+
+        const ds = r.speed * dt;
+        r.s = mod(r.s + ds, TRACK_LEN);
+        if (!r.finished) {
+          r.dist += ds;
+          if (r.dist >= RACE_DIST) {
+            r.finished = true;
+            const over = r.dist - RACE_DIST;
+            r.finishTime = Math.max(0, state.raceTime + dt - (r.speed > 0 ? over / r.speed : 0));
+          }
+        }
+
+        // Touch with the player car. A rival that runs into the back of the
+        // player only slows itself; a rival ahead or alongside is a crash.
+        const dp = wrapDelta(r.s - state.pos);
+        const lat = Math.abs(state.playerX - r.x) * ROAD_HALF;
+        if (r.hitCooldown <= 0 && state.crashCooldown <= 0 && Math.abs(dp) < HIT_L && lat < HIT_W) {
+          r.hitCooldown = 1.0;
+          r.jolt = 1;
+          r.speed *= 0.62;
+          const dir = state.playerX >= r.x ? 1 : -1;
+          r.laneTarget = clamp(r.laneTarget - dir * 0.3, -0.7, 0.7);
+          if (dp > -1.2 && onHit) onHit(r);
+        }
+      }
+    },
+
+    // Race order: finished cars first by time, then the rest by distance.
+    order(state, playerFinished = false, playerTime = 0) {
+      const list = [
+        { name: 'You', you: true, finished: playerFinished, time: playerTime, dist: state.dist },
+        ...rivals.map((r) => ({
+          name: r.name,
+          you: false,
+          finished: r.finished,
+          time: r.finishTime,
+          dist: r.dist,
+        })),
+      ];
+      list.sort((a, b) => {
+        if (a.finished && b.finished) return a.time - b.time;
+        if (a.finished !== b.finished) return a.finished ? -1 : 1;
+        return b.dist - a.dist;
+      });
+      return list;
+    },
+
+    // Put the rival cars on the road near the player for the camera.
+    place(playerPos, night, show) {
+      const baseY = elevationAt(playerPos);
+      for (const r of rivals) {
+        r.car.setNight(night);
+        let d = wrapDelta(r.s - playerPos);
+        if (!show || d > VISIBLE - 8 || d < -5) {
+          r.car.visible = false;
+          continue;
+        }
+        const dd = Math.max(0, d);
+        const wob = r.jolt;
+        const slope = (elevationAt(r.s + 1.8) - elevationAt(r.s - 1.8)) / 3.6;
+        const dx = (sampleX(dd + 1.4) - sampleX(dd - 1.4)) / 2.8;
+        r.car.visible = true;
+        r.car.position.set(
+          sampleX(dd) + r.x * ROAD_HALF,
+          elevationAt(r.s) - baseY + ROAD_Y + 0.006,
+          -d
+        );
+        r.car.rotation.set(
+          Math.atan(slope),
+          -Math.atan(dx) - clamp(r.xVel * 0.06, -0.1, 0.1) + Math.sin(time * 26 + r.wobble) * 0.16 * wob,
+          clamp(-r.xVel * 0.04, -0.07, 0.07) + Math.sin(time * 21 + r.wobble) * 0.07 * wob
+        );
+      }
+    },
+  };
+}
