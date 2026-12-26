@@ -53,6 +53,7 @@ Race the clock from gate to gate. The run starts with 20 seconds on the clock. C
 Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish line at the end of lap 2 wins.
 
 - **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. Their brake lamps glow when they brake. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
+- **Rival pace:** the **Rival pace** option sets how fast the rivals drive in GT Race: **Easy**, **Normal** (the default) or **Fast**. Easy slows every rival down and Fast speeds every rival up. The picker sits in the options panel, on the start menu and on the pause card, and the game remembers the choice.
 - **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road. It stays hidden at the start of the race. The other gates are checkpoints. A gold toast says **Final lap!** when you cross the finish line for the last lap.
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th of 4, the bar fills toward the finish gate, and the row below shows all four cars in live order. The right pill shows the lap (1/2 or 2/2).
 - **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
@@ -78,6 +79,7 @@ The game also remembers your last mode, car type and colour. The next time you o
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
   - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
+  - **Rival pace:** chooses **Easy**, **Normal** or **Fast** for the GT Race rivals. Normal is the default. Easy makes the rivals slower, and Fast makes them faster. The change applies from the next rival move, so it also works on a paused race.
   - **Sound level:** a slider from 0% to 100% sets how loud the game is. Mute (M or the speaker button) still turns all sound off. Raising the slider above 0% turns mute off.
 
 The game saves the options and the sound level in the browser (local storage) and loads them next time.
