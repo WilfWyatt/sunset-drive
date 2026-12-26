@@ -49,10 +49,10 @@ Race the clock from gate to gate. The run starts with 20 seconds on the clock. C
 
 ### GT Race
 
-Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish gate at the end of lap 2 wins.
+Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish line at the end of lap 2 wins.
 
-- **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
-- **Gate markers:** the checkpoint gates mark each lap. The gate on the start line stays hidden at the start. A gold toast says **Final lap!** when you cross the line for the last lap.
+- **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. Their brake lamps glow when they brake. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
+- **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road. It stays hidden at the start of the race. The other gates are checkpoints. A gold toast says **Final lap!** when you cross the finish line for the last lap.
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th of 4, the bar fills toward the finish gate, and the row below shows all four cars in live order. The right pill shows the lap (1/2 or 2/2).
 - **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
 
