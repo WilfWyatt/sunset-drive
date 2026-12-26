@@ -18,10 +18,11 @@ It works on desktop and on a phone.
 - **Start:** click **Start drive** or press ENTER.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. Sound stays off until you turn it back on.
+- **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 2D pixel-art sprite, in the same style as the trees and signs, drawn from three angles: straight rear, turning left and turning right. When you steer gently the car stays in the rear view; with a firmer turn it swaps to the turned view for that side. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. The garage uses the turning-right sprite, because there is no front view.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint and glass pick up reflections from a small painted sky, so the body has shine and long highlights. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side.
 
 ## Traffic and score
 
@@ -56,6 +57,8 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
 
+The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
+
 ## Handling
 
 - **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h for the Coupe, 192 km/h for the GT and 176 km/h for the Muscle. In the start menu, the note under each body name sums up how it drives.
@@ -85,7 +88,7 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 
 The grass and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. The grass tile holds tufts and blades of grass. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes and signs are 2D pixel-art sprites.
 
-Your car and the traffic cars are 2D pixel-art sprites too, with hard pixels, dark outlines and banded shades like the trees. They are drawn in code, pixel by pixel, in `src/carsprite.js`; there are no car image files. A small sprite grid gives each body its shapes: the Coupe, GT and Muscle have a straight rear view and a rear-right 3/4 view for turns, and the left view is the right one flipped. The traffic hatch, van and pickup are rear views. Each sprite also has a separate lamp layer taken from its tail lamp pixels, and the paint colour is applied at draw time, so one drawing serves every colour. The lamp layer sits over the car sprites, so the tail lamps, brake lamps and their glow still brighten with the night and the brake pedal, and the wet-road glow still lies under the cars. Like the trees, the cars take the dusk shade and the haze.
+The cars are not pixel art. Your car and the traffic hatch, van and pickup are 3D models, as described under Cars.
 
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
