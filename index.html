@@ -50,7 +50,7 @@
         </div>
 
         <button type='button' id='start' class='start'>
-          Start drive
+          <span id='start-label'>Start drive</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
         <p class='menu-tip'>Drag the car to spin it</p>
@@ -59,7 +59,7 @@
 
     <div id='end' class='end' hidden>
       <section class='end-card' role='dialog' aria-modal='true' aria-labelledby='end-title' aria-describedby='end-note'>
-        <span class='kicker'>Time's up</span>
+        <span class='kicker' id='end-kicker'>Time's up</span>
         <h2 id='end-title'>Goal missed</h2>
         <p class='end-line'><span id='end-note'>You scored 0 of 1000 points.</span><b id='end-new' class='new-best' hidden>New best!</b></p>
         <div class='end-stats'>
@@ -69,7 +69,7 @@
           <div class='stat'><span>Best distance</span><b id='end-best-dist'>0 m</b></div>
         </div>
         <button type='button' id='again' class='start'>
-          Drive again
+          <span id='again-label'>Drive again</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
         <button type='button' id='to-menu' class='ghost'>Change car</button>
@@ -92,6 +92,7 @@
           <span class='goal-text'><span class='score-label' id='goal-label'>Goal</span><span class='goal-nums'><b id='goal-val'>0</b><span id='goal-sep'>/</span><span id='goal-target'>1000</span></span></span>
         </div>
         <div class='goal-bar' aria-hidden='true'><i id='goal-fill'></i></div>
+        <div id='standings' aria-label='Race positions'></div>
         <div id='best' aria-label='Best score and distance'>
           <span class='score-label'>Best</span><b id='best-score-val'>0</b><span class='best-dot' aria-hidden='true'>·</span><b id='best-dist-val'>0 m</b>
         </div>
