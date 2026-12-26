@@ -21,7 +21,7 @@ It works on desktop and on a phone.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours. Every car is a 2D pixel-art sprite drawn from behind, in the same style as the trees and signs. The body you pick in the start menu is the sprite you drive.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 2D pixel-art sprite drawn from behind, in the same style as the trees and signs. The body you pick in the start menu is the sprite you drive.
 
 ## Traffic and score
 
@@ -37,7 +37,7 @@ Pick a mode at the start menu.
 
 ### Sprint
 
-Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
+Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. The gate on the start line stays hidden at the start of a run, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Rain starts later on the road.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
@@ -58,6 +58,7 @@ The game saves your best results in your browser (local storage). Score run keep
 
 ## Handling
 
+- **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h for the Coupe, 192 km/h for the GT and 176 km/h for the Muscle. In the start menu, the note under each body name sums up how it drives.
 - **Steering:** the car turns the way you press. It keeps some of its sideways speed, so it slides a little before it takes the line you ask for.
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.

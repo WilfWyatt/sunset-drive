@@ -5,11 +5,62 @@ import { PX, playerSprite } from './carsprite.js';
 /*  Choices shown in the start menu                                    */
 /* ------------------------------------------------------------------ */
 
+// Each body has its own handling numbers. Speeds are in road units per
+// second, and one road unit is 4 km/h. A Sprint gate is 167 units away, so
+// a top speed of 46 covers it in about 3.6 seconds.
 export const CAR_TYPES = [
-  { id: 'coupe', name: 'Coupe', note: 'Sleek fastback with a lip spoiler.' },
-  { id: 'gt', name: 'GT', note: 'Low and wide with a big rear wing.' },
-  { id: 'muscle', name: 'Muscle', note: 'Tall, broad and bold with chrome.' },
+  {
+    id: 'coupe',
+    name: 'Coupe',
+    note: 'Fastback. Balanced speed, grip and steering.',
+    handling: {
+      maxSpeed: 46, // top speed (184 km/h)
+      accel: 17, // engine push
+      brake: 36, // braking bite
+      steer: 1.9, // steering rate at full grip
+      centrif: 0.5, // how hard bends push the car out
+      gripLow: 11, // tyre grip near walking pace
+      gripHigh: 4, // tyre grip at top speed
+      slideDrag: 3, // speed lost per second in a full slide
+    },
+  },
+  {
+    id: 'gt',
+    name: 'GT',
+    note: 'Rear wing. Fastest, best grip, heavy steering.',
+    handling: {
+      maxSpeed: 48, // top speed (192 km/h)
+      accel: 15, // slow off the line
+      brake: 38, // strong brakes
+      steer: 1.6, // long nose and wide tyres: heavier wheel
+      centrif: 0.46,
+      gripLow: 10,
+      gripHigh: 4.6, // sticks hard at speed
+      slideDrag: 2.4,
+    },
+  },
+  {
+    id: 'muscle',
+    name: 'Muscle',
+    note: 'Big engine. Hard launch, loose tail.',
+    handling: {
+      maxSpeed: 44, // top speed (176 km/h)
+      accel: 22, // strongest launch
+      brake: 32, // heavy car, so it stops slower
+      steer: 1.8,
+      centrif: 0.54, // heavy car, so bends push it wider
+      gripLow: 9,
+      gripHigh: 3.2, // loose rear at speed
+      slideDrag: 3.4, // slides scrub more speed
+    },
+  },
 ];
+
+// Handling numbers for the chosen body.
+export function carHandling(typeId) {
+  const type = CAR_TYPES.find((t) => t.id === typeId);
+  return (type || CAR_TYPES[0]).handling;
+}
 
 export const CAR_COLORS = [
   { name: 'Sunset Red', hex: 0xe12a1c },

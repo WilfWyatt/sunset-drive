@@ -125,7 +125,9 @@ export function buildGates(scene, gap) {
 
   return {
     // Put the gates on the road around the player. `on` is false outside Sprint.
-    update(pos, tint, on = true) {
+    // `dist` is the run distance: while it is small, the car is still at the
+    // start line, so the gate that stands there stays hidden.
+    update(pos, tint, on = true, dist = 0) {
       if (!on) {
         for (const g of gates) g.root.visible = false;
         return;
@@ -134,6 +136,10 @@ export function buildGates(scene, gap) {
       postMat.color.copy(tint);
       const baseY = elevationAt(pos);
       for (const g of gates) {
+        if (dist < 12 && (g.s < 1 || g.s > TRACK_LEN - 1)) {
+          g.root.visible = false;
+          continue;
+        }
         const dd = mod(g.s - pos + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
         if (dd > VISIBLE - 12 || dd < -9) {
           g.root.visible = false;
