@@ -1,5 +1,4 @@
 import * as THREE from 'three';
-import { PX, playerSprite } from './carsprite.js';
 
 /* ------------------------------------------------------------------ */
 /*  Choices shown in the start menu                                    */
@@ -79,6 +78,120 @@ export const CAR_COLORS = [
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a + (b - a) * t;
 
+function addMesh(parent, geo, mat, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y, z);
+  m.rotation.set(rx, ry, rz);
+  parent.add(m);
+  return m;
+}
+
+// Side profile (z forward, y up) extruded across the car, with soft edges.
+// The nose points toward -z; the camera behind the car sees the +z end.
+// The bevel expands the outline by `bevel` on every side, so the finished
+// body is `bevel` larger than the points in the profile.
+function extrude(profile, width, bevel, mat) {
+  const shape = new THREE.Shape();
+  profile.forEach(([z, y], i) => {
+    if (i === 0) shape.moveTo(z, y);
+    else shape.lineTo(z, y);
+  });
+  shape.closePath();
+  const depth = width - 2 * bevel;
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 4,
+    curveSegments: 4,
+  });
+  geo.rotateY(-Math.PI / 2);
+  geo.translate(depth / 2, 0, 0);
+  return new THREE.Mesh(geo, mat);
+}
+
+function addQuad(parent, pts, mat) {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3));
+  geo.setIndex([0, 1, 2, 0, 2, 3]);
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, mat);
+  parent.add(mesh);
+  return mesh;
+}
+
+// Rear window lies on the slope between the roof and the rear deck.
+// `lift` keeps it just above the bevelled cabin surface.
+function addRearGlass(parent, glass, topZ, topY, bottomZ, bottomY, width, lift) {
+  const dz = bottomZ - topZ;
+  const dy = topY - bottomY;
+  const slope = Math.atan2(dy, dz);
+  return addMesh(
+    parent,
+    new THREE.PlaneGeometry(width, Math.hypot(dz, dy) - 0.05),
+    glass,
+    0,
+    (topY + bottomY) / 2 + Math.cos(slope) * lift,
+    (topZ + bottomZ) / 2 + Math.sin(slope) * lift,
+    -(Math.PI / 2 - slope)
+  );
+}
+
+// Side windows: one quad on each flank, following the cabin outline.
+function addSideGlass(parent, x, pts, glass) {
+  for (const side of [1, -1]) {
+    addQuad(parent, pts.map(([z, y]) => [side * x, y, z]), glass);
+  }
+}
+
+function addMirror(parent, x, y, z, side, paint, trim) {
+  addMesh(parent, new THREE.BoxGeometry(0.15, 0.07, 0.11), paint, x, y, z);
+  addMesh(parent, new THREE.BoxGeometry(0.1, 0.028, 0.055), trim, x - side * 0.085, y - 0.03, z);
+}
+
+function addExhaust(parent, x, y, tipZ, radius, len, M) {
+  addMesh(parent, new THREE.CylinderGeometry(radius, radius, len, 16), M.chrome, x, y, tipZ - len / 2, Math.PI / 2);
+  addMesh(parent, new THREE.CircleGeometry(radius * 0.78, 16), M.trim, x, y, tipZ + 0.002);
+}
+
+function addPlate(parent, y, z, M) {
+  addMesh(parent, new THREE.BoxGeometry(0.5, 0.17, 0.02), M.trim, 0, y, z);
+  addMesh(parent, new THREE.PlaneGeometry(0.44, 0.125), M.plate, 0, y, z + 0.012);
+}
+
+function addGlow(parent, M, y, z) {
+  const glow = addMesh(parent, new THREE.PlaneGeometry(2.9, 1.25), M.glow, 0, y, z);
+  glow.renderOrder = 6;
+  return glow;
+}
+
+// Tyre and rim. The camera only sees the outer rim face.
+function addWheel(parent, x, z, radius, width, side, M) {
+  addMesh(parent, new THREE.CylinderGeometry(radius, radius, width, 28), M.rubber, x, radius, z, 0, 0, Math.PI / 2);
+
+  const faceX = x + side * (width / 2 + 0.008);
+  addMesh(parent, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, radius, z, 0, 0, Math.PI / 2);
+  addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.trim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * TAU + 0.3;
+    addMesh(
+      parent,
+      new THREE.BoxGeometry(0.02, radius * 0.42, 0.07),
+      M.trim,
+      faceX + side * 0.015,
+      radius + Math.cos(a) * radius * 0.4,
+      z + Math.sin(a) * radius * 0.4,
+      a
+    );
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Shared materials                                                   */
+/* ------------------------------------------------------------------ */
+
 function makeGlowTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -117,53 +230,337 @@ function makeShadowTexture() {
   return t;
 }
 
+function makePlateTexture() {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 72;
+  const g = c.getContext('2d');
+  g.fillStyle = '#f3eedc';
+  g.fillRect(0, 0, 256, 72);
+  g.strokeStyle = '#1f2a3a';
+  g.lineWidth = 4;
+  g.strokeRect(4, 4, 248, 64);
+  g.fillStyle = '#e8452a';
+  g.beginPath();
+  g.arc(36, 36, 13, 0, TAU);
+  g.fill();
+  g.fillStyle = '#f3eedc';
+  g.beginPath();
+  g.arc(36, 36, 6.5, 0, TAU);
+  g.fill();
+  g.fillStyle = '#1f2a3a';
+  g.font = '900 36px Arial Black, Arial, sans-serif';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText('SUNSET', 142, 38);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+function makeMaterials(env) {
+  const physical = (opts) => new THREE.MeshPhysicalMaterial({ envMap: env, ...opts });
+  const standard = (opts) => new THREE.MeshStandardMaterial({ envMap: env, ...opts });
+  return {
+    // Standard paint keeps the colour deep and rich. A light touch of sky
+    // reflection gives it shine without washing the colour out.
+    paint: standard({
+      color: CAR_COLORS[0].hex,
+      metalness: 0.14,
+      roughness: 0.4,
+      envMapIntensity: 0.28,
+    }),
+    glass: physical({
+      color: 0x0b1726,
+      metalness: 0.25,
+      roughness: 0.06,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      envMapIntensity: 1.2,
+      side: THREE.DoubleSide,
+    }),
+    trim: new THREE.MeshStandardMaterial({ color: 0x13161d, roughness: 0.78, metalness: 0.1 }),
+    gloss: standard({ color: 0x0c1017, roughness: 0.24, metalness: 0.45, envMapIntensity: 0.7 }),
+    rubber: new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.94, metalness: 0 }),
+    rim: standard({ color: 0xd6dae1, roughness: 0.34, metalness: 0.55, envMapIntensity: 0.8 }),
+    chrome: standard({ color: 0xe6e9ef, roughness: 0.22, metalness: 0.75, envMapIntensity: 1, side: THREE.DoubleSide }),
+    plate: new THREE.MeshStandardMaterial({ map: makePlateTexture(), roughness: 0.55, metalness: 0 }),
+    white: new THREE.MeshStandardMaterial({ color: 0xf3eedc, roughness: 0.5, metalness: 0 }),
+    tail: new THREE.MeshStandardMaterial({
+      color: 0x5e0f0b,
+      emissive: 0xff2416,
+      emissiveIntensity: 0.5,
+      roughness: 0.25,
+      metalness: 0.1,
+    }),
+    brake: new THREE.MeshStandardMaterial({
+      color: 0x2c0705,
+      emissive: 0xff2a18,
+      emissiveIntensity: 0,
+      roughness: 0.25,
+      metalness: 0.1,
+    }),
+    glow: new THREE.MeshBasicMaterial({
+      map: makeGlowTexture(),
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  };
+}
+
 const TAIL_OFF = new THREE.Color(0x5e0f0b);
 const TAIL_ON = new THREE.Color(0xff3b22);
+const BAR_OFF = new THREE.Color(0x2c0705);
+const BAR_ON = new THREE.Color(0xff4a2a);
+
+/* ------------------------------------------------------------------ */
+/*  Coupe                                                              */
+/* ------------------------------------------------------------------ */
+
+function buildCoupe(M) {
+  const g = new THREE.Group();
+  const paint = M.paint;
+
+  g.add(
+    extrude(
+      [
+        [-1.96, 0.32], [-2.02, 0.5], [-1.92, 0.66], [-1.42, 0.74], [-0.62, 0.82],
+        [0.3, 0.88], [1.35, 0.92], [1.94, 0.88], [2.02, 0.68], [2.0, 0.38],
+        [1.72, 0.26], [-1.62, 0.26],
+      ],
+      1.76,
+      0.09,
+      paint
+    )
+  );
+  g.add(
+    extrude(
+      [
+        [-0.72, 0.84], [-0.1, 1.2], [0.5, 1.23], [1.38, 0.94], [1.22, 0.84], [-0.42, 0.8],
+      ],
+      1.36,
+      0.055,
+      paint
+    )
+  );
+  addRearGlass(g, M.glass, 0.5, 1.23, 1.38, 0.94, 1.08, 0.069);
+  addSideGlass(g, 0.684, [[-0.42, 0.9], [-0.04, 1.17], [0.48, 1.19], [0.95, 0.96]], M.glass);
+
+  // Sculpted haunches over the wheels.
+  const haunch = new THREE.SphereGeometry(1, 28, 18);
+  for (const s of [-1, 1]) {
+    addMesh(g, haunch, paint, s * 0.67, 0.62, 1.2).scale.set(0.3, 0.31, 0.86);
+    addMesh(g, haunch, paint, s * 0.67, 0.6, -1.32).scale.set(0.25, 0.29, 0.74);
+  }
+
+  for (const s of [-1, 1]) {
+    addWheel(g, s * 0.8, 1.25, 0.37, 0.32, s, M);
+    addWheel(g, s * 0.77, -1.3, 0.37, 0.32, s, M);
+  }
+
+  // Rear fascia with a slim light bar.
+  addMesh(g, new THREE.BoxGeometry(1.4, 0.26, 0.06), M.gloss, 0, 0.71, 2.13);
+  for (const s of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.47, 0.075, 0.04), M.tail, s * 0.4, 0.725, 2.18);
+    addMesh(g, new THREE.BoxGeometry(0.18, 0.02, 0.03), M.white, s * 0.4, 0.652, 2.176);
+  }
+  addMesh(g, new THREE.BoxGeometry(0.34, 0.028, 0.035), M.tail, 0, 0.725, 2.178);
+  addPlate(g, 0.48, 2.125, M);
+
+  addMesh(g, new THREE.BoxGeometry(1.46, 0.13, 0.14), M.trim, 0, 0.3, 2.07);
+  for (const x of [-0.34, -0.12, 0.12, 0.34]) {
+    addMesh(g, new THREE.BoxGeometry(0.025, 0.1, 0.16), M.trim, x, 0.295, 2.07);
+  }
+  for (const s of [-1, 1]) addExhaust(g, s * 0.44, 0.3, 2.17, 0.055, 0.16, M);
+
+  // Lip spoiler and its brake light.
+  const lip = -0.16;
+  addMesh(g, new THREE.BoxGeometry(1.36, 0.065, 0.3), paint, 0, 1.055, 1.97, lip);
+  for (const s of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.045, 0.105, 0.34), M.trim, s * 0.71, 1.055, 1.97, lip);
+  }
+  addMesh(g, new THREE.BoxGeometry(0.5, 0.028, 0.035), M.brake, 0, 1.112, 2.083, lip);
+
+  for (const s of [-1, 1]) addMirror(g, s * 0.79, 0.99, -0.34, s, paint, M.trim);
+
+  addGlow(g, M, 0.69, 2.27);
+  return g;
+}
+
+/* ------------------------------------------------------------------ */
+/*  GT                                                                 */
+/* ------------------------------------------------------------------ */
+
+function buildGT(M) {
+  const g = new THREE.Group();
+  const paint = M.paint;
+
+  g.add(
+    extrude(
+      [
+        [-2.08, 0.3], [-2.14, 0.48], [-2.04, 0.62], [-1.55, 0.68], [-0.66, 0.76],
+        [0.22, 0.82], [1.3, 0.86], [1.94, 0.84], [2.06, 0.66], [2.04, 0.36],
+        [1.76, 0.24], [-1.72, 0.24],
+      ],
+      1.86,
+      0.1,
+      paint
+    )
+  );
+  g.add(
+    extrude(
+      [
+        [-0.84, 0.8], [-0.22, 1.1], [0.4, 1.14], [1.52, 0.88], [1.32, 0.8], [-0.55, 0.76],
+      ],
+      1.3,
+      0.06,
+      paint
+    )
+  );
+  addRearGlass(g, M.glass, 0.4, 1.14, 1.52, 0.88, 1.04, 0.074);
+  addSideGlass(g, 0.654, [[-0.52, 0.86], [-0.14, 1.07], [0.36, 1.1], [1.04, 0.89]], M.glass);
+
+  const haunch = new THREE.SphereGeometry(1, 28, 18);
+  for (const s of [-1, 1]) {
+    addMesh(g, haunch, paint, s * 0.75, 0.58, 1.2).scale.set(0.33, 0.31, 0.92);
+    addMesh(g, haunch, paint, s * 0.75, 0.57, -1.36).scale.set(0.28, 0.29, 0.82);
+  }
+
+  for (const s of [-1, 1]) {
+    addWheel(g, s * 0.87, 1.26, 0.4, 0.38, s, M);
+    addWheel(g, s * 0.83, -1.36, 0.4, 0.38, s, M);
+  }
+
+  // Rear fascia with four round lamps.
+  addMesh(g, new THREE.BoxGeometry(1.38, 0.26, 0.06), M.gloss, 0, 0.7, 2.18);
+  for (const s of [-1, 1]) {
+    for (const dx of [0.42, 0.67]) {
+      addMesh(g, new THREE.TorusGeometry(0.104, 0.016, 8, 24), M.chrome, s * dx, 0.7, 2.224);
+      addMesh(g, new THREE.CircleGeometry(0.092, 24), M.tail, s * dx, 0.7, 2.228);
+    }
+    addMesh(g, new THREE.BoxGeometry(0.16, 0.022, 0.03), M.white, s * 0.55, 0.6, 2.222);
+  }
+  addPlate(g, 0.5, 2.165, M);
+
+  addMesh(g, new THREE.BoxGeometry(1.46, 0.13, 0.14), M.trim, 0, 0.3, 2.09);
+  for (const x of [-0.46, -0.3, 0.3, 0.46]) addExhaust(g, x, 0.3, 2.23, 0.05, 0.16, M);
+
+  // Big rear wing.
+  const tilt = -0.12;
+  for (const s of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.065, 0.36, 0.22), M.trim, s * 0.58, 1.16, 1.92);
+    addMesh(g, new THREE.BoxGeometry(0.055, 0.22, 0.54), M.trim, s * 0.955, 1.36, 2.0, tilt);
+  }
+  addMesh(g, new THREE.BoxGeometry(1.96, 0.06, 0.48), paint, 0, 1.36, 2.0, tilt);
+  addMesh(g, new THREE.BoxGeometry(0.56, 0.024, 0.04), M.brake, 0, 1.42, 2.186, tilt);
+
+  for (const s of [-1, 1]) addMirror(g, s * 0.77, 0.94, -0.44, s, paint, M.trim);
+
+  addGlow(g, M, 0.7, 2.32);
+  return g;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Muscle                                                             */
+/* ------------------------------------------------------------------ */
+
+function buildMuscle(M) {
+  const g = new THREE.Group();
+  const paint = M.paint;
+
+  g.add(
+    extrude(
+      [
+        [-2.0, 0.34], [-2.06, 0.6], [-1.98, 0.82], [-1.48, 0.88], [-0.6, 0.94],
+        [0.3, 0.98], [1.32, 1.0], [1.92, 0.98], [2.04, 0.78], [2.02, 0.4],
+        [1.74, 0.28], [-1.62, 0.28],
+      ],
+      1.86,
+      0.075,
+      paint
+    )
+  );
+  g.add(
+    extrude(
+      [
+        [-0.76, 0.92], [-0.34, 1.28], [0.48, 1.31], [1.2, 1.02], [1.02, 0.92], [-0.5, 0.88],
+      ],
+      1.48,
+      0.055,
+      paint
+    )
+  );
+  addRearGlass(g, M.glass, 0.48, 1.31, 1.2, 1.02, 1.14, 0.069);
+  addSideGlass(g, 0.744, [[-0.46, 0.99], [-0.18, 1.24], [0.42, 1.26], [0.94, 1.02]], M.glass);
+
+  const haunch = new THREE.SphereGeometry(1, 28, 18);
+  for (const s of [-1, 1]) {
+    addMesh(g, haunch, paint, s * 0.69, 0.64, 1.24).scale.set(0.33, 0.37, 0.92);
+    addMesh(g, haunch, paint, s * 0.69, 0.62, -1.32).scale.set(0.28, 0.33, 0.8);
+  }
+
+  for (const s of [-1, 1]) {
+    addWheel(g, s * 0.82, 1.26, 0.4, 0.36, s, M);
+    addWheel(g, s * 0.78, -1.32, 0.4, 0.36, s, M);
+  }
+
+  // Rear panel with three vertical lamps on each side, plus a chrome bumper.
+  addMesh(g, new THREE.BoxGeometry(1.28, 0.26, 0.06), M.gloss, 0, 0.755, 2.14);
+  for (const s of [-1, 1]) {
+    for (const dx of [0.34, 0.46, 0.58]) {
+      addMesh(g, new THREE.BoxGeometry(0.075, 0.19, 0.045), M.tail, s * dx, 0.755, 2.19);
+    }
+  }
+  addMesh(g, new THREE.BoxGeometry(1.68, 0.075, 0.09), M.chrome, 0, 0.565, 2.13);
+  for (const s of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.055, 0.11, 0.05), M.chrome, s * 0.43, 0.565, 2.18);
+  }
+  addPlate(g, 0.565, 2.18, M);
+
+  addMesh(g, new THREE.BoxGeometry(1.44, 0.1, 0.12), M.trim, 0, 0.305, 2.03);
+  for (const s of [-1, 1]) addExhaust(g, s * 0.46, 0.3, 2.19, 0.064, 0.18, M);
+
+  // Ducktail spoiler and its brake light.
+  const lip = -0.2;
+  addMesh(g, new THREE.BoxGeometry(1.42, 0.06, 0.24), paint, 0, 1.125, 1.99, lip);
+  for (const s of [-1, 1]) {
+    addMesh(g, new THREE.BoxGeometry(0.045, 0.1, 0.27), M.trim, s * 0.715, 1.125, 1.99, lip);
+  }
+  addMesh(g, new THREE.BoxGeometry(0.54, 0.026, 0.035), M.brake, 0, 1.184, 2.07, lip);
+
+  for (const s of [-1, 1]) addMirror(g, s * 0.88, 1.06, -0.4, s, paint, M.trim);
+
+  addGlow(g, M, 0.74, 2.28);
+  return g;
+}
 
 /* ------------------------------------------------------------------ */
 /*  Car                                                                */
 /* ------------------------------------------------------------------ */
 
-export function buildCar(scene) {
+export function buildCar(scene, env) {
   const root = new THREE.Group();
+  const M = makeMaterials(env);
 
-  // The car is a flat pixel-art sprite, like the trees. Two planes make it
-  // up: the body, and a lamp overlay just in front of it that holds only
-  // the lamp pixels. The overlay colour changes with the night and the
-  // brake pedal, and a soft additive glow sits on top of both.
-  const bodyMat = new THREE.MeshBasicMaterial({ alphaTest: 0.5 });
-  const lampMat = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false });
-  const glowMat = new THREE.MeshBasicMaterial({
-    map: makeGlowTexture(),
-    transparent: true,
-    opacity: 0,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-
-  // A unit plane with its origin at the bottom centre, so the sprite
-  // stands on the road and leans on its tyres.
-  const plane = new THREE.PlaneGeometry(1, 1);
-  plane.translate(0, 0.5, 0);
-
-  const body = new THREE.Mesh(plane, bodyMat);
-  const lamp = new THREE.Mesh(plane, lampMat);
-  lamp.position.z = 0.012;
-  lamp.renderOrder = 1;
-
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.2), glowMat);
-  glow.position.set(0, 0.58, 0.05);
-  glow.renderOrder = 6;
-
-  root.add(body, lamp, glow);
+  const builders = { coupe: buildCoupe, gt: buildGT, muscle: buildMuscle };
+  const models = {};
+  for (const type of CAR_TYPES) {
+    const model = builders[type.id](M);
+    model.visible = false;
+    models[type.id] = model;
+    root.add(model);
+  }
 
   // Soft shadow under the car.
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.1, 3.6),
+    new THREE.PlaneGeometry(3.7, 5.9),
     new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false })
   );
   shadow.rotation.x = -Math.PI / 2;
-  shadow.position.set(0, 0.02, 0.35);
+  shadow.position.y = 0.02;
   shadow.renderOrder = 2;
   root.add(shadow);
 
@@ -173,43 +570,18 @@ export function buildCar(scene) {
   let nightLevel = 0;
   root.brakeLevel = 0; // read by the wet road, to mirror the brake lamps
 
-  // The chosen body, colour and view. The sheets hold three views: straight
-  // rear, left turn and right turn. Changing any of them swaps the textures.
-  let curType = CAR_TYPES[0].id;
-  let curColor = CAR_COLORS[0].hex;
-  let curView = 'rear';
-
-  const applyStyle = () => {
-    const spr = playerSprite(curType, curColor, curView);
-    bodyMat.map = spr.body;
-    lampMat.map = spr.lamp;
-    bodyMat.needsUpdate = true;
-    lampMat.needsUpdate = true;
-    body.scale.set(spr.w * PX, spr.h * PX, 1);
-    lamp.scale.set(spr.w * PX, spr.h * PX, 1);
-  };
-
   root.setStyle = (typeId, colorHex) => {
-    curType = typeId;
-    curColor = colorHex;
-    applyStyle();
-  };
-
-  root.setView = (view) => {
-    if (view === curView) return;
-    curView = view;
-    applyStyle();
+    for (const id of Object.keys(models)) models[id].visible = id === typeId;
+    M.paint.color.setHex(colorHex);
   };
 
   root.setBrake = (on) => {
     brakeTarget = on ? 1 : 0;
   };
 
-  // Night runs 0 .. 1: the running lamps come on, and braking glows more.
-  // `tint` is the dusk shade multiplier, the same one the trees use.
-  root.setNight = (v, tint = null) => {
+  // Night runs 0 .. 1. The running lamps come on, and braking glows more.
+  root.setNight = (v) => {
     nightTarget = v;
-    if (tint) bodyMat.color.copy(tint);
   };
 
   root.update = (dt) => {
@@ -218,12 +590,11 @@ export function buildCar(scene) {
     brakeLevel += (brakeTarget - brakeLevel) * Math.min(1, dt * (brakeTarget > brakeLevel ? 26 : 9));
     if (Math.abs(brakeTarget - brakeLevel) < 0.002) brakeLevel = brakeTarget;
 
-    // Tail lamps: dark red lenses in the day, bright red at night, and
-    // hot red-orange under braking.
-    const lit = mix(0.34, 1, nightLevel);
-    const power = mix(mix(0.9, 1.2, nightLevel), mix(2.0, 2.3, nightLevel), brakeLevel);
-    lampMat.color.copy(TAIL_OFF).lerp(TAIL_ON, lit).multiplyScalar(power);
-    glowMat.opacity = mix(brakeLevel * 0.85, 0.22 + brakeLevel * 0.78, nightLevel);
+    M.tail.color.copy(TAIL_OFF).lerp(TAIL_ON, brakeLevel);
+    M.tail.emissiveIntensity = mix(mix(0.5, 2.6, nightLevel), mix(4.2, 5.6, nightLevel), brakeLevel);
+    M.brake.color.copy(BAR_OFF).lerp(BAR_ON, brakeLevel);
+    M.brake.emissiveIntensity = mix(mix(0, 1.8, nightLevel), mix(4, 5.6, nightLevel), brakeLevel);
+    M.glow.opacity = mix(brakeLevel * 0.85, 0.22 + brakeLevel * 0.78, nightLevel);
     root.brakeLevel = brakeLevel;
   };
 
