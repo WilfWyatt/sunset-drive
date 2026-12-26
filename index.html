@@ -15,6 +15,10 @@
       <svg class='snd-off' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z'/><path d='M15.5 9.5l5 5M20.5 9.5l-5 5' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>
     </button>
 
+    <button type='button' id='snap-btn' aria-label='Save postcard' title='Save postcard (P)'>
+      <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 8.5h3.2l1.3-2h7l1.3 2H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><circle cx='12' cy='13.5' r='3.4' fill='none' stroke='currentColor' stroke-width='2'/></svg>
+    </button>
+
     <div id='menu' class='menu'>
       <section class='menu-card' aria-labelledby='menu-title'>
         <span class='kicker'>Sunset Drive</span>
@@ -40,6 +44,7 @@
           Start drive
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
+        <p class='menu-tip'>Drag the car to spin it</p>
       </section>
     </div>
 
@@ -64,6 +69,9 @@
 
     <div id='hud'>
       <div id='flash' aria-hidden='true'></div>
+      <button type='button' id='view-btn' aria-label='Camera view: Chase' title='Camera view: Chase (C)'>
+        <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M2.5 12s3.6-6 9.5-6 9.5 6 9.5 6-3.6 6-9.5 6-9.5-6-9.5-6z' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><circle cx='12' cy='12' r='2.8' fill='none' stroke='currentColor' stroke-width='2'/></svg>
+      </button>
       <button type='button' id='garage-btn' aria-label='Garage' title='Back to the garage'>
         <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M3 10.5L12 4l9 6.5' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'/><path d='M5 10v9h14v-9' fill='none' stroke='currentColor' stroke-width='2' stroke-linejoin='round'/><path d='M7.5 19v-5.5h9V19M7.5 16h9' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'/></svg>
       </button>
