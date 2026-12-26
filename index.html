@@ -1,90 +1,95 @@
 <!doctype html>
-<html lang="en">
+<html lang='en'>
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#4f8fd8" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f8fd8'/%3E%3Cpath d='M0 23h32v9H0z' fill='%235a9a46'/%3E%3Cpath d='M8 17l3-5h10l3 5h2v6H6v-6z' fill='%23e02a1d'/%3E%3Ccircle cx='11' cy='23' r='2.4' fill='%231b1e25'/%3E%3Ccircle cx='21' cy='23' r='2.4' fill='%231b1e25'/%3E%3C/svg%3E" />
+    <meta charset='UTF-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover' />
+    <meta name='theme-color' content='#4f8fd8' />
+    <link rel='icon' href='data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%234f8fd8%27/%3E%3Cpath d=%27M0 23h32v9H0z%27 fill=%27%235a9a46%27/%3E%3Cpath d=%27M8 17l3-5h10l3 5h2v6H6v-6z%27 fill=%27%23e02a1d%27/%3E%3Ccircle cx=%2711%27 cy=%2723%27 r=%272.4%27 fill=%27%231b1e25%27/%3E%3Ccircle cx=%2721%27 cy=%2723%27 r=%272.4%27 fill=%27%231b1e25%27/%3E%3C/svg%3E' />
     <title>Sunset Drive</title>
   </head>
-  <body class="menu-open">
-    <div id="app"></div>
+  <body class='menu-open'>
+    <div id='app'></div>
 
-    <button type="button" id="mute" class="mute" aria-label="Mute sound" aria-pressed="false" title="Sound (M)">
-      <svg class="snd-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z"/><path d="M15.2 8.6a5 5 0 0 1 0 6.8M17.8 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <svg class="snd-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <button type='button' id='mute' class='mute' aria-label='Mute sound' aria-pressed='false' title='Sound (M)'>
+      <svg class='snd-on' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z'/><path d='M15.2 8.6a5 5 0 0 1 0 6.8M17.8 6a8.5 8.5 0 0 1 0 12' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>
+      <svg class='snd-off' viewBox='0 0 24 24' aria-hidden='true'><path d='M4 9.5v5h3.4L12 18.5v-13L7.4 9.5H4z'/><path d='M15.5 9.5l5 5M20.5 9.5l-5 5' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round'/></svg>
     </button>
 
-    <div id="menu" class="menu">
-      <section class="menu-card" aria-labelledby="menu-title">
-        <span class="kicker">Sunset Drive</span>
-        <h1 id="menu-title">Choose your ride</h1>
-        <p class="menu-note" id="menu-note">Pick a body and a colour, then hit the road.</p>
+    <div id='menu' class='menu'>
+      <section class='menu-card' aria-labelledby='menu-title'>
+        <span class='kicker'>Sunset Drive</span>
+        <h1 id='menu-title'>Choose your ride</h1>
+        <p class='menu-note' id='menu-note'>Pick a body and a colour, then hit the road.</p>
 
-        <div class="pick" role="group" aria-labelledby="type-label">
-          <span class="pick-label" id="type-label">Car type</span>
-          <div class="types" id="types"></div>
+        <div class='pick' role='group' aria-labelledby='mode-label'>
+          <span class='pick-label' id='mode-label'>Mode</span>
+          <div class='modes' id='modes'></div>
         </div>
 
-        <div class="pick" role="group" aria-labelledby="color-label">
-          <span class="pick-label" id="color-label">Colour <b id="color-name">Sunset Red</b></span>
-          <div class="colors" id="colors"></div>
+        <div class='pick' role='group' aria-labelledby='type-label'>
+          <span class='pick-label' id='type-label'>Car type</span>
+          <div class='types' id='types'></div>
         </div>
 
-        <button type="button" id="start" class="start">
+        <div class='pick' role='group' aria-labelledby='color-label'>
+          <span class='pick-label' id='color-label'>Colour <b id='color-name'>Sunset Red</b></span>
+          <div class='colors' id='colors'></div>
+        </div>
+
+        <button type='button' id='start' class='start'>
           Start drive
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
+          <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
       </section>
     </div>
 
-    <div id="end" class="end" hidden>
-      <section class="end-card" role="dialog" aria-modal="true" aria-labelledby="end-title" aria-describedby="end-note">
-        <span class="kicker">Time's up</span>
-        <h2 id="end-title">Goal missed</h2>
-        <p class="end-line"><span id="end-note">You scored 0 of 1000 points.</span><b id="end-new" class="new-best" hidden>New best!</b></p>
-        <div class="end-stats">
-          <div class="stat"><span>Score</span><b id="end-score">0</b></div>
-          <div class="stat"><span>Distance</span><b id="end-dist">0 m</b></div>
-          <div class="stat"><span>Best score</span><b id="end-best-score">0</b></div>
-          <div class="stat"><span>Best distance</span><b id="end-best-dist">0 m</b></div>
+    <div id='end' class='end' hidden>
+      <section class='end-card' role='dialog' aria-modal='true' aria-labelledby='end-title' aria-describedby='end-note'>
+        <span class='kicker'>Time's up</span>
+        <h2 id='end-title'>Goal missed</h2>
+        <p class='end-line'><span id='end-note'>You scored 0 of 1000 points.</span><b id='end-new' class='new-best' hidden>New best!</b></p>
+        <div class='end-stats'>
+          <div class='stat'><span>Score</span><b id='end-score'>0</b></div>
+          <div class='stat'><span>Distance</span><b id='end-dist'>0 m</b></div>
+          <div class='stat'><span>Best score</span><b id='end-best-score'>0</b></div>
+          <div class='stat'><span>Best distance</span><b id='end-best-dist'>0 m</b></div>
         </div>
-        <button type="button" id="again" class="start">
+        <button type='button' id='again' class='start'>
           Drive again
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 6l6 6-6 6" /></svg>
+          <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
-        <button type="button" id="to-menu" class="ghost">Change car</button>
+        <button type='button' id='to-menu' class='ghost'>Change car</button>
       </section>
     </div>
 
-    <div id="hud">
-      <div id="flash" aria-hidden="true"></div>
-      <div id="speed" aria-label="Speed"><span id="speed-val">0</span><span class="unit">km/h</span></div>
-      <div id="score" aria-label="Score"><span class="score-label">Score</span><span id="score-val">0</span></div>
-      <div id="goal" aria-label="Run goal">
-        <div class="goal-top">
-          <span id="time-val">1:30</span>
-          <span class="goal-text"><span class="score-label">Goal</span><span class="goal-nums"><b id="goal-val">0</b>/<span id="goal-target">1000</span></span></span>
+    <div id='hud'>
+      <div id='flash' aria-hidden='true'></div>
+      <div id='speed' aria-label='Speed'><span id='speed-val'>0</span><span class='unit'>km/h</span></div>
+      <div id='score' aria-label='Score'><span class='score-label'>Score</span><span id='score-val'>0</span></div>
+      <div id='goal' aria-label='Run goal'>
+        <div class='goal-top'>
+          <span id='time-val'>1:30</span>
+          <span class='goal-text'><span class='score-label' id='goal-label'>Goal</span><span class='goal-nums'><b id='goal-val'>0</b><span id='goal-sep'>/</span><span id='goal-target'>1000</span></span></span>
         </div>
-        <div class="goal-bar" aria-hidden="true"><i id="goal-fill"></i></div>
-        <div id="best" aria-label="Best score and distance">
-          <span class="score-label">Best</span><b id="best-score-val">0</b><span class="best-dot" aria-hidden="true">·</span><b id="best-dist-val">0 m</b>
+        <div class='goal-bar' aria-hidden='true'><i id='goal-fill'></i></div>
+        <div id='best' aria-label='Best score and distance'>
+          <span class='score-label'>Best</span><b id='best-score-val'>0</b><span class='best-dot' aria-hidden='true'>·</span><b id='best-dist-val'>0 m</b>
         </div>
       </div>
-      <div id="toast" role="status" aria-live="polite"></div>
-      <div id="hint">Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake · pass traffic close for points</div>
-      <div id="touch">
-        <div class="pad">
-          <button type="button" data-act="left" aria-label="Steer left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7z"/></svg></button>
-          <button type="button" data-act="right" aria-label="Steer right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7z"/></svg></button>
+      <div id='toast' role='status' aria-live='polite'></div>
+      <div id='hint'>Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake · pass traffic close for points</div>
+      <div id='touch'>
+        <div class='pad'>
+          <button type='button' data-act='left' aria-label='Steer left'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 5l-8 7 8 7z'/></svg></button>
+          <button type='button' data-act='right' aria-label='Steer right'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5l8 7-8 7z'/></svg></button>
         </div>
-        <div class="pad">
-          <button type="button" data-act="brake" aria-label="Brake">BRAKE</button>
-          <button type="button" data-act="gas" class="gas" aria-label="Gas">GAS</button>
+        <div class='pad'>
+          <button type='button' data-act='brake' aria-label='Brake'>BRAKE</button>
+          <button type='button' data-act='gas' class='gas' aria-label='Gas'>GAS</button>
         </div>
       </div>
     </div>
     <noscript>This demo needs JavaScript to run.</noscript>
-    <script type="module" src="/src/main.js"></script>
+    <script type='module' src='/src/main.js'></script>
   </body>
 </html>

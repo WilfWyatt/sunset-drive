@@ -211,6 +211,14 @@ export function createSound() {
     src.stop(now + 0.53);
   }
 
+  // Checkpoint gate: a bright two-note blip.
+  function gate() {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime + 0.01;
+    tone(880, now, 0.14, 0.16);
+    tone(1318.5, now + 0.07, 0.22, 0.16);
+  }
+
   // Goal reached: a short rising chime.
   function goal() {
     if (!ctx || muted) return;
@@ -259,6 +267,7 @@ export function createSound() {
     pass,
     nearMiss,
     crash,
+    gate,
     goal,
     timeUp,
     toggle,
