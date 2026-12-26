@@ -138,6 +138,25 @@ function addRearGlass(parent, glass, topZ, topY, bottomZ, bottomY, width, lift) 
   );
 }
 
+// Windscreen lies on the slope between the hood and the roof. The nose
+// points toward -z, so the bottom of the glass sits at the smaller z and
+// the top meets the roof at the larger z. `lift` keeps it just above the
+// bevelled cabin surface.
+function addWindscreen(parent, glass, bottomZ, bottomY, topZ, topY, width, lift) {
+  const dz = topZ - bottomZ;
+  const dy = topY - bottomY;
+  const len = Math.hypot(dz, dy);
+  return addMesh(
+    parent,
+    new THREE.PlaneGeometry(width, len - 0.06),
+    glass,
+    0,
+    (topY + bottomY) / 2 + (dz / len) * lift,
+    (topZ + bottomZ) / 2 - (dy / len) * lift,
+    Math.atan2(dz, dy)
+  );
+}
+
 // Side windows: one quad on each flank, following the cabin outline.
 function addSideGlass(parent, x, pts, glass) {
   for (const side of [1, -1]) {
@@ -347,6 +366,7 @@ function buildCoupe(M) {
     )
   );
   addRearGlass(g, M.glass, 0.5, 1.23, 1.38, 0.94, 1.08, 0.069);
+  addWindscreen(g, M.glass, -0.72, 0.84, -0.1, 1.2, 1.08, 0.069);
   addSideGlass(g, 0.684, [[-0.42, 0.9], [-0.04, 1.17], [0.48, 1.19], [0.95, 0.96]], M.glass);
 
   // Sculpted haunches over the wheels.
@@ -421,6 +441,7 @@ function buildGT(M) {
     )
   );
   addRearGlass(g, M.glass, 0.4, 1.14, 1.52, 0.88, 1.04, 0.074);
+  addWindscreen(g, M.glass, -0.84, 0.8, -0.22, 1.1, 1.04, 0.074);
   addSideGlass(g, 0.654, [[-0.52, 0.86], [-0.14, 1.07], [0.36, 1.1], [1.04, 0.89]], M.glass);
 
   const haunch = new THREE.SphereGeometry(1, 28, 18);
@@ -494,6 +515,7 @@ function buildMuscle(M) {
     )
   );
   addRearGlass(g, M.glass, 0.48, 1.31, 1.2, 1.02, 1.14, 0.069);
+  addWindscreen(g, M.glass, -0.76, 0.92, -0.34, 1.28, 1.12, 0.069);
   addSideGlass(g, 0.744, [[-0.46, 0.99], [-0.18, 1.24], [0.42, 1.26], [0.94, 1.02]], M.glass);
 
   const haunch = new THREE.SphereGeometry(1, 28, 18);
