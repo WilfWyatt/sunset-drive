@@ -208,6 +208,29 @@
             <output id='opt-music-val' class='opt-val' for='opt-music-level'>50%</output>
           </div>
         </div>
+        <div class='opt-progress'>
+          <span class='opt-head'>Progress</span>
+          <div class='progress-row'>
+            <button type='button' id='backup-toggle' class='pill' aria-expanded='false' aria-controls='backup-box'>Backup code</button>
+            <button type='button' id='progress-reset' class='pill danger'>Reset progress</button>
+          </div>
+          <div id='reset-confirm' class='progress-box' hidden>
+            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, ghosts and daily results on this device. It cannot be undone. The game reloads.</small></p>
+            <div class='progress-row'>
+              <button type='button' id='reset-yes' class='pill danger'>Reset</button>
+              <button type='button' id='reset-no' class='pill'>Cancel</button>
+            </div>
+          </div>
+          <div id='backup-box' class='progress-box' hidden>
+            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
+            <textarea id='backup-code' rows='3' spellcheck='false' autocomplete='off' autocapitalize='off' aria-label='Backup code'></textarea>
+            <div class='progress-row'>
+              <button type='button' id='backup-copy' class='pill'>Copy code</button>
+              <button type='button' id='backup-load' class='pill'>Load code</button>
+            </div>
+          </div>
+          <p id='backup-msg' class='backup-msg' role='status' aria-live='polite' hidden></p>
+        </div>
         <button type='button' id='options-done' class='start'>
           <span>Done</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
