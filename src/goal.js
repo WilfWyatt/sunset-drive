@@ -1,4 +1,5 @@
 import { TRACK_LEN } from './track.js';
+import { DAILY_KEY, dayKey, dayName } from './daily.js';
 
 /* ------------------------------------------------------------------ */
 /*  Run modes, saved bests and the end-of-run card                     */
@@ -52,6 +53,49 @@ function readRaceBest() {
   return { place: 0, time: 0 };
 }
 
+// Today's best daily run. A stored best from an earlier day starts from zero.
+function readDailyBest(today) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+    if (saved && saved.day === today && Number.isFinite(saved.score) && Number.isFinite(saved.dist)) {
+      return { day: today, score: Math.max(0, Math.round(saved.score)), dist: Math.max(0, Math.round(saved.dist)) };
+    }
+  } catch {
+    /* Storage is blocked, or it holds junk. Start from zero. */
+  }
+  return { day: today, score: 0, dist: 0 };
+}
+
+// Copy text with the clipboard API, with an older method as a fallback.
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
+function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(text).then(
+      () => true,
+      () => legacyCopy(text)
+    );
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+
 function formatDist(m) {
   return m >= 1000 ? `${(m / 1000).toFixed(2)} km` : `${m} m`;
 }
@@ -98,16 +142,22 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const againBtn = document.getElementById('again');
   const againLabelEl = document.getElementById('again-label');
   const toMenuBtn = document.getElementById('to-menu');
+  const copyBtn = document.getElementById('copy-result');
 
   const best = readBest(BEST_KEY, 'score', 'dist');
   const sprintBest = readBest(SPRINT_KEY, 'gates', 'dist');
   const raceBest = readRaceBest();
-  const runStartBest = { score: best.score, dist: best.dist, gates: sprintBest.gates, sdist: sprintBest.dist };
+  let dailyToday = dayKey();
+  let dailyBest = readDailyBest(dailyToday);
+  const runStartBest = { score: best.score, dist: best.dist, gates: sprintBest.gates, sdist: sprintBest.dist, dscore: 0, ddist: 0 };
   const runStartRace = { place: 0, time: 0 };
   let goalDirty = false;
   let goalSaveT = 0;
   let sprintDirty = false;
   let sprintSaveT = 0;
+  let dailyDirty = false;
+  let dailySaveT = 0;
+  let copyTimer = 0;
   let lastTime = '';
   let lastGoal = -1;
   let lastGoalDone = false;
@@ -118,20 +168,31 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   let lastPlace = '';
   let lastStand = '';
 
+  // A new calendar day starts with a fresh daily best.
+  function rollDay() {
+    const now = dayKey();
+    if (now === dailyToday) return;
+    dailyToday = now;
+    dailyBest = readDailyBest(now);
+    dailyDirty = false;
+  }
+
   function saveBest() {
     try {
       localStorage.setItem(BEST_KEY, JSON.stringify({ score: best.score, dist: best.dist }));
       localStorage.setItem(SPRINT_KEY, JSON.stringify({ gates: sprintBest.gates, dist: sprintBest.dist }));
       localStorage.setItem(RACE_KEY, JSON.stringify({ place: raceBest.place, time: raceBest.time }));
+      localStorage.setItem(DAILY_KEY, JSON.stringify({ day: dailyBest.day, score: dailyBest.score, dist: dailyBest.dist }));
     } catch {
       /* The run still works without storage. */
     }
   }
 
   function flushBest() {
-    if (!goalDirty && !sprintDirty) return;
+    if (!goalDirty && !sprintDirty && !dailyDirty) return;
     goalDirty = false;
     sprintDirty = false;
+    dailyDirty = false;
     saveBest();
   }
 
@@ -143,7 +204,21 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   againBtn.addEventListener('click', onAgain);
   toMenuBtn.addEventListener('click', onMenu);
 
+  // Copy the daily result line, then show a short note on the button.
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      copyText(copyBtn.dataset.line || '').then((ok) => {
+        copyBtn.textContent = ok ? 'Copied!' : 'Copy failed';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.textContent = 'Copy result';
+        }, 1600);
+      });
+    });
+  }
+
   const isSprint = (state) => state.mode === 'sprint';
+  const isDaily = (state) => state.mode === 'daily';
 
   return {
     best,
@@ -153,8 +228,10 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
       flushBest();
+      rollDay();
       const sprint = isSprint(state);
       const race = state.mode === 'race';
+      const daily = isDaily(state);
       state.goalHit = false;
       state.gates = 0;
       state.raceTime = 0;
@@ -165,8 +242,11 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       runStartBest.dist = best.dist;
       runStartBest.gates = sprintBest.gates;
       runStartBest.sdist = sprintBest.dist;
+      runStartBest.dscore = dailyBest.score;
+      runStartBest.ddist = dailyBest.dist;
       runStartRace.place = raceBest.place;
       runStartRace.time = raceBest.time;
+      if (copyBtn) copyBtn.hidden = true;
       lastTime = '';
       lastGoal = -1;
       lastGoalDone = false;
@@ -192,7 +272,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         if (againLabelEl) againLabelEl.textContent = 'Race again';
       } else {
         state.timeLeft = sprint ? SPRINT_TIME : RUN_TIME;
-        goalLabelEl.textContent = sprint ? 'Gates' : 'Goal';
+        goalLabelEl.textContent = daily ? 'Daily' : sprint ? 'Gates' : 'Goal';
         goalSepEl.hidden = sprint;
         goalTargetEl.hidden = sprint;
         if (!sprint) goalTargetEl.textContent = String(GOAL_POINTS);
@@ -259,22 +339,35 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           if (sprintSaveT <= 0) flushBest();
         }
       } else {
-        if (state.score > best.score) {
-          best.score = state.score;
+        const daily = isDaily(state);
+        const b = daily ? dailyBest : best;
+        if (state.score > b.score) {
+          b.score = state.score;
           changed = true;
         }
         const distM = Math.floor(state.dist * M_PER_UNIT);
-        if (distM > best.dist) {
-          best.dist = distM;
+        if (distM > b.dist) {
+          b.dist = distM;
           changed = true;
         }
-        if (changed && !goalDirty) {
-          goalDirty = true;
-          goalSaveT = 0.35;
-        }
-        if (goalDirty) {
-          goalSaveT -= dt;
-          if (goalSaveT <= 0) flushBest();
+        if (daily) {
+          if (changed && !dailyDirty) {
+            dailyDirty = true;
+            dailySaveT = 0.35;
+          }
+          if (dailyDirty) {
+            dailySaveT -= dt;
+            if (dailySaveT <= 0) flushBest();
+          }
+        } else {
+          if (changed && !goalDirty) {
+            goalDirty = true;
+            goalSaveT = 0.35;
+          }
+          if (goalDirty) {
+            goalSaveT -= dt;
+            if (goalSaveT <= 0) flushBest();
+          }
         }
       }
       return state.timeLeft <= 0;
@@ -346,6 +439,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           lastBestDist = sprintBest.dist;
         }
       } else {
+        const b = isDaily(state) ? dailyBest : best;
         const goalNow = Math.min(state.score, GOAL_POINTS);
         const done = state.score >= GOAL_POINTS;
         if (goalNow !== lastGoal || done !== lastGoalDone) {
@@ -355,13 +449,13 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           lastGoal = goalNow;
           lastGoalDone = done;
         }
-        if (best.score !== lastBestScore) {
-          bestScoreValEl.textContent = String(best.score);
-          lastBestScore = best.score;
+        if (b.score !== lastBestScore) {
+          bestScoreValEl.textContent = String(b.score);
+          lastBestScore = b.score;
         }
-        if (best.dist !== lastBestDist) {
-          bestDistValEl.textContent = formatDist(best.dist);
-          lastBestDist = best.dist;
+        if (b.dist !== lastBestDist) {
+          bestDistValEl.textContent = formatDist(b.dist);
+          lastBestDist = b.dist;
         }
       }
     },
@@ -369,6 +463,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     // Fill and show the end-of-run card. Returns true when a new best was set.
     end(state) {
       flushBest();
+      rollDay();
       const distM = Math.floor(state.dist * M_PER_UNIT);
       let newBest;
 
@@ -400,7 +495,26 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
       if (endKickerEl) endKickerEl.textContent = `Time's up`;
       const sprint = isSprint(state);
-      if (sprint) {
+      if (isDaily(state)) {
+        const reached = state.score >= GOAL_POINTS;
+        newBest = dailyBest.score > runStartBest.dscore || dailyBest.dist > runStartBest.ddist;
+        if (endKickerEl) endKickerEl.textContent = `Daily · ${dayName(dailyToday)}`;
+        endTitleEl.textContent = reached ? 'Goal reached!' : 'Daily run over';
+        endTitleEl.classList.toggle('done', reached);
+        endNoteEl.textContent = `You scored ${state.score} of ${GOAL_POINTS} points today.`;
+        endScoreEl.textContent = String(state.score);
+        endDistEl.textContent = formatDist(distM);
+        endBestScoreEl.textContent = String(dailyBest.score);
+        endBestDistEl.textContent = formatDist(dailyBest.dist);
+        ['Score', 'Distance', 'Best today', 'Best today dist'].forEach((text, i) => {
+          if (statLabelEls[i]) statLabelEls[i].textContent = text;
+        });
+        if (copyBtn) {
+          copyBtn.hidden = false;
+          copyBtn.textContent = 'Copy result';
+          copyBtn.dataset.line = `Sunset Drive Daily · ${dayName(dailyToday)} · ${state.score} pts · ${formatDist(distM)}${reached ? ' · Goal reached!' : ''}`;
+        }
+      } else if (sprint) {
         newBest = sprintBest.gates > runStartBest.gates || sprintBest.dist > runStartBest.sdist;
         endTitleEl.textContent = 'Sprint over';
         endTitleEl.classList.toggle('done', newBest);
@@ -426,6 +540,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           if (statLabelEls[i]) statLabelEls[i].textContent = text;
         });
       }
+      if (copyBtn && !isDaily(state)) copyBtn.hidden = true;
       endNewEl.hidden = !newBest;
       endEl.hidden = false;
       againBtn.focus({ preventScroll: true });
