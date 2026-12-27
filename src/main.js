@@ -24,6 +24,7 @@ import { createPadNav } from './padnav.js';
 import { dayKey, dayName, dailyRide, dailyTraffic } from './daily.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
+import { aimGarage } from './garageview.js';
 import { createSound } from './sound.js';
 import { readSettings, saveSettings, createOptions } from './settings.js';
 import { createSmoke } from './smoke.js';
@@ -214,6 +215,15 @@ function fitCamera() {
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
   renderer.setSize(w, h);
+
+  // On a tall phone the menu is a sheet at the bottom. Aim the garage camera
+  // so the car sits in the free space above the sheet, not behind it.
+  if (stacked) {
+    const card = document.querySelector('.menu-card');
+    const sheetTop = card ? card.getBoundingClientRect().top : h * 0.42;
+    const free = Math.max(110, Math.min(h * 0.42, sheetTop));
+    aimGarage(camera, cam, h, free);
+  }
 }
 
 function setFov(fov) {
@@ -772,7 +782,7 @@ function buzz(ms, strength = 0.6) {
 /*  Start menu and run goal                                            */
 /* ------------------------------------------------------------------ */
 
-const menu = createMenu({ state, car, onStart: startDrive });
+const menu = createMenu({ state, car, onStart: startDrive, onLayout: fitCamera });
 
 // The garage button ends the run and goes back to the car and colour pick.
 // Bests are kept: they are saved while you drive.
@@ -960,6 +970,7 @@ function showMenu() {
   document.body.classList.add('menu-open');
   menu.show();
   resetRun();
+  menu.refresh();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
@@ -1287,6 +1298,7 @@ function animate() {
     ghost.tick(dt, state);
     if (goal.tick(state, dt)) endRun();
   }
+
   if (toastT > 0) {
     toastT -= dt;
     if (toastT <= 0) toastEl.classList.remove('show');
