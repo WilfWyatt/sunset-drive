@@ -2,7 +2,16 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+
+## Courses
+
+There are two courses: **Sunset Hills** and **Desert Dusk**. Pick one in the **Course** row of the start menu. The game remembers your last course. Both courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
+
+- **Sunset Hills:** the green course. Round trees, pines and bushes stand beside the road, blue-grey hills sit on the skyline, and the sky turns from cool blue to orange and deep blue. Six bends, five hills and five **60** speed signs.
+- **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. The road runs through warm sand, saguaro cacti, warm boulders and dry scrub. The sky turns deep rose and amber, and flat red mesas stand on the horizon. Eight bends, six hills and four **60** speed signs.
+- **Signs and barriers:** each course has its own bend warning signs, chevron boards, speed signs and red and white barriers, placed to match its own bends.
+- **Daily:** the Daily challenge picks the course for the day and locks the Course row.
 
 ## Play
 
@@ -54,7 +63,7 @@ Race three computer rivals over 2 laps, from day into night. You start on the ba
 
 - **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. Their brake lamps glow when they brake. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
 - **Rival pace:** the **Rival pace** option sets how fast the rivals drive in GT Race: **Easy**, **Normal** (the default) or **Fast**. Easy slows every rival down and Fast speeds every rival up. The picker sits in the options panel, on the start menu and on the pause card, and the game remembers the choice.
-- **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road. It stays hidden at the start of the race. The other gates are checkpoints. A gold toast says **Final lap!** when you cross the finish line for the last lap.
+- **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road. It stays hidden at the start of a race. The other gates are checkpoints. A gold toast says **Final lap!** when you cross the finish line for the last lap.
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th of 4, the bar fills toward the finish gate, and the row below shows all four cars in live order. The right pill shows the lap (1/2 or 2/2).
 - **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
 
@@ -69,9 +78,10 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 ### Daily challenge
 
-One fixed run for everyone each day. The game uses your device date to pick the daily run: everyone on the same date gets the same car and the same traffic, and no server is needed.
+One fixed run for everyone each day. The game uses your device date to pick the daily run: everyone on the same date gets the same car, the same course and the same traffic, and no server is needed.
 
-- **Today's car:** the start menu picks the daily body and colour for you, and the car type and colour pickers lock while you are in Daily. The menu note shows today's car and date.
+- **Today's car:** the start menu picks the daily body and colour for you, and the car type and colour pickers lock while you are in Daily. The menu note shows today's car, colour, course and date.
+- **Today's course:** the daily seed also picks the course for the day. The Course row locks to that road while you are in Daily, and the menu note names it.
 - **Today's traffic:** the traffic cars start at fixed places for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
@@ -82,7 +92,7 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 
 In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
 
-The game records each run as you drive. Each car keeps its own ghost in each of the two modes. When a run sets a new best for that car and mode (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that car and mode. The game saves the ghost in the browser and keeps it for next time. GT Race and the Daily challenge have no ghost.
+The game records each run as you drive. Each car keeps its own ghost in each of the two modes and on each course, so a ghost from Desert Dusk never plays on Sunset Hills. When a run sets a new best for that car, mode and course (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that car, mode and course. The game saves the ghost in the browser and keeps it for next time. Ghosts saved before Desert Dusk was added still play on Sunset Hills. GT Race and the Daily challenge have no ghost.
 
 ## Medals and unlocks
 
@@ -107,7 +117,7 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time, and a best place for each car for its race medal. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one. On the first run after per-car records, old shared bests move to the Coupe, and so does the shared GT Race best place.
 
-The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
+The game also remembers your last mode, course, car type and colour. The next time you open the game, the start menu opens on the same choice. In Daily, the Course row shows the daily course, and your own course pick is kept for the other modes.
 
 ## Pause and options
 
@@ -142,12 +152,12 @@ The game saves the options and the sound level in the browser (local storage) an
 - **Steering:** the wheel is analogue. A small push of the slider gives a gentle turn, and the full width gives full lock; arrow keys are always full lock. The car keeps some of its sideways speed, so it slides a little before it takes the line you ask for.
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
-- **Grass and barriers:** the grass beside the road and the bend barriers slow the car, but they never hold it at a full stop. You can always steer back onto the road.
+- **Ground and barriers:** the ground beside the road and the bend barriers slow the car, but they never hold it at a full stop. You can always steer back onto the road.
 - **Bends:** bends push the car toward the outside. Steer into the bend and start early.
 
 ## Dusk
 
-Every run starts in daylight and ends at night. In Score run the sun sinks toward the hills and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, the hills and trees darken, and stars come out.
+Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, the skyline and scenery darken, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills, dusty rose and amber on Desert Dusk, with flat red mesas on its skyline.
 
 - **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they stay straight and reach across the edge of the road. Traffic cars switch on their lights too.
 - **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
@@ -163,12 +173,12 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 
 ## Pixel art
 
-The grass and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. The grass tile holds tufts and blades of grass. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes and signs are 2D pixel-art sprites.
+The ground and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
 
 The car bodies are 3D models with pixel-art paint. The paint uses the same hard-pixel look as the scenery: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic hatch, van and pickup, and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The see-through ghost car uses one pale flat colour.
 
 ## Roadside
-The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
+The sides of the road are filled with 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand, with cacti, rocks and scrub farther out. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
 
 ## Sound
 
