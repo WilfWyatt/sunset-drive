@@ -1,0 +1,731 @@
+/* ------------------------------------------------------------------ */
+/*  Game shell: start screen, driver card and end-card progress        */
+/* ------------------------------------------------------------------ */
+
+/* Start screen header: game title on the left, driver chip on the right. */
+.menu .menu-card {
+  counter-reset: step;
+}
+
+.menu-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 9px;
+}
+
+.menu-head::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffb347, #ff7a3d 42%, #e8452a 72%, rgba(31, 42, 58, 0.14));
+}
+
+.menu-brand {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.menu .menu-brand .kicker {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+}
+
+.menu .menu-card h1 {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: clamp(26px, 2.3vw, 34px);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-style: italic;
+  white-space: nowrap;
+}
+
+.h1-accent {
+  color: #e8452a;
+}
+
+.menu .menu-note {
+  margin: -6px 0 0;
+}
+
+/* Driver chip: opens the driver card. */
+.driver-chip {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid rgba(31, 42, 58, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.driver-chip:hover {
+  background: rgba(255, 255, 255, 0.95);
+}
+
+.driver-chip:active {
+  transform: scale(0.97);
+}
+
+.driver-chip:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+.driver-chip-lv {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff7a3d, #e8452a);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(196, 58, 24, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.driver-chip-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.driver-chip-info b {
+  max-width: 84px;
+  overflow: hidden;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.driver-chip-bar {
+  display: block;
+  width: 58px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(31, 42, 58, 0.12);
+}
+
+.driver-chip-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb347, #ff7a3d, #e8452a);
+  transition: width 0.3s ease;
+}
+
+/* Number the picker rows, like a game setup screen: 01 Mode, 02 Course. */
+.menu .pick {
+  counter-increment: step;
+}
+
+.menu .pick > .pick-label {
+  align-items: center;
+}
+
+.menu .pick > .pick-label::before {
+  content: counter(step, decimal-leading-zero);
+  display: inline-grid;
+  place-items: center;
+  min-width: 21px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: rgba(31, 42, 58, 0.1);
+  color: var(--ink);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  line-height: 1;
+}
+
+/* The chosen mode gets an orange bar along the bottom of its button. */
+.menu #modes .type {
+  position: relative;
+  overflow: hidden;
+}
+
+.menu #modes .type[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(90deg, #ffb347, #e8452a);
+}
+
+/* Key cap on the Start button: shows Enter on desktop only. */
+.menu .start {
+  position: relative;
+}
+
+.start-key {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  transform: translateY(-50%);
+  padding: 4px 7px 3px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.18);
+  color: rgba(255, 255, 255, 0.94);
+  font: inherit;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+/* Menu foot: tip on the left, small menu buttons on the right. */
+.menu .menu-foot {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px 5px;
+}
+
+.menu .menu-tip {
+  margin-right: auto;
+  font-size: 10.5px;
+}
+
+.menu .menu-opt {
+  margin-left: 0;
+  padding: 6px 9px 7px;
+}
+
+/* End card: driver level and XP from the run. */
+.end-driver {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 12px 9px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.end-driver[hidden] {
+  display: none;
+}
+
+.end-driver-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.end-driver-lv {
+  display: inline-grid;
+  place-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff7a3d, #e8452a);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.end-driver-top b {
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.end-xp-gain {
+  margin-left: auto;
+  padding: 3px 8px 4px;
+  border-radius: 999px;
+  background: rgba(28, 138, 79, 0.14);
+  color: #1c8a4f;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.end-xp-gain[hidden] {
+  display: none;
+}
+
+.end-xp-gain.levelup {
+  background: rgba(242, 191, 44, 0.34);
+  color: #7a4d00;
+}
+
+.end-driver-bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(31, 42, 58, 0.12);
+}
+
+.end-driver-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb347, #ff7a3d, #e8452a);
+  transition: width 0.4s ease;
+}
+
+.end-driver small {
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+/* Driver card panel. */
+#driver {
+  z-index: 9;
+}
+
+.driver-card {
+  width: min(420px, 100%);
+  gap: 9px;
+}
+
+.driver-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.driver-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff8a3d, #e8452a);
+  color: #ffffff;
+  line-height: 1;
+  box-shadow: 0 8px 18px rgba(196, 58, 24, 0.32), inset 0 2px 0 rgba(255, 255, 255, 0.4);
+}
+
+.driver-badge small {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.driver-badge b {
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.driver-hero-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.driver-hero-text h2 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.driver-xp {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-bar {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(31, 42, 58, 0.12);
+}
+
+.driver-bar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffb347, #ff7a3d, #e8452a);
+  transition: width 0.3s ease;
+}
+
+.driver-next {
+  margin: -4px 0 0;
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #a8471a;
+}
+
+.driver-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.driver-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px 9px 7px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.driver-stat span {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.driver-stat b {
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-how {
+  margin: 0;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.driver-badges-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 2px;
+}
+
+.driver-badges-head b {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.driver-badges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.badge-star {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: rgba(31, 42, 58, 0.08);
+  color: rgba(31, 42, 58, 0.32);
+  font-size: 13px;
+  line-height: 1;
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 58, 0.12);
+}
+
+.badge[data-won='true'] {
+  border-color: rgba(227, 167, 28, 0.42);
+  background: rgba(255, 246, 224, 0.9);
+}
+
+.badge[data-won='true'] .badge-star {
+  background: linear-gradient(180deg, #ffd35c, #e3a71c);
+  color: #6b4200;
+  box-shadow: 0 2px 5px rgba(160, 110, 10, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.badge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.badge-text b {
+  overflow: hidden;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badge[data-won='false'] .badge-text b {
+  color: var(--ink-soft);
+}
+
+.badge-text small {
+  font-size: 9.5px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ink-soft);
+}
+
+.badge[data-won='true'] .badge-text small {
+  color: #8a5a10;
+}
+
+.driver-card .start {
+  margin-top: 3px;
+}
+
+/* Touch screens and phones: the Start button has no Enter key cap. */
+@media (pointer: coarse), (max-width: 760px) {
+  .start-key {
+    display: none;
+  }
+}
+
+/* Narrower cards: compact driver chip and title so the header stays one row. */
+@media (max-width: 1000px) {
+  .driver-chip {
+    gap: 6px;
+    padding: 4px 9px 4px 5px;
+  }
+
+  .driver-chip-lv {
+    width: 26px;
+    height: 26px;
+    font-size: 9.5px;
+  }
+
+  .driver-chip-info b {
+    max-width: 70px;
+    font-size: 10px;
+  }
+
+  .driver-chip-bar {
+    width: 46px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 1000px) {
+  .menu .menu-card {
+    width: min(340px, 44vw);
+  }
+
+  .menu .menu-card h1 {
+    font-size: 26px;
+  }
+}
+
+/* Tall phones: the bottom sheet keeps the header and numbered rows tight. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .menu .menu-card {
+    gap: 4px;
+    padding-bottom: 6px;
+  }
+
+  .menu .menu-card h1 {
+    font-size: 25px;
+  }
+
+  .menu-head {
+    padding-bottom: 5px;
+  }
+
+  .menu .menu-brand .kicker {
+    font-size: 9.5px;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu .menu-card h1 {
+    font-size: 23px;
+  }
+}
+
+@media (max-width: 380px) {
+  .menu .menu-card h1 {
+    font-size: 21px;
+  }
+
+  .driver-chip {
+    gap: 5px;
+  }
+
+  .driver-chip-bar {
+    width: 40px;
+  }
+
+  .driver-chip-info b {
+    max-width: 60px;
+  }
+}
+
+/* Short screens: keep the driver card compact and scrollable. */
+@media (max-height: 600px) {
+  .driver-card {
+    gap: 6px;
+    padding: 14px 16px 10px;
+  }
+
+  .driver-card > .kicker {
+    display: none;
+  }
+
+  .driver-hero-text h2 {
+    font-size: 21px;
+  }
+
+  .driver-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .driver-badge b {
+    font-size: 20px;
+  }
+
+  .badge {
+    padding: 5px 7px;
+  }
+
+  .menu .menu-head {
+    padding-bottom: 6px;
+  }
+
+  .menu .menu-card h1 {
+    font-size: 24px;
+  }
+
+  /* Keep the medal row inside the narrow card on short screens. */
+  .menu .medal-box {
+    padding: 4px 8px 5px;
+  }
+
+  .menu .medal-kind {
+    font-size: 8.5px;
+  }
+
+  .menu .medal-pip {
+    width: 6px;
+    height: 6px;
+  }
+
+  .menu .medal-groups {
+    gap: 6px;
+  }
+
+  .menu .medal-group {
+    gap: 3px;
+  }
+
+  .menu .next-goal {
+    font-size: 10.5px;
+  }
+}
+
+@media (max-height: 480px) {
+  .end-driver {
+    gap: 4px;
+    padding: 6px 10px 7px;
+  }
+
+  /* Keep the whole driver card, including Done, on screen. */
+  .driver-card {
+    gap: 5px;
+    padding: 10px 14px 8px;
+  }
+
+  .driver-how {
+    display: none;
+  }
+
+  .driver-hero {
+    gap: 10px;
+  }
+
+  .driver-badge {
+    width: 46px;
+    height: 46px;
+  }
+
+  .driver-hero-text h2 {
+    font-size: 20px;
+  }
+
+  .driver-next {
+    margin-top: -2px;
+  }
+
+  .driver-stat {
+    padding: 4px 8px 5px;
+  }
+
+  .badge {
+    padding: 4px 7px;
+  }
+
+  .driver-badges-head {
+    margin-top: 0;
+  }
+}
