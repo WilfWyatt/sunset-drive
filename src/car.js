@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makePixelPaint, shadeModel } from './pixelpaint.js';
 
 /* ------------------------------------------------------------------ */
 /*  Choices shown in the start menu                                    */
@@ -283,13 +284,15 @@ function makeMaterials(env) {
   const physical = (opts) => new THREE.MeshPhysicalMaterial({ envMap: env, ...opts });
   const standard = (opts) => new THREE.MeshStandardMaterial({ envMap: env, ...opts });
   return {
-    // Standard paint keeps the colour deep and rich. A light touch of sky
-    // reflection gives it shine without washing the colour out.
+    // Pixel-art paint: a palette texture in shade bands that follow the
+    // height of the car, drawn with hard pixel edges on a matte body. A light
+    // touch of sky reflection keeps it part of the scene.
     paint: standard({
-      color: CAR_COLORS[0].hex,
-      metalness: 0.14,
-      roughness: 0.4,
-      envMapIntensity: 0.28,
+      map: makePixelPaint(CAR_COLORS[0].hex),
+      color: 0xffffff,
+      metalness: 0,
+      roughness: 0.62,
+      envMapIntensity: 0.18,
     }),
     glass: physical({
       color: 0x0b1726,
@@ -621,6 +624,7 @@ export function buildCar(scene, env, opts = {}) {
   const models = {};
   for (const type of CAR_TYPES) {
     let model = builders[type.id](M);
+    shadeModel(model, M.paint);
     if (opts.compact) model = compactModel(model);
     model.visible = false;
     models[type.id] = model;
@@ -645,7 +649,7 @@ export function buildCar(scene, env, opts = {}) {
 
   root.setStyle = (typeId, colorHex) => {
     for (const id of Object.keys(models)) models[id].visible = id === typeId;
-    M.paint.color.setHex(colorHex);
+    M.paint.map.userData.setBase(colorHex);
   };
 
   root.setBrake = (on) => {
