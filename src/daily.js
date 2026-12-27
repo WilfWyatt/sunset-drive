@@ -1,12 +1,14 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
+import { COURSES } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Daily challenge: one fixed run per calendar day                    */
 /* ------------------------------------------------------------------ */
 
 // The daily challenge needs no server. The local date is turned into a
-// seed, and the seed picks the car everyone drives, the traffic layout and
-// the saved best for today. Two players on the same date get the same run.
+// seed, and the seed picks the car everyone drives, the course, the traffic
+// layout and the saved best for today. Two players on the same date get the
+// same run.
 
 export const DAILY_KEY = 'sunset-drive-daily-v1'; // local storage key for today's best
 
@@ -47,12 +49,15 @@ function randFrom(seed) {
   };
 }
 
-// The car everyone drives today: same body, same colour.
+// The car and course everyone drives today: same body, same colour, same
+// road. The course is drawn after the car, so the daily car stays the same
+// as it was before the second course was added.
 export function dailyRide(key) {
   const rand = randFrom(daySeed(`${key}:ride`));
   const type = CAR_TYPES[Math.floor(rand() * CAR_TYPES.length)] || CAR_TYPES[0];
   const color = Math.max(0, Math.min(CAR_COLORS.length - 1, Math.floor(rand() * CAR_COLORS.length)));
-  return { type: type.id, color };
+  const course = COURSES[Math.floor(rand() * COURSES.length)] || COURSES[0];
+  return { type: type.id, color, course: course.id };
 }
 
 // Extra start offsets (road units) for the traffic cars today. The cars keep
