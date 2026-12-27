@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through: rain wets the road on Sunset Hills, so it picks up the glow of the headlights and tail lights, and a dust storm rolls across Desert Dusk and lowers visibility. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
 
 ## Courses
 
@@ -11,6 +11,7 @@ There are two courses: **Sunset Hills** and **Desert Dusk**. Pick one in the **C
 - **Sunset Hills:** the green course. Round trees, pines and bushes stand beside the road, blue-grey hills sit on the skyline, and the sky turns from cool blue to orange and deep blue. Six bends, five hills and five **60** speed signs.
 - **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. The road runs through warm sand, saguaro cacti, warm boulders and dry scrub. The sky turns deep rose and amber, and flat red mesas stand on the horizon. Eight bends, six hills and four **60** speed signs.
 - **Signs and barriers:** each course has its own bend warning signs, chevron boards, speed signs and red and white barriers, placed to match its own bends.
+- **Weather:** Sunset Hills gets rain and a wet road; Desert Dusk gets a dust storm that lowers visibility and leaves the road dry.
 - **Daily:** the Daily challenge picks the course for the day and locks the Course row.
 
 ## Play
@@ -53,7 +54,7 @@ Pick a mode at the start menu.
 
 Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. The gate on the start line stays hidden at the start of a run, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
-- The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Rain starts later on the road.
+- The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road: rain on Sunset Hills, a dust storm on Desert Dusk.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
 - The end card shows the gates reached, the distance driven, and your best results. Choose **Drive again** or **Change car**.
 
@@ -121,7 +122,7 @@ The game also remembers your last mode, course, car type and colour. The next ti
 
 ## Pause and options
 
-- **Pause:** press ESC, press Start on a gamepad, or tap the pause button on the right of the screen. The run stops: the road, the clock, the rivals, the rain and the engine sound all hold still. The pause card has four buttons: **Resume** continues the run, **Restart run** starts the same car and mode again from the start line, **Garage** ends the run and goes back to the start menu, and **Options** opens the options panel.
+- **Pause:** press ESC, press Start on a gamepad, or tap the pause button on the right of the screen. The run stops: the road, the clock, the rivals, the weather and the engine sound all hold still. The pause card has four buttons: **Resume** continues the run, **Restart run** starts the same car and mode again from the start line, **Garage** ends the run and goes back to the start menu, and **Options** opens the options panel.
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
   - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
@@ -164,16 +165,25 @@ Every run starts in daylight and ends at night. In Score run the sun sinks towar
 
 ## Rain and the wet road
 
-Rain starts a little after the run begins and gets heavier as the sun sinks. The sky stays the same, but the light drops, the haze closes in, and the road turns dark and glossy.
+On Sunset Hills, rain starts a little after the run begins and gets heavier as the sun sinks. The sky stays the same, but the light drops, the haze closes in, and the road turns dark and glossy.
 
 - **Rain:** pale streaks of water fall around the view for the rest of the run.
 - **Headlights:** the light pools in front of your car and the traffic cars shine brighter on the wet road.
 - **Tail lights:** each traffic car leaves two red streaks on the wet road behind it. A streak dims with the haze as the car drives away. Your own rear lamps leave a red glow on the road under the car, and it grows much stronger when you brake.
 - **Sky sheen:** the far road picks up the colour of the sky near the horizon, so the wet tarmac shines as it fades into the haze.
 
+## Dust storm on Desert Dusk
+
+On Desert Dusk, a dust storm rises in place of rain. It starts a little after the run begins, grows as the sun sinks, and lasts to the end of the run. The sky keeps its rose and amber colours but dims, sand blows across the road, and the haze closes in much more than rain does on Sunset Hills.
+
+- **Dust:** pale streaks of sand gust sideways across the view, and low clouds of grit roll over the road.
+- **Visibility:** the far road, traffic, signs, barriers and mesas fade into the dust. At full strength the haze closes in about half as far as on a clear road, so read each bend early and brake sooner.
+- **Dry road:** no rain falls, so the road stays dry. It keeps its normal colour, with no glossy sheen and no tail light streaks on the tarmac.
+- **Lights:** headlights and brake lights still come on as the sun sinks, and the dim, dusty air makes them stand out.
+
 ## Pixel art
 
-The ground and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
+The ground and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade applies on top of the tiles on both courses; on Sunset Hills, the darker wet road and the sky sheen apply too. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
 
 The car bodies are 3D models with pixel-art paint. The paint uses the same hard-pixel look as the scenery: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic hatch, van and pickup, and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The see-through ghost car uses one pale flat colour.
 
