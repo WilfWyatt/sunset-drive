@@ -187,26 +187,84 @@ function addGlow(parent, M, y, z) {
   return glow;
 }
 
-// Tyre and rim. The camera only sees the outer rim face.
-function addWheel(parent, x, z, radius, width, side, M) {
+// Tyre and rim. The camera only sees the outer rim face. Each body has its
+// own rim: five slim spokes on the Coupe, six split spokes with a chrome lip
+// on the GT, and five wide chrome spokes on the Muscle.
+function addWheel(parent, x, z, radius, width, side, M, style = 'coupe') {
   addMesh(parent, new THREE.CylinderGeometry(radius, radius, width, 28), M.rubber, x, radius, z, 0, 0, Math.PI / 2);
 
   const faceX = x + side * (width / 2 + 0.008);
-  addMesh(parent, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, radius, z, 0, 0, Math.PI / 2);
-  addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.trim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+  const spoke = (mat, len, wid, xOff, yOff, zOff, a) =>
+    addMesh(parent, new THREE.BoxGeometry(0.02, len, wid), mat, faceX + side * xOff, radius + yOff, z + zOff, a);
 
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU + 0.3;
-    addMesh(
-      parent,
-      new THREE.BoxGeometry(0.02, radius * 0.42, 0.07),
-      M.trim,
-      faceX + side * 0.015,
-      radius + Math.cos(a) * radius * 0.4,
-      z + Math.sin(a) * radius * 0.4,
-      a
-    );
+  if (style === 'gt') {
+    // Deep dish, chrome lip, six split spokes and a chrome centre cap.
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.64, radius * 0.68, 0.03, 24), M.trim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.rim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.05, 8, 28), M.chrome, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + 0.26;
+      for (const off of [-0.055, 0.055]) {
+        spoke(M.trim, radius * 0.5, 0.034, 0.02, Math.cos(a) * radius * 0.42 - Math.sin(a) * off, Math.sin(a) * radius * 0.42 + Math.cos(a) * off, a);
+      }
+    }
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, 0.04, 16), M.chrome, faceX + side * 0.02, radius, z, 0, 0, Math.PI / 2);
+  } else if (style === 'muscle') {
+    // Five wide chrome spokes on a dark dish, with a chrome lip and cap.
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.trim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.dish, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 28), M.chrome, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU;
+      spoke(M.chrome, radius * 0.62, 0.075, 0.02, Math.cos(a) * radius * 0.3, Math.sin(a) * radius * 0.3, a);
+    }
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.24, radius * 0.26, 0.05, 16), M.chrome, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.06, 14), M.trim, faceX + side * 0.024, radius, z, 0, 0, Math.PI / 2);
+  } else {
+    // Coupe: five slim dark spokes on a bright dish.
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, radius, z, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * TAU + 0.3;
+      spoke(M.trim, radius * 0.42, 0.07, 0.015, Math.cos(a) * radius * 0.4, Math.sin(a) * radius * 0.4, a);
+    }
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.trim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
   }
+}
+
+// Front headlight: dark housing with a bright lens that glows at night.
+function addHeadlight(parent, M, x, y, z, w, h, rx = 0, ry = 0) {
+  addMesh(parent, new THREE.BoxGeometry(w + 0.06, h + 0.05, 0.07), M.trim, x, y, z + 0.015, rx, ry);
+  addMesh(parent, new THREE.BoxGeometry(w, h, 0.06), M.head, x, y, z - 0.005, rx, ry);
+}
+
+// Round headlight for the Muscle: chrome ring around a glass lens.
+function addRoundLamp(parent, M, x, y, z, r, rx = 0) {
+  addMesh(parent, new THREE.CylinderGeometry(r + 0.022, r + 0.022, 0.06, 20), M.chrome, x, y, z + 0.01, Math.PI / 2 + rx);
+  addMesh(parent, new THREE.CylinderGeometry(r, r, 0.07, 20), M.head, x, y, z - 0.01, Math.PI / 2 + rx);
+}
+
+// Door seams and a small chrome handle on each flank.
+function addDoorSeams(parent, M, halfW, zs, y0, y1) {
+  for (const s of [-1, 1]) {
+    for (const z of zs) {
+      addMesh(parent, new THREE.BoxGeometry(0.012, y1 - y0, 0.024), M.seam, s * (halfW + 0.004), (y0 + y1) / 2, z);
+    }
+    addMesh(parent, new THREE.BoxGeometry(0.03, 0.042, 0.16), M.chrome, s * (halfW + 0.01), y1 - 0.095, zs[1] - 0.21);
+  }
+}
+
+// Stack of dark side-vent slats on each flank.
+function addSideVents(parent, M, halfW, z, y, len, count, gap) {
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < count; i++) {
+      addMesh(parent, new THREE.BoxGeometry(0.018, 0.032, len), M.gloss, s * (halfW + 0.005), y + i * gap, z);
+    }
+  }
+}
+
+// Small chrome badge on a face (front grille or rear panel).
+function addBadge(parent, M, x, y, z, w = 0.16, h = 0.045) {
+  addMesh(parent, new THREE.BoxGeometry(w, h, 0.025), M.chrome, x, y, z);
 }
 
 /* ------------------------------------------------------------------ */
@@ -285,10 +343,11 @@ function makeMaterials(env) {
   const standard = (opts) => new THREE.MeshStandardMaterial({ envMap: env, ...opts });
   return {
     // Pixel-art paint: a palette texture in shade bands that follow the
-    // height of the car, drawn with hard pixel edges on a matte body. A light
-    // touch of sky reflection keeps it part of the scene.
+    // height of the car, drawn with hard pixel edges on a matte body. The
+    // player cars add a side stripe and a two-tone roof along the length.
+    // A light touch of sky reflection keeps it part of the scene.
     paint: standard({
-      map: makePixelPaint(CAR_COLORS[0].hex),
+      map: makePixelPaint(CAR_COLORS[0].hex, true),
       color: 0xffffff,
       metalness: 0,
       roughness: 0.62,
@@ -307,9 +366,18 @@ function makeMaterials(env) {
     gloss: standard({ color: 0x0c1017, roughness: 0.24, metalness: 0.45, envMapIntensity: 0.7 }),
     rubber: new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.94, metalness: 0 }),
     rim: standard({ color: 0xd6dae1, roughness: 0.34, metalness: 0.55, envMapIntensity: 0.8 }),
+    dish: standard({ color: 0x3c424c, roughness: 0.45, metalness: 0.5, envMapIntensity: 0.5 }),
     chrome: standard({ color: 0xe6e9ef, roughness: 0.22, metalness: 0.75, envMapIntensity: 1, side: THREE.DoubleSide }),
     plate: new THREE.MeshStandardMaterial({ map: makePlateTexture(), roughness: 0.55, metalness: 0 }),
     white: new THREE.MeshStandardMaterial({ color: 0xf3eedc, roughness: 0.5, metalness: 0 }),
+    head: new THREE.MeshStandardMaterial({
+      color: 0xdde5ea,
+      emissive: 0xffe9b8,
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+      metalness: 0.15,
+    }),
+    seam: new THREE.MeshBasicMaterial({ color: 0x0d1016, transparent: true, opacity: 0.55, depthWrite: false }),
     tail: new THREE.MeshStandardMaterial({
       color: 0x5e0f0b,
       emissive: 0xff2416,
@@ -410,6 +478,23 @@ function buildCoupe(M) {
 
   for (const s of [-1, 1]) addMirror(g, s * 0.79, 0.99, -0.34, s, paint, M.trim);
 
+  // Front end: slim headlights, dark grille with a chrome badge, lower
+  // intake and small round fog lamps.
+  for (const s of [-1, 1]) {
+    addHeadlight(g, M, s * 0.55, 0.59, -2.05, 0.38, 0.12, 0.5);
+    addRoundLamp(g, M, s * 0.66, 0.4, -2.075, 0.052, 0.3);
+  }
+  addMesh(g, new THREE.BoxGeometry(0.42, 0.075, 0.07), M.trim, 0, 0.59, -2.06, 0.5);
+  addBadge(g, M, 0, 0.59, -2.09, 0.14, 0.04);
+  addMesh(g, new THREE.BoxGeometry(1.04, 0.075, 0.085), M.trim, 0, 0.4, -2.07, 0.3);
+
+  // Door seams, handles and side vents.
+  addDoorSeams(g, M, 0.88, [-0.3, 0.64], 0.37, 0.86);
+  addSideVents(g, M, 0.88, -0.52, 0.56, 0.16, 3, 0.06);
+
+  // Rear badge on the lamp panel.
+  addBadge(g, M, 0, 0.665, 2.172);
+
   addGlow(g, M, 0.69, 2.27);
   return g;
 }
@@ -455,8 +540,8 @@ function buildGT(M) {
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.87, 1.26, 0.4, 0.38, s, M);
-    addWheel(g, s * 0.83, -1.36, 0.4, 0.38, s, M);
+    addWheel(g, s * 0.87, 1.26, 0.4, 0.38, s, M, 'gt');
+    addWheel(g, s * 0.83, -1.36, 0.4, 0.38, s, M, 'gt');
   }
 
   // Rear fascia with four round lamps.
@@ -483,6 +568,21 @@ function buildGT(M) {
   addMesh(g, new THREE.BoxGeometry(0.56, 0.024, 0.04), M.brake, 0, 1.42, 2.186, tilt);
 
   for (const s of [-1, 1]) addMirror(g, s * 0.77, 0.94, -0.44, s, paint, M.trim);
+
+  // Front end: slim angled headlights, dark grille with a chrome badge,
+  // a wide lower intake and a dark front splitter.
+  for (const s of [-1, 1]) addHeadlight(g, M, s * 0.63, 0.555, -2.195, 0.34, 0.085, 0.6);
+  addMesh(g, new THREE.BoxGeometry(0.52, 0.07, 0.085), M.trim, 0, 0.555, -2.21, 0.6);
+  addBadge(g, M, 0, 0.555, -2.245, 0.14, 0.04);
+  addMesh(g, new THREE.BoxGeometry(1.26, 0.11, 0.09), M.trim, 0, 0.375, -2.2, 0.35);
+  addMesh(g, new THREE.BoxGeometry(1.62, 0.035, 0.18), M.gloss, 0, 0.285, -2.2, 0.08);
+
+  // Door seams, handles and side vents.
+  addDoorSeams(g, M, 0.93, [-0.4, 0.8], 0.36, 0.82);
+  addSideVents(g, M, 0.93, -0.56, 0.46, 0.18, 3, 0.06);
+
+  // Rear badge between the inner round lamps.
+  addBadge(g, M, 0, 0.705, 2.212, 0.2, 0.05);
 
   addGlow(g, M, 0.7, 2.32);
   return g;
@@ -529,8 +629,8 @@ function buildMuscle(M) {
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.82, 1.26, 0.4, 0.36, s, M);
-    addWheel(g, s * 0.78, -1.32, 0.4, 0.36, s, M);
+    addWheel(g, s * 0.82, 1.26, 0.4, 0.36, s, M, 'muscle');
+    addWheel(g, s * 0.78, -1.32, 0.4, 0.36, s, M, 'muscle');
   }
 
   // Rear panel with three vertical lamps on each side, plus a chrome bumper.
@@ -558,6 +658,27 @@ function buildMuscle(M) {
   addMesh(g, new THREE.BoxGeometry(0.54, 0.026, 0.035), M.brake, 0, 1.184, 2.07, lip);
 
   for (const s of [-1, 1]) addMirror(g, s * 0.88, 1.06, -0.4, s, paint, M.trim);
+
+  // Front end: four round lamps, dark grille with a chrome badge and a
+  // chrome front bumper.
+  for (const s of [-1, 1]) {
+    addRoundLamp(g, M, s * 0.5, 0.66, -2.09, 0.08, 0.4);
+    addRoundLamp(g, M, s * 0.72, 0.66, -2.09, 0.08, 0.4);
+  }
+  addMesh(g, new THREE.BoxGeometry(0.5, 0.17, 0.08), M.gloss, 0, 0.66, -2.095, 0.4);
+  addBadge(g, M, 0, 0.66, -2.142, 0.18, 0.05);
+  addMesh(g, new THREE.BoxGeometry(1.54, 0.075, 0.1), M.chrome, 0, 0.43, -2.09, 0.25);
+
+  // Hood scoop that follows the hood line, with a dark mouth.
+  addMesh(g, new THREE.BoxGeometry(0.56, 0.085, 0.66), paint, 0, 1.01, -0.92, -0.068);
+  addMesh(g, new THREE.BoxGeometry(0.44, 0.055, 0.04), M.gloss, 0, 1.012, -1.252, -0.068);
+
+  // Door seams, handles and side vents.
+  addDoorSeams(g, M, 0.93, [-0.32, 0.6], 0.38, 0.9);
+  addSideVents(g, M, 0.93, -0.44, 0.62, 0.18, 2, 0.08);
+
+  // Rear badge between the lamp clusters.
+  addBadge(g, M, 0, 0.77, 2.172, 0.2, 0.05);
 
   addGlow(g, M, 0.74, 2.28);
   return g;
@@ -672,6 +793,7 @@ export function buildCar(scene, env, opts = {}) {
     M.brake.color.copy(BAR_OFF).lerp(BAR_ON, brakeLevel);
     M.brake.emissiveIntensity = mix(mix(0, 1.8, nightLevel), mix(4, 5.6, nightLevel), brakeLevel);
     M.glow.opacity = mix(brakeLevel * 0.85, 0.22 + brakeLevel * 0.78, nightLevel);
+    M.head.emissiveIntensity = mix(0.45, 3.4, nightLevel);
     root.brakeLevel = brakeLevel;
   };
 
