@@ -1,0 +1,18 @@
+/* Install button in the menu footer and Daily share button on the end card. */
+#install-btn[hidden],
+#share-result[hidden] {
+  display: none;
+}
+
+#install-btn {
+  margin-left: auto;
+}
+
+#install-btn:not([hidden]) ~ #menu-opt {
+  margin-left: 0;
+}
+
+#share-result {
+  width: 100%;
+  flex-shrink: 0;
+}
