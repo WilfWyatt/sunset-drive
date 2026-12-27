@@ -1,0 +1,380 @@
+import { CAR_TYPES } from './car.js';
+import { COURSES } from './track.js';
+import { CAR_BEST_KEY } from './medals.js';
+import { RACE_KEY } from './racebest.js';
+import { DAILY_KEY, dayKey } from './daily.js';
+
+/* ------------------------------------------------------------------ */
+/*  Progress: backup code and reset                                    */
+/* ------------------------------------------------------------------ */
+
+// Progress lives in browser storage: garage records (bests and medals),
+// GT Race bests and today's Daily best. A backup code packs those values
+// into a short text code with a checksum. Ghost replays, options and the
+// last pick stay on the device.
+
+const PREFIX = 'SD1';
+const GHOST_KEY = 'sunset-drive-ghost-v1';
+const LEGACY_KEYS = [
+  'sunset-drive-car-best-v1',
+  'sunset-drive-best-v1',
+  'sunset-drive-sprint-best-v1',
+  'sunset-drive-race-best-v1',
+];
+const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, GHOST_KEY, ...LEGACY_KEYS];
+const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
+const MAX = 100000000; // upper limit for one number in a code
+const MAX_DAY = 100000; // upper limit for a day number
+const DAY_MS = 86400000;
+const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
+
+const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
+
+function whole(v, max = MAX) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n > 0 ? Math.min(max, n) : 0;
+}
+
+function readJSON(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+// Days since 1970 for a YYYY-MM-DD day key, so the code can be sent to a
+// device in another time zone.
+function dayNumber(key) {
+  const p = String(key).split('-');
+  if (p.length !== 3) return 0;
+  const ms = Date.UTC(Number(p[0]) || 1970, (Number(p[1]) || 1) - 1, Number(p[2]) || 1);
+  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / DAY_MS) : 0;
+}
+
+function dayText(num) {
+  const d = new Date(num * DAY_MS);
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${dd}`;
+}
+
+function checksum(text) {
+  let h = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+// Read the saved progress in the full shape the game stores.
+function readProgress() {
+  const savedG = readJSON(CAR_BEST_KEY);
+  const garage = {};
+  for (const t of CAR_TYPES) {
+    garage[t.id] = {};
+    for (const c of COURSES) {
+      const r = savedG && savedG[t.id] && savedG[t.id][c.id] && typeof savedG[t.id][c.id] === 'object' ? savedG[t.id][c.id] : {};
+      garage[t.id][c.id] = {
+        score: whole(r.score),
+        dist: whole(r.dist),
+        gates: whole(r.gates),
+        sdist: whole(r.sdist),
+        rplace: Math.min(4, whole(r.rplace, 4)),
+      };
+    }
+  }
+  const savedR = readJSON(RACE_KEY);
+  const race = {};
+  for (const c of COURSES) {
+    const r = savedR && savedR[c.id] && typeof savedR[c.id] === 'object' ? savedR[c.id] : {};
+    const time = Number(r.time);
+    race[c.id] = {
+      place: Math.min(4, whole(r.place, 4)),
+      time: Number.isFinite(time) && time > 0 ? Math.min(MAX, time) : 0,
+    };
+  }
+  const savedD = readJSON(DAILY_KEY);
+  const day = savedD && typeof savedD.day === 'string' && dayNumber(savedD.day) > 0 ? savedD.day : '';
+  const daily = {
+    day,
+    score: savedD ? whole(savedD.score) : 0,
+    dist: savedD ? whole(savedD.dist) : 0,
+  };
+  return { garage, race, daily };
+}
+
+// One code: SD1-<checksum>-<values>. Values are base36 numbers joined by
+// dots, in a fixed order: version, garage records, race bests, daily best.
+export function encodeProgress() {
+  const p = readProgress();
+  const out = ['1'];
+  for (const t of CAR_TYPES) {
+    for (const c of COURSES) {
+      for (const f of FIELDS) out.push(p.garage[t.id][c.id][f].toString(36));
+    }
+  }
+  for (const c of COURSES) {
+    out.push(p.race[c.id].place.toString(36));
+    out.push(Math.round(p.race[c.id].time * 10).toString(36));
+  }
+  out.push(p.daily.day ? dayNumber(p.daily.day).toString(36) : '0');
+  out.push(p.daily.score.toString(36));
+  out.push(p.daily.dist.toString(36));
+  const payload = out.join('.');
+  return `${PREFIX}-${checksum(payload)}-${payload}`;
+}
+
+// Check and unpack a pasted code. Returns { ok, garage, race, daily } or
+// { ok: false, reason } with a short note for the player.
+export function decodeProgress(text) {
+  const clean = String(text == null ? '' : text).toLowerCase().split('').filter((ch) => ch.trim() !== '').join('');
+  if (!clean) return { ok: false, reason: 'Paste a backup code first.' };
+  const parts = clean.split('-');
+  if (parts.length !== 3 || parts[0] !== 'sd1') {
+    return { ok: false, reason: 'That code is not a Sunset Drive backup code.' };
+  }
+  const payload = parts[2];
+  if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
+  const tokens = payload.split('.');
+  if (tokens.length !== COUNT) return { ok: false, reason: BAD_CODE };
+  const nums = [];
+  for (const tok of tokens) {
+    if (!tok.length || tok.length > 8) return { ok: false, reason: BAD_CODE };
+    for (let i = 0; i < tok.length; i++) {
+      const ch = tok.charCodeAt(i);
+      if (!((ch >= 48 && ch <= 57) || (ch >= 97 && ch <= 122))) return { ok: false, reason: BAD_CODE };
+    }
+    const n = parseInt(tok, 36);
+    if (!Number.isFinite(n) || n < 0 || n > MAX) return { ok: false, reason: BAD_CODE };
+    nums.push(n);
+  }
+  if (nums[0] !== 1) return { ok: false, reason: 'This code comes from a newer version of the game.' };
+  let i = 1;
+  const garage = {};
+  for (const t of CAR_TYPES) {
+    garage[t.id] = {};
+    for (const c of COURSES) {
+      const rec = {};
+      for (const f of FIELDS) rec[f] = nums[i++];
+      rec.rplace = Math.min(4, rec.rplace);
+      garage[t.id][c.id] = rec;
+    }
+  }
+  const race = {};
+  for (const c of COURSES) {
+    const place = Math.min(4, nums[i++]);
+    const time = nums[i++] / 10;
+    race[c.id] = { place, time };
+  }
+  const dayNum = nums[i++];
+  const score = nums[i++];
+  const dist = nums[i++];
+  if (dayNum > MAX_DAY) return { ok: false, reason: BAD_CODE };
+  const daily = { day: dayNum > 0 ? dayText(dayNum) : '', score, dist };
+  return { ok: true, garage, race, daily };
+}
+
+// Write a decoded code over the saved progress. Today's Daily best counts
+// only when the code was made today; a code from another day clears it.
+function writeProgress(data) {
+  try {
+    localStorage.setItem(CAR_BEST_KEY, JSON.stringify(data.garage));
+    localStorage.setItem(RACE_KEY, JSON.stringify(data.race));
+    for (const k of LEGACY_KEYS) localStorage.removeItem(k);
+    if (data.daily.day && data.daily.day === dayKey()) {
+      localStorage.setItem(DAILY_KEY, JSON.stringify({ day: data.daily.day, score: data.daily.score, dist: data.daily.dist }));
+    } else {
+      localStorage.removeItem(DAILY_KEY);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Clear progress: bests, medals and unlocks, race bests, daily best, ghosts
+// and older saved records. Options, mute and the last pick stay.
+export function resetProgress() {
+  try {
+    for (const k of RESET_KEYS) localStorage.removeItem(k);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  ta.remove();
+  return ok;
+}
+
+function copyText(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    return navigator.clipboard.writeText(text).then(
+      () => true,
+      () => legacyCopy(text)
+    );
+  }
+  return Promise.resolve(legacyCopy(text));
+}
+
+// Wire the progress part of the options panel. Returns open and close hooks
+// so the panel starts clean each time it is shown.
+export function setupProgress() {
+  const toggle = document.getElementById('backup-toggle');
+  const box = document.getElementById('backup-box');
+  const codeEl = document.getElementById('backup-code');
+  const copyBtn = document.getElementById('backup-copy');
+  const loadBtn = document.getElementById('backup-load');
+  const msgEl = document.getElementById('backup-msg');
+  const resetBtn = document.getElementById('progress-reset');
+  const confirmEl = document.getElementById('reset-confirm');
+  const yesBtn = document.getElementById('reset-yes');
+  const noBtn = document.getElementById('reset-no');
+  if (!toggle || !box || !codeEl || !msgEl || !resetBtn || !confirmEl) {
+    return { open() {}, close() {} };
+  }
+  let copyTimer = 0;
+  let reloadTimer = 0;
+
+  function say(text, tone) {
+    msgEl.textContent = text || '';
+    msgEl.dataset.tone = tone || '';
+    msgEl.hidden = !text;
+  }
+
+  function hideBox() {
+    box.hidden = true;
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function hideConfirm() {
+    confirmEl.hidden = true;
+  }
+
+  function resetCopyLabel() {
+    if (copyBtn) copyBtn.textContent = 'Copy code';
+  }
+
+  function reloadSoon() {
+    clearTimeout(reloadTimer);
+    reloadTimer = setTimeout(() => location.reload(), 550);
+  }
+
+  toggle.addEventListener('click', () => {
+    clearTimeout(copyTimer);
+    resetCopyLabel();
+    hideConfirm();
+    if (box.hidden) {
+      codeEl.value = encodeProgress();
+      box.hidden = false;
+      toggle.setAttribute('aria-expanded', 'true');
+      if (box.scrollIntoView) box.scrollIntoView({ block: 'nearest' });
+    } else {
+      hideBox();
+    }
+    say('', '');
+  });
+
+  if (copyBtn) {
+    copyBtn.addEventListener('click', () => {
+      copyBtn.disabled = true;
+      copyText(codeEl.value).then((ok) => {
+        copyBtn.disabled = false;
+        copyBtn.textContent = ok ? 'Copied!' : 'Copy failed';
+        say(ok ? 'Code copied.' : 'Select the code and copy it by hand.', ok ? 'ok' : 'bad');
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(resetCopyLabel, 1600);
+      });
+    });
+  }
+
+  if (loadBtn) {
+    loadBtn.addEventListener('click', () => {
+      const res = decodeProgress(codeEl.value);
+      if (!res.ok) {
+        say(res.reason, 'bad');
+        return;
+      }
+      const clean = codeEl.value.toLowerCase().split('').filter((ch) => ch.trim() !== '').join('');
+      if (clean === encodeProgress().toLowerCase()) {
+        say('This code is already loaded.', 'ok');
+        return;
+      }
+      if (!writeProgress(res)) {
+        say('Could not save progress on this device.', 'bad');
+        return;
+      }
+      loadBtn.disabled = true;
+      say('Progress loaded. Reloading the game...', 'ok');
+      reloadSoon();
+    });
+  }
+
+  resetBtn.addEventListener('click', () => {
+    clearTimeout(copyTimer);
+    resetCopyLabel();
+    hideBox();
+    say('', '');
+    confirmEl.hidden = false;
+    if (confirmEl.scrollIntoView) confirmEl.scrollIntoView({ block: 'nearest' });
+  });
+
+  if (noBtn) noBtn.addEventListener('click', hideConfirm);
+
+  if (yesBtn) {
+    yesBtn.addEventListener('click', () => {
+      if (!resetProgress()) {
+        hideConfirm();
+        say('Could not reset progress on this device.', 'bad');
+        return;
+      }
+      yesBtn.disabled = true;
+      resetBtn.disabled = true;
+      confirmEl.hidden = true;
+      say('Progress reset. Reloading the game...', 'ok');
+      reloadSoon();
+    });
+  }
+
+  function open() {
+    clearTimeout(copyTimer);
+    clearTimeout(reloadTimer);
+    resetBtn.disabled = false;
+    if (copyBtn) copyBtn.disabled = false;
+    if (loadBtn) loadBtn.disabled = false;
+    if (yesBtn) yesBtn.disabled = false;
+    resetCopyLabel();
+    hideBox();
+    hideConfirm();
+    say('', '');
+    codeEl.value = encodeProgress();
+  }
+
+  function close() {
+    clearTimeout(copyTimer);
+    resetCopyLabel();
+    hideBox();
+    hideConfirm();
+    say('', '');
+  }
+
+  return { open, close };
+}
