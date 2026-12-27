@@ -1,0 +1,98 @@
+/* ------------------------------------------------------------------ */
+/*  Course picker and phone menu fit                                   */
+/* ------------------------------------------------------------------ */
+
+/* Course picker: two round pills under the mode grid. */
+.courses {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.course-btn {
+  padding: 7px 10px 8px;
+  border: 1px solid rgba(31, 42, 58, 0.12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.course-btn[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff9ef;
+  box-shadow: 0 4px 12px rgba(31, 42, 58, 0.22);
+}
+
+.course-btn:active {
+  transform: scale(0.98);
+}
+
+.course-btn:hover {
+  filter: brightness(1.04);
+}
+
+/* The daily challenge locks the course to today's road. */
+.course-btn:disabled {
+  cursor: default;
+}
+
+.course-btn:disabled:not([aria-pressed='true']) {
+  opacity: 0.4;
+}
+
+.course-btn:disabled:hover {
+  filter: none;
+}
+
+.course-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+/* Tall, narrow screens: the course becomes a single compact row on the
+   bottom sheet, so the sheet keeps Start and Options in view without
+   scrolling. The .menu prefix outranks the base rules in style.css. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .menu .menu-card {
+    gap: 8px;
+  }
+
+  .menu .course-pick {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .menu .course-pick .pick-label {
+    flex: 0 0 auto;
+  }
+
+  .menu .course-pick .courses {
+    flex: 1;
+    gap: 6px;
+  }
+}
+
+/* Small portrait phones: tighten the sheet a little more. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu .menu-card {
+    gap: 6px;
+    max-height: 73vh;
+  }
+
+  .course-btn {
+    padding: 5px 8px 6px;
+  }
+
+  .menu .start {
+    height: 42px;
+  }
+}
