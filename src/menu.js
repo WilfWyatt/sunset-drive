@@ -1,5 +1,6 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
+import { dayKey, dayName, dailyRide } from './daily.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -23,6 +24,12 @@ const MODES = [
     name: 'GT Race',
     note: `${RACE_LAPS} laps, 3 rivals`,
     line: `Pick a body and a colour. Race three rivals over ${RACE_LAPS} laps. First to the finish gate wins.`,
+  },
+  {
+    id: 'daily',
+    name: 'Daily',
+    note: 'Same run for all today',
+    line: `Daily challenge: everyone drives the same car and the same traffic today. Score ${GOAL_POINTS} points in ${RUN_TIME} seconds, then copy your result line.`,
   },
 ];
 
@@ -64,18 +71,45 @@ export function createMenu({ state, car, onStart }) {
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
 
+  const todayKey = dayKey();
+  const todayRide = dailyRide(todayKey);
+  let locked = false; // true while the daily car is fixed
+
+  function setLock(on) {
+    locked = on;
+    for (const btn of typesEl.children) btn.disabled = on;
+    for (const btn of colorsEl.children) btn.disabled = on;
+  }
+
   function pickMode(id) {
     const mode = MODES.find((m) => m.id === id) || MODES[0];
     state.mode = mode.id;
+    const daily = mode.id === 'daily';
+    setLock(daily);
+    if (daily) {
+      // Everyone drives the same car today. Show it in the garage and pickers.
+      state.type = todayRide.type;
+      state.color = todayRide.color;
+      car.setStyle(state.type, CAR_COLORS[state.color].hex);
+      colorNameEl.textContent = CAR_COLORS[state.color].name;
+      for (const btn of typesEl.children) btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
+      [...colorsEl.children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
+    }
     savePick(state);
-    menuNoteEl.textContent = mode.line;
-    if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : 'Start drive';
+    if (daily) {
+      const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
+      menuNoteEl.textContent = `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name}. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts. Copy your result line at the end.`;
+    } else {
+      menuNoteEl.textContent = mode.line;
+    }
+    if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : daily ? 'Start daily' : 'Start drive';
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
   }
 
   function pickType(id) {
+    if (locked) return;
     state.type = id;
     savePick(state);
     car.setStyle(state.type, CAR_COLORS[state.color].hex);
@@ -85,6 +119,7 @@ export function createMenu({ state, car, onStart }) {
   }
 
   function pickColor(index) {
+    if (locked) return;
     state.color = index;
     savePick(state);
     car.setStyle(state.type, CAR_COLORS[index].hex);

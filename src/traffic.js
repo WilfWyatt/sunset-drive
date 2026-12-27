@@ -329,6 +329,7 @@ export function buildTraffic(scene, env) {
         beam,
         kind,
         s,
+        baseS: s,
         lane: LANES[laneIdx],
         speed: LANE_SPEEDS[laneIdx],
         halfLen: built.halfLen,
@@ -345,6 +346,23 @@ export function buildTraffic(scene, env) {
 
   return {
     cars,
+
+    // Put the traffic back on its marks for a new run. `offsets` (one per
+    // car, in road units) shifts the layout for the daily challenge; other
+    // modes pass none, so every run starts with the same traffic.
+    reset(offsets) {
+      for (let i = 0; i < cars.length; i++) {
+        const t = cars[i];
+        let s = mod(t.baseS + (offsets ? offsets[i] || 0 : 0), TRACK_LEN);
+        // Keep the start line clear, so no car sits on the player at the start.
+        if (s < 45) s = t.baseS;
+        t.s = s;
+        t.hitCooldown = 0;
+        t.jolt = 0;
+        t.laneKick = 0;
+        t.clean = true;
+      }
+    },
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
     // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
