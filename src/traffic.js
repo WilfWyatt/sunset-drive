@@ -5,21 +5,19 @@ import {
   ROAD_HALF,
   ROAD_Y,
   VISIBLE,
+  clamp,
   mod,
   mulberry32,
   elevationAt,
   sampleX,
 } from './track.js';
 import { makePixelPaint, shadeModel } from './pixelpaint.js';
+import { LANES, LANE_SPEEDS, createLaneFlow } from './laneflow.js';
 
 /* ------------------------------------------------------------------ */
 /*  Slow traffic                                                       */
 /* ------------------------------------------------------------------ */
 
-// Lanes are in road half-widths: left, centre, right.
-const LANES = [-0.64, 0, 0.64];
-// Each lane keeps one slow speed so cars in the same lane never bunch up.
-const LANE_SPEEDS = [11.5, 13.2, 10.5]; // road units per second (42 to 53 km/h)
 const PER_LANE = 4;
 const BASE_S = [118, 286, 202];
 const KIND_POOL = [
@@ -72,13 +70,6 @@ function makeMaterials(env) {
     trim: new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.82, metalness: 0.08 }),
     chrome: standard({ color: 0xdfe3e9, metalness: 0.7, roughness: 0.26, envMapIntensity: 0.9 }),
     plate: new THREE.MeshStandardMaterial({ color: 0xf1ecdc, roughness: 0.62, metalness: 0 }),
-    tail: new THREE.MeshStandardMaterial({
-      color: 0x6e1310,
-      emissive: 0xff2a18,
-      emissiveIntensity: 1.5,
-      roughness: 0.35,
-      metalness: 0.05,
-    }),
     head: new THREE.MeshStandardMaterial({
       color: 0xd8d0b4,
       emissive: 0xffe6b0,
@@ -151,6 +142,17 @@ function addPlate(g, M, y, z) {
   box(g, M.plate, 0.42, 0.13, 0.025, 0, y, z);
 }
 
+// Amber indicator lamps on the four corners. The left lamps use M.indL and
+// the right lamps use M.indR, so each side can blink on its own.
+function addIndicators(g, M, halfW, halfL, y) {
+  const x = halfW - 0.04;
+  for (const s of [-1, 1]) {
+    const mat = s < 0 ? M.indL : M.indR;
+    box(g, mat, 0.075, 0.15, 0.055, s * x, y, halfL + 0.03);
+    box(g, mat, 0.075, 0.15, 0.055, s * x, y, -halfL - 0.03);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /*  Traffic cars (nose toward -z, rear toward +z)                      */
 /* ------------------------------------------------------------------ */
@@ -180,6 +182,7 @@ function buildHatch(M, paint) {
   box(g, M.trim, W * 0.97, 0.15, 0.1, 0, 0.41, halfL + 0.008);
   box(g, M.trim, W * 0.97, 0.15, 0.1, 0, 0.41, -halfL - 0.008);
   addPlate(g, M, 0.57, halfL + 0.058);
+  addIndicators(g, M, halfW, halfL, 0.72);
 
   addWheels(g, M, halfW, halfL, 0.31, 0.22);
   addShadow(g, M, halfW, halfL);
@@ -210,6 +213,7 @@ function buildVan(M, paint) {
   box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, halfL + 0.02);
   box(g, M.trim, W * 0.98, 0.18, 0.12, 0, 0.44, -halfL - 0.02);
   addPlate(g, M, 0.64, halfL + 0.085);
+  addIndicators(g, M, halfW, halfL, 0.92);
 
   // Roof rack.
   for (const z of [-1.4, 0.5]) box(g, M.trim, W * 0.76, 0.05, 0.06, 0, 1.93, z);
@@ -248,6 +252,7 @@ function buildPickup(M, paint) {
   box(g, M.chrome, W * 0.99, 0.15, 0.12, 0, 0.5, halfL + 0.03);
   box(g, M.chrome, W * 0.99, 0.15, 0.12, 0, 0.5, -halfL - 0.03);
   addPlate(g, M, 0.68, halfL + 0.075);
+  addIndicators(g, M, halfW, halfL, 0.82);
 
   addWheels(g, M, halfW, halfL, 0.35, 0.24);
   addShadow(g, M, halfW, halfL);
@@ -311,7 +316,26 @@ export function buildTraffic(scene, env) {
     for (let i = 0; i < PER_LANE; i++) {
       const kind = KIND_POOL[laneIdx][i];
       const paint = M.paint[PAINT_POOL[laneIdx][i]];
-      const built = builders[kind](M, paint);
+      // Each car has its own tail lamps and indicators, so brake lights
+      // and blinkers can shine on one car at a time.
+      const tailMat = new THREE.MeshStandardMaterial({
+        color: 0x6e1310,
+        emissive: 0xff2a18,
+        emissiveIntensity: 1.5,
+        roughness: 0.35,
+        metalness: 0.05,
+      });
+      const indMat = () =>
+        new THREE.MeshStandardMaterial({
+          color: 0x7a4a10,
+          emissive: 0xff9a1c,
+          emissiveIntensity: 0,
+          roughness: 0.4,
+          metalness: 0.05,
+        });
+      const indL = indMat();
+      const indR = indMat();
+      const built = builders[kind]({ ...M, tail: tailMat, indL, indR }, paint);
       const root = built.group;
       shadeModel(root, paint);
       root.visible = false;
@@ -331,6 +355,12 @@ export function buildTraffic(scene, env) {
         s,
         baseS: s,
         lane: LANES[laneIdx],
+        laneIdx,
+        laneTarget: LANES[laneIdx],
+        laneVel: 0,
+        homeIdx: laneIdx,
+        slot: i,
+        seed: 60142 + (laneIdx * PER_LANE + i) * 7919,
         speed: LANE_SPEEDS[laneIdx],
         halfLen: built.halfLen,
         halfW: built.halfW,
@@ -339,10 +369,16 @@ export function buildTraffic(scene, env) {
         laneKick: 0,
         hitCooldown: 0,
         clean: true,
+        tailMat,
+        indL,
+        indR,
+        braking: false,
         prevDelta: mod(s + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2,
       });
     }
   }
+
+  const flow = createLaneFlow(cars);
 
   return {
     cars,
@@ -351,6 +387,7 @@ export function buildTraffic(scene, env) {
     // car, in road units) shifts the layout for the daily challenge; other
     // modes pass none, so every run starts with the same traffic.
     reset(offsets) {
+      flow.reset();
       for (let i = 0; i < cars.length; i++) {
         const t = cars[i];
         let s = mod(t.baseS + (offsets ? offsets[i] || 0 : 0), TRACK_LEN);
@@ -365,11 +402,12 @@ export function buildTraffic(scene, env) {
     },
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
-    // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
+    // Wet runs 0 .. 11 with the rain: the pools shine brighter on the wet road.
     setNight(v, wet = 0) {
       const n = Math.min(1, Math.max(0, v));
       M.head.emissiveIntensity = 0.55 + 2.65 * n;
-      M.tail.emissiveIntensity = 1.5 + 1.9 * n;
+      const tail = 1.5 + 1.9 * n;
+      for (const t of cars) t.tailMat.emissiveIntensity = tail * (t.braking ? 1.9 : 1);
       beamMat.opacity = 0.4 * n * (1 + 0.35 * wet);
       const on = n > 0.01;
       if (on !== beamsOn) {
@@ -380,9 +418,8 @@ export function buildTraffic(scene, env) {
 
     advance(dt) {
       time += dt;
+      flow.advance(dt);
       for (const t of cars) {
-        t.s = mod(t.s + t.speed * dt, TRACK_LEN);
-        t.hitCooldown = Math.max(0, t.hitCooldown - dt);
         t.jolt = Math.max(0, t.jolt - dt * 2.4);
         if (t.laneKick !== 0) {
           t.laneKick *= Math.exp(-dt * 4.5);
@@ -410,7 +447,7 @@ export function buildTraffic(scene, env) {
         );
         t.root.rotation.set(
           Math.atan(slope),
-          -Math.atan(dx) + Math.sin(time * 26 + t.wobble) * 0.16 * wob,
+          -Math.atan(dx) - clamp(t.laneVel * 0.07, -0.1, 0.1) + Math.sin(time * 26 + t.wobble) * 0.16 * wob,
           Math.sin(time * 21 + t.wobble) * 0.07 * wob
         );
       }
