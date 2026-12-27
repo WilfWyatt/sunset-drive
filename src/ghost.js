@@ -1,14 +1,16 @@
 import * as THREE from 'three';
-import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX } from './track.js';
+import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX, COURSES, DEFAULT_COURSE } from './track.js';
 import { buildCar, CAR_TYPES } from './car.js';
 
 /* ------------------------------------------------------------------ */
 /*  Ghost car: a see-through car that repeats your best run            */
 /* ------------------------------------------------------------------ */
 
-// In Sprint and Score run, the best run of that car and mode is recorded as
-// a row of [distance, lateral] samples. A new run plays it back in a ghost
-// car, so you can race yourself. The ghost cannot touch the player or traffic.
+// In Sprint and Score run, the best run of that car, mode and course is
+// recorded as a row of [distance, lateral] samples. A new run plays it back
+// in a ghost car, so you can race yourself. The ghost cannot touch the player
+// or traffic. Each course keeps its own ghost, because the bends and hills
+// change the line you drive.
 
 const KEY = 'sunset-drive-ghost-v1'; // local storage key for the saved best runs
 const STEP = 0.1; // seconds between recorded samples (ten per second)
@@ -16,8 +18,12 @@ const MODES = ['sprint', 'goal'];
 
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
-// One saved run is kept for each car in each mode, so the ghost matches the
-// car you drive and its bests. Junk or missing data is skipped.
+// Saved runs are keyed by mode, car and course, for example goal:gt:desert.
+const ghostKey = (state) => `${state.mode}:${state.type}:${state.course || DEFAULT_COURSE}`;
+
+// One saved run is kept for each car in each mode and on each course, so
+// the ghost matches the car you drive, the road you drive and its bests.
+// Junk or missing data is skipped.
 function readRec(rec) {
   if (!rec || typeof rec !== 'object') return null;
   if (!Number.isFinite(rec.dur) || rec.dur <= 0) return null;
@@ -38,12 +44,17 @@ function readStore() {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!saved || typeof saved !== 'object') return store;
     for (const mode of MODES) {
-      // Older saves hold one run per mode; move it to its car.
+      // Older saves hold one run per mode; move it to its car on Sunset Hills.
       const old = readRec(saved[mode]);
-      if (old) store[`${mode}:${old.type}`] = old;
+      if (old) store[`${mode}:${old.type}:${DEFAULT_COURSE}`] = old;
       for (const t of CAR_TYPES) {
-        const rec = readRec(saved[`${mode}:${t.id}`]);
-        if (rec) store[`${mode}:${t.id}`] = rec;
+        // Runs saved before the second course also count on Sunset Hills.
+        const legacy = readRec(saved[`${mode}:${t.id}`]);
+        if (legacy) store[`${mode}:${t.id}:${DEFAULT_COURSE}`] = legacy;
+        for (const c of COURSES) {
+          const rec = readRec(saved[`${mode}:${t.id}:${c.id}`]);
+          if (rec) store[`${mode}:${t.id}:${c.id}`] = rec;
+        }
       }
     }
   } catch {
@@ -112,10 +123,10 @@ export function buildGhost(scene, env) {
       return active;
     },
 
-    // Start a new run: load the ghost for this mode and car, and clear the recording.
+    // Start a new run: load the ghost for this mode, car and course, and clear the recording.
     reset(state) {
       const playable = MODES.includes(state.mode);
-      const key = `${state.mode}:${state.type}`;
+      const key = ghostKey(state);
       rec = playable && store[key] ? store[key] : null;
       active = Boolean(rec);
       startPos = state.pos;
@@ -149,14 +160,14 @@ export function buildGhost(scene, env) {
       }
     },
 
-    // Called when a run ends. A run that sets a new best for its car and
-    // mode becomes the ghost for next time.
+    // Called when a run ends. A run that sets a new best for its car, mode
+    // and course becomes the ghost for next time on that road.
     finish(state, newBest) {
       if (!recording) return false;
       recording = false;
       if (!newBest || !MODES.includes(state.mode)) return false;
       pts.push(state.dist, state.playerX);
-      store[`${state.mode}:${state.type}`] = { type: state.type, dur: Math.max(recT, 0.001), pts };
+      store[ghostKey(state)] = { type: state.type, dur: Math.max(recT, 0.001), pts };
       writeStore(store);
       return true;
     },
