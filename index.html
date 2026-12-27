@@ -40,9 +40,17 @@
 
     <div id='menu' class='menu'>
       <section class='menu-card' aria-labelledby='menu-title'>
-        <span class='kicker'>Sunset Drive</span>
-        <h1 id='menu-title'>Choose your ride</h1>
-        <p class='menu-note' id='menu-note'>Pick a body and a colour, then hit the road.</p>
+        <div class='menu-head'>
+          <div class='menu-brand'>
+            <span class='kicker'>Arcade road racing</span>
+            <h1 id='menu-title'><span>Sunset</span> <span class='h1-accent'>Drive</span></h1>
+          </div>
+          <button type='button' id='driver-chip' class='driver-chip' aria-label='Driver card'>
+            <span class='driver-chip-lv' id='menu-level'>Lv 1</span>
+            <span class='driver-chip-info'><b id='menu-rank'>Rookie</b><span class='driver-chip-bar' aria-hidden='true'><i id='menu-xp-fill'></i></span></span>
+          </button>
+        </div>
+        <p class='menu-note' id='menu-note'>Choose your ride and hit the road.</p>
 
         <div class='pick' role='group' aria-labelledby='mode-label'>
           <span class='pick-label' id='mode-label'>Mode</span>
@@ -78,10 +86,12 @@
         <button type='button' id='start' class='start'>
           <span id='start-label'>Start drive</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+          <kbd class='start-key' aria-hidden='true'>Enter</kbd>
         </button>
         <div class='menu-foot'>
           <p class='menu-tip'>Drag the car to spin it</p>
           <button type='button' id='install-btn' class='menu-opt' hidden>Install app</button>
+          <button type='button' id='menu-driver' class='menu-opt'>Driver</button>
           <button type='button' id='menu-opt' class='menu-opt'>Options</button>
         </div>
       </section>
@@ -97,6 +107,15 @@
           <div class='stat'><span>Distance</span><b id='end-dist'>0 m</b></div>
           <div class='stat'><span>Best score</span><b id='end-best-score'>0</b></div>
           <div class='stat'><span>Best distance</span><b id='end-best-dist'>0 m</b></div>
+        </div>
+        <div id='end-driver' class='end-driver' hidden>
+          <div class='end-driver-top'>
+            <span class='end-driver-lv' id='end-level'>Lv 1</span>
+            <b id='end-rank'>Rookie</b>
+            <span class='end-xp-gain' id='end-xp-gain' hidden></span>
+          </div>
+          <span class='end-driver-bar' aria-hidden='true'><i id='end-xp-fill'></i></span>
+          <small id='end-xp-note'>0 XP</small>
         </div>
         <button type='button' id='again' class='start'>
           <span id='again-label'>Drive again</span>
@@ -232,6 +251,32 @@
           <p id='backup-msg' class='backup-msg' role='status' aria-live='polite' hidden></p>
         </div>
         <button type='button' id='options-done' class='start'>
+          <span>Done</span>
+          <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+        </button>
+      </section>
+    </div>
+    <div id='driver' class='pause' hidden>
+      <section class='pause-card driver-card' role='dialog' aria-modal='true' aria-labelledby='driver-title'>
+        <span class='kicker'>Driver card</span>
+        <div class='driver-hero'>
+          <span class='driver-badge' aria-hidden='true'><small>Lv</small><b id='driver-level'>1</b></span>
+          <div class='driver-hero-text'>
+            <h2 id='driver-title'>Rookie</h2>
+            <p class='driver-xp' id='driver-xp'>0 XP earned</p>
+          </div>
+        </div>
+        <div class='driver-bar' aria-hidden='true'><i id='driver-fill'></i></div>
+        <p class='driver-next' id='driver-next'>100 XP to level 2</p>
+        <div class='driver-stats'>
+          <div class='driver-stat'><span>Medals</span><b id='driver-medals'>0/54</b></div>
+          <div class='driver-stat'><span>Cars</span><b id='driver-cars'>1/3</b></div>
+          <div class='driver-stat'><span>Colours</span><b id='driver-colours'>4/21</b></div>
+        </div>
+        <p class='driver-how'>Earn XP from medals, best scores, Sprint gates, race places, distance and today's Daily best.</p>
+        <div class='driver-badges-head'><span class='opt-head'>Badges</span><b id='driver-badge-count'>0/8</b></div>
+        <div class='driver-badges' id='driver-badges'></div>
+        <button type='button' id='driver-done' class='start'>
           <span>Done</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
         </button>
