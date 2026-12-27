@@ -1,5 +1,5 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
-import { COURSES, DEFAULT_COURSE } from './track.js';
+import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
@@ -82,7 +82,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const todayRide = dailyRide(todayKey);
   let garage = readGarage();
   let locked = false; // true while the daily car and course are fixed
-  let chosenCourse = state.course; // the player's own course pick
+  let chosenCourse = readPick().course; // the player's own course pick
 
   const recordOf = (id) => garage[id] || emptyRecord();
   const carName = (id) => (CAR_TYPES.find((t) => t.id === id) || CAR_TYPES[0]).name;
@@ -180,6 +180,8 @@ export function createMenu({ state, car, onStart, onLayout }) {
       fixPick();
       state.course = chosenCourse;
     }
+    // The track, world, scenery, sky and ghost all follow the active course.
+    setCourse(state.course);
     syncPickers();
     paintGarage();
     savePick(state, chosenCourse);
