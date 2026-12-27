@@ -15,6 +15,26 @@ const MASTER_LEVEL = 0.9;
 const MUSIC_TRIM = 1.5; // lifts the music above the engine at the same slider levels
 const ENGINE_TRIM = 0.6; // holds the engine hum under the music
 
+// Each body has its own engine voice: a saw and a sub through a low-pass
+// filter. The Coupe keeps the base note. The GT is a bit higher and smoother,
+// and the Muscle is lower with a deeper sub. Loudness stays close across cars.
+const ENGINES = {
+  coupe: { base: 46, span: 152, gasHz: 9, sub: 0.4, cut: 300, cutSpan: 1500, gasCut: 450, q: 1.1, wave: 'sawtooth', subWave: 'square', trim: 1 },
+  gt: { base: 55, span: 166, gasHz: 7, sub: 0.24, cut: 360, cutSpan: 1700, gasCut: 380, q: 0.8, wave: 'sawtooth', subWave: 'sine', trim: 0.94 },
+  muscle: { base: 37, span: 136, gasHz: 12, sub: 0.56, cut: 250, cutSpan: 1240, gasCut: 520, q: 1.5, wave: 'sawtooth', subWave: 'square', trim: 1.07 },
+};
+
+function engineVoice(type) {
+  return ENGINES[type] || ENGINES.coupe;
+}
+
+// The pressed car button in the garage holds the car of the run.
+function engineCar() {
+  const btn = document.querySelector('#types button[aria-pressed=true]');
+  const id = btn && btn.dataset ? btn.dataset.type : '';
+  return ENGINES[id] ? id : 'coupe';
+}
+
 function readMuted() {
   try {
     return localStorage.getItem(MUTE_KEY) === '1';
@@ -95,19 +115,21 @@ export function createSound(initialVolume = 1) {
     music = createMusic(ctx, musicOut);
     music.start();
 
-    // Engine: a saw and a square an octave apart, through a low-pass filter.
+    // Engine: a saw and a sub an octave apart, through a low-pass filter.
+    // The voice of the car in the run sets the pitch, tone and levels.
+    const ev = engineVoice(engineCar());
     const saw = ctx.createOscillator();
-    saw.type = 'sawtooth';
-    saw.frequency.value = 46;
+    saw.type = ev.wave;
+    saw.frequency.value = ev.base;
     const sub = ctx.createOscillator();
-    sub.type = 'square';
-    sub.frequency.value = 23;
+    sub.type = ev.subWave;
+    sub.frequency.value = ev.base * 0.5;
     const subGain = ctx.createGain();
-    subGain.gain.value = 0.4;
+    subGain.gain.value = ev.sub;
     const low = ctx.createBiquadFilter();
     low.type = 'lowpass';
-    low.frequency.value = 320;
-    low.Q.value = 1.1;
+    low.frequency.value = ev.cut;
+    low.Q.value = ev.q;
     const gain = ctx.createGain();
     gain.gain.value = 0;
     saw.connect(low);
@@ -115,7 +137,7 @@ export function createSound(initialVolume = 1) {
     low.connect(gain).connect(master);
     saw.start();
     sub.start();
-    eng = { saw, sub, low, gain };
+    eng = { saw, sub, subGain, low, gain };
 
     // Tyre squeal: a thin band of high noise under a gain that follows the slide.
     const sq = ctx.createBufferSource();
@@ -144,16 +166,22 @@ export function createSound(initialVolume = 1) {
   }
 
   // Engine note: pitch and tone rise with speed. Gas adds a little more.
+  // The voice follows the car in the run, so each body sounds a little different.
   function setEngine(on, pct, gas) {
     if (!ctx || !eng) return;
     const now = ctx.currentTime;
     if (on) {
       const p = Math.min(1, Math.max(0, pct));
-      const f = 46 + 152 * p + (gas ? 9 : 0);
+      const v = engineVoice(engineCar());
+      const f = v.base + v.span * p + (gas ? v.gasHz : 0);
+      if (eng.saw.type !== v.wave) eng.saw.type = v.wave;
+      if (eng.sub.type !== v.subWave) eng.sub.type = v.subWave;
       eng.saw.frequency.setTargetAtTime(f, now, 0.05);
       eng.sub.frequency.setTargetAtTime(f * 0.5, now, 0.05);
-      eng.low.frequency.setTargetAtTime(300 + 1500 * p + (gas ? 450 : 0), now, 0.06);
-      eng.gain.gain.setTargetAtTime((0.04 + 0.06 * p + (gas ? 0.015 : 0)) * ENGINE_TRIM, now, 0.06);
+      eng.low.frequency.setTargetAtTime(v.cut + v.cutSpan * p + (gas ? v.gasCut : 0), now, 0.06);
+      eng.low.Q.setTargetAtTime(v.q, now, 0.06);
+      eng.subGain.gain.setTargetAtTime(v.sub, now, 0.06);
+      eng.gain.gain.setTargetAtTime((0.04 + 0.06 * p + (gas ? 0.015 : 0)) * ENGINE_TRIM * v.trim, now, 0.06);
     } else if (engineOn) {
       eng.gain.gain.setTargetAtTime(0, now, 0.08);
     }
