@@ -52,7 +52,7 @@ Pick a mode at the start menu.
 
 ### Sprint
 
-Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. The gate on the start line stays hidden at the start of a run, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
+Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed steps from the start of the run: two striped posts and a **CHECKPOINT** banner. The gate on the start line stays hidden at the start of a run, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
 - **Faster traffic:** three cars drive faster than the rest and pass slower cars.
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road: rain on Sunset Hills, a dust storm on Desert Dusk.
@@ -64,7 +64,7 @@ Race the clock from gate to gate. The run starts with 20 seconds on the clock. C
 Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish line at the end of lap 2 wins.
 
 - **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over for you when you come up behind them. Their brake lamps glow when they brake. A rival that runs into your rear slows itself; a rival ahead or alongside is a crash.
-- **Rival pace:** the **Rival pace** option sets how fast the rivals drive in GT Race: **Easy**, **Normal** (the default) or **Fast**. Easy slows every rival down and Fast speeds every rival up. The picker sits in the options panel, on the start menu and on the pause card, and the game remembers the choice.
+- **Rival pace:** the **Rival pace** option sets how fast the rivals drive in GT Race: **Easy**, **Normal** (the default) or **Fast**. Easy slows every rival and Fast speeds every rival up. The game remembers the choice.
 - **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road. It stays hidden at the start of a race. The other gates are checkpoints. A gold toast says **Final lap!** when you cross the finish line for the last lap.
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th of 4, the bar fills toward the finish gate, and the row below shows all four cars in live order. The right pill shows the lap (1/2 or 2/2).
 - **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
@@ -73,10 +73,13 @@ Race three computer rivals over 2 laps, from day into night. You start on the ba
 
 Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
-- The timer counts down at the top of the screen. It turns red in the last 10 seconds.
-- The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
-- The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
-- When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
+The timer counts down at the top of the screen. It turns red in the last 10 seconds.
+
+The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
+
+The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
+
+When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
 
 ### Daily challenge
 
@@ -86,7 +89,7 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 - **Today's course:** the daily seed also picks the course for the day. The Course row locks to that road while you are in Daily, and the menu note names it.
 - **Today's traffic:** the traffic cars start at fixed places and follow the same lane changes for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
-- **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
+- **Best today:** the game saves your best score and distance for today only. When the date changes, the daily best starts from zero.
 - **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link to the game.
 - **No ghost:** the daily challenge does not record or show a ghost car.
 
@@ -119,9 +122,9 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car on each course. Sprint keeps a best gate count and a best distance for each car on each course. GT Race keeps a best place and a best time on each course, and a best place for each car on each course for its race medal. The Daily challenge keeps a best score and a best distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
 
-The game also remembers your last mode, course, car type and colour. The next time you open the game, the start menu opens on the same choice. In Daily, the Course row shows the daily course, and your own course pick is kept for the other modes.
+The game remembers your last mode, course, car type and colour, so the start menu opens on the same choice. In Daily, the Course row shows the daily course; your own course pick is kept for the other modes.
 
 ## Pause and options
 
@@ -129,12 +132,13 @@ The game also remembers your last mode, course, car type and colour. The next ti
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
   - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
-  - **Rival pace:** chooses **Easy**, **Normal** or **Fast** for the GT Race rivals. Normal is the default. Easy makes the rivals slower, and Fast makes them faster. The change applies from the next rival move, so it works on a paused race.
+  - **Rival pace:** sets how fast the GT Race rivals drive: **Easy**, **Normal** (the default) or **Fast**. A change works on a paused race too.
   - **Sound level:** a slider from 0% to 100% sets how loud the engine and effects are. Mute (M or the speaker button) still turns all sound off, music too. Raising the slider above 0% turns mute off.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** a slider from 0% to 100% sets how loud the music is. It starts at 50%.
+  - **Progress:** **Backup code** shows a short code with your bests, medals, unlocks and daily result. **Copy code** copies it, and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts too. Ghosts, options and mute are not in the code. The game reloads after a load or reset.
 
-The game saves the options and levels in the browser (local storage) and loads them next time.
+The game saves the options in the browser (local storage) and loads them next time.
 
 ## Camera views and postcards
 
@@ -147,7 +151,7 @@ The game saves the options and levels in the browser (local storage) and loads t
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
 - **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera, D-pad for menus and A to select. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between the buttons in the start menu, the end card, the pause card and the options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. Locked cars, locked colours and the Daily pickers are skipped.
+- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between buttons in the start menu, end card, pause card and options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. Locked pickers are skipped.
 - **Sound with a pad:** any pad press asks to start sound. Chrome allows audio from the pad alone. If a browser still blocks audio until a tap or key press, a note says so, and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it. The **Vibration and rumble** option turns it off.
 - **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble. The **Vibration and rumble** option turns it off.
@@ -199,7 +203,7 @@ The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and l
 
 The game makes its own sounds in your browser with the Web Audio API. There are no sound files.
 
-- **Engine:** a low note that rises in pitch with your speed.
+- **Engine:** a low note that rises in pitch with your speed. Each car has its own note: the GT is higher and smoother, and the Muscle is lower and deeper.
 - **Tyre squeal:** a hiss that rises when the car slides on the road.
 - **Overtake:** a short, soft whoosh as a traffic car goes by.
 - **Near miss:** a longer, brighter whoosh.
@@ -208,7 +212,7 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
 - **Music:** one synthwave loop with kick, snare, hi-hat, bass, arpeggio and pad. It plays in the garage and on the road.
 
-Sound starts after your first tap, click or key press. Use the speaker button or M to mute all sound, the **Sound level** slider to set effects volume, and the **Music** switch and **Music level** slider to set the music. The game remembers them.
+Sound starts after your first tap or key press. Use M or the speaker button to mute, **Sound level** for effects, and **Music** and **Music level** for the music. The game remembers them.
 
 ## Run locally
 
