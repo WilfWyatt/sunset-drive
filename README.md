@@ -93,6 +93,8 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 
 In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
 
+While you drive in Sprint or Score run on either course, the panel at the top of the screen shows how far ahead of or behind the ghost you are, in metres, for example **Ghost Ahead 24 m** or **Ghost Behind 8 m**. It shows **Even** when you are level with the ghost.
+
 The game records each run as you drive. Each car keeps its own ghost in each of the two modes and on each course, so a ghost from Desert Dusk never plays on Sunset Hills. When a run sets a new best for that car, mode and course (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that car, mode and course. The game saves the ghost in the browser and keeps it for next time. Ghosts saved before Desert Dusk was added still play on Sunset Hills. GT Race and the Daily challenge have no ghost.
 
 ## Medals and unlocks
