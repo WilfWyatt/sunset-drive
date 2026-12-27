@@ -8,7 +8,7 @@ const KEY = 'sunset-drive-settings-v1'; // local storage key for the options
 
 export const PACES = ['easy', 'normal', 'fast']; // rival pace levels for GT Race
 
-const DEFAULTS = { shake: false, rumble: true, volume: 1, pace: 'normal' };
+const DEFAULTS = { shake: false, rumble: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5 };
 
 // One shared settings object. The options panel changes it, and the race
 // reads the rival pace from it every frame, so a change applies at once.
@@ -17,6 +17,16 @@ export const settings = { ...DEFAULTS };
 function clamp01(v) {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+}
+
+// The sound module adds a listener here when it starts, so a new music level
+// or Music switch reaches the audio at once. The race loop only handles the
+// other options in its own change callback.
+const listeners = new Set();
+
+export function onSettingsChange(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
 }
 
 // Read the saved options into the shared settings. Bad or blocked storage
@@ -31,6 +41,8 @@ export function readSettings() {
       if (typeof saved.rumble === 'boolean') s.rumble = saved.rumble;
       if (Number.isFinite(saved.volume)) s.volume = clamp01(saved.volume);
       if (PACES.includes(saved.pace)) s.pace = saved.pace;
+      if (typeof saved.music === 'boolean') s.music = saved.music;
+      if (Number.isFinite(saved.musicVolume)) s.musicVolume = clamp01(saved.musicVolume);
     }
   } catch {
     /* The game still works without storage. */
@@ -40,21 +52,27 @@ export function readSettings() {
 
 export function saveSettings(s) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ shake: s.shake, rumble: s.rumble, volume: s.volume, pace: s.pace }));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({ shake: s.shake, rumble: s.rumble, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume })
+    );
   } catch {
     /* The options still work without storage. */
   }
 }
 
-// Wire the options panel: two switches, a rival pace picker and a sound
-// level slider. `onChange` runs after each change with the setting key
-// that changed.
+// Wire the options panel: three switches, a rival pace picker and two
+// level sliders (effects and music). `onChange` runs after each change
+// with the setting key that changed.
 export function createOptions({ settings, onChange }) {
   const optsEl = document.getElementById('options');
   const shakeBtn = document.getElementById('opt-shake');
   const rumbleBtn = document.getElementById('opt-rumble');
   const volEl = document.getElementById('opt-volume');
   const volValEl = document.getElementById('opt-volume-val');
+  const musicBtn = document.getElementById('opt-music');
+  const musicEl = document.getElementById('opt-music-level');
+  const musicValEl = document.getElementById('opt-music-val');
   const doneBtn = document.getElementById('options-done');
   const paceEl = document.getElementById('opt-pace');
   const paceBtns = paceEl ? [...paceEl.querySelectorAll('button[data-pace]')] : [];
@@ -66,6 +84,13 @@ export function createOptions({ settings, onChange }) {
     volEl.style.setProperty('--fill', `${pct}%`);
   }
 
+  function showMusic() {
+    const pct = Math.round(settings.musicVolume * 100);
+    musicEl.value = String(pct);
+    musicValEl.textContent = `${pct}%`;
+    musicEl.style.setProperty('--fill', `${pct}%`);
+  }
+
   function showPace() {
     for (const btn of paceBtns) {
       btn.setAttribute('aria-pressed', String(btn.dataset.pace === settings.pace));
@@ -75,27 +100,34 @@ export function createOptions({ settings, onChange }) {
   function show() {
     shakeBtn.setAttribute('aria-checked', String(settings.shake));
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
+    musicBtn.setAttribute('aria-checked', String(settings.music));
     showPace();
     showVolume();
+    showMusic();
+  }
+
+  function changed(key) {
+    if (onChange) onChange(settings, key);
+    for (const fn of listeners) fn(settings, key);
   }
 
   shakeBtn.addEventListener('click', () => {
     settings.shake = !settings.shake;
     shakeBtn.setAttribute('aria-checked', String(settings.shake));
-    onChange(settings, 'shake');
+    changed('shake');
   });
 
   rumbleBtn.addEventListener('click', () => {
     settings.rumble = !settings.rumble;
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
-    onChange(settings, 'rumble');
+    changed('rumble');
   });
 
   for (const btn of paceBtns) {
     btn.addEventListener('click', () => {
       settings.pace = btn.dataset.pace;
       showPace();
-      onChange(settings, 'pace');
+      changed('pace');
     });
   }
 
@@ -103,7 +135,20 @@ export function createOptions({ settings, onChange }) {
     const pct = Math.min(100, Math.max(0, Math.round(Number(volEl.value) || 0)));
     settings.volume = pct / 100;
     showVolume();
-    onChange(settings, 'volume');
+    changed('volume');
+  });
+
+  musicBtn.addEventListener('click', () => {
+    settings.music = !settings.music;
+    musicBtn.setAttribute('aria-checked', String(settings.music));
+    changed('music');
+  });
+
+  musicEl.addEventListener('input', () => {
+    const pct = Math.min(100, Math.max(0, Math.round(Number(musicEl.value) || 0)));
+    settings.musicVolume = pct / 100;
+    showMusic();
+    changed('musicVolume');
   });
 
   function open() {
