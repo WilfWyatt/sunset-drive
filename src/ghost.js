@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import './ghost.css';
 import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX, activeCourse, COURSES, DEFAULT_COURSE } from './track.js';
 import { buildCar, CAR_TYPES } from './car.js';
 
@@ -15,6 +16,7 @@ import { buildCar, CAR_TYPES } from './car.js';
 const KEY = 'sunset-drive-ghost-v1'; // local storage key for the saved best runs
 const STEP = 0.1; // seconds between recorded samples (ten per second)
 const MODES = ['sprint', 'goal'];
+const M_PER_UNIT = 4 / 3.6; // metres per road unit, the same as the distance readouts
 
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
@@ -101,6 +103,10 @@ export function buildGhost(scene, env) {
   let recT = 0;
   let nextT = 0;
   let pts = [];
+  const gapEl = document.getElementById('ghost-gap');
+  const gapValEl = document.getElementById('ghost-gap-val');
+  let lastGap = '';
+  let lastGapTone = '';
 
   // The ghost's distance and lateral position at run time `time`.
   function sampleAt(time) {
@@ -118,10 +124,38 @@ export function buildGhost(scene, env) {
     return [lerp(rec.pts[i * 2], rec.pts[i * 2 + 2], u), lerp(rec.pts[i * 2 + 1], rec.pts[i * 2 + 3], u)];
   }
 
+  // Show how far the player is ahead of or behind the ghost, in metres.
+  function showGap(gap) {
+    if (!gapEl || !gapValEl) return;
+    if (!Number.isFinite(gap)) {
+      if (!gapEl.hidden) gapEl.hidden = true;
+      lastGap = '';
+      lastGapTone = '';
+      return;
+    }
+    const m = Math.round(Math.abs(gap) * M_PER_UNIT);
+    const tone = m === 0 ? 'even' : gap > 0 ? 'ahead' : 'behind';
+    const text = m === 0 ? 'Even' : `${tone === 'ahead' ? 'Ahead' : 'Behind'} ${m} m`;
+    if (gapEl.hidden) gapEl.hidden = false;
+    if (text !== lastGap) {
+      gapValEl.textContent = text;
+      lastGap = text;
+    }
+    if (tone !== lastGapTone) {
+      gapEl.dataset.tone = tone;
+      lastGapTone = tone;
+    }
+  }
+
   return {
     // True when this run has a saved ghost to race against.
     hasGhost() {
       return active;
+    },
+
+    // How far the player is ahead of the ghost, in road units. Negative means behind.
+    gap(state) {
+      return active ? state.dist - gDist : null;
     },
 
     // Start a new run: load the ghost for this mode, car and course, and clear the recording.
@@ -141,16 +175,22 @@ export function buildGhost(scene, env) {
       recT = 0;
       nextT = STEP;
       pts = playable ? [0, 0] : [];
+      showGap(null);
     },
 
     // One frame of the run: move the ghost on and record the player.
     tick(dt, state) {
-      if (active && dt > 0) {
-        t += dt;
-        const [d, x] = sampleAt(Math.min(t, rec.dur));
-        gVx += ((x - gX) / dt - gVx) * Math.min(1, dt * 8);
-        gDist = d;
-        gX = x;
+      if (active) {
+        if (dt > 0) {
+          t += dt;
+          const [d, x] = sampleAt(Math.min(t, rec.dur));
+          gVx += ((x - gX) / dt - gVx) * Math.min(1, dt * 8);
+          gDist = d;
+          gX = x;
+        }
+        showGap(state.dist - gDist);
+      } else {
+        showGap(null);
       }
       if (recording) {
         recT += dt;
@@ -164,6 +204,7 @@ export function buildGhost(scene, env) {
     // Called when a run ends. A run that sets a new best for its car, mode
     // and course becomes the ghost for next time on that road.
     finish(state, newBest) {
+      showGap(null);
       if (!recording) return false;
       recording = false;
       if (!newBest || !MODES.includes(state.mode)) return false;
@@ -175,7 +216,12 @@ export function buildGhost(scene, env) {
 
     // Put the ghost car on the road near the player for the camera.
     place(playerPos, show) {
-      if (!show || !active || t >= rec.dur) {
+      if (!show) {
+        root.visible = false;
+        showGap(null);
+        return;
+      }
+      if (!active || t >= rec.dur) {
         root.visible = false;
         return;
       }
