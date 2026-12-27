@@ -86,14 +86,15 @@ The game records each run as you drive. Each car keeps its own ghost in each of 
 
 ## Medals and unlocks
 
-Each car can win three medals in Score run and three in Sprint: **Bronze**, **Silver** and **Gold**. The targets are per car:
+Each car can win nine medals: three in Score run, three in Sprint and three in GT Race. Each set has **Bronze**, **Silver** and **Gold**. The targets are per car:
 
 - **Score run (points):** Coupe 500 / 750 / 1,000 · GT 550 / 800 / 1,000 · Muscle 450 / 700 / 950.
 - **Sprint (gates):** Coupe 8 / 12 / 16 · GT 8 / 12 / 16 · Muscle 7 / 11 / 15.
+- **GT Race (finish place in that car):** 3rd / 2nd / 1st. A 4th place wins no medal.
 
-When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. GT Race and the Daily challenge give no medals.
+When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. The Daily challenge gives no medals.
 
-The garage shows the medals each car has won, for example **Medals 1/6**, and the best score and best Sprint gates for the chosen car beside the Car type label (for example **Score 520 · Sprint 8**). Cars and colours open as you win medals:
+The garage shows the medals each car has won, for example **Medals 1/9**, and the best score and best Sprint gates for the chosen car beside the Car type label (for example **Score 520 · Sprint 8**). Cars and colours open as you win medals:
 
 - **Coupe:** open from the start.
 - **GT:** opens at 2 medals in total.
@@ -104,7 +105,7 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one. On the first run after this update, old shared bests move to the Coupe.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time, and a best place for each car for its race medal. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one. On the first run after per-car records, old shared bests move to the Coupe, and so does the shared GT Race best place.
 
 The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
 
