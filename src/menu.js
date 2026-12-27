@@ -1,4 +1,5 @@
 import './medals.css';
+import { setupShell } from './shell.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
@@ -86,6 +87,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const menuNoteEl = document.getElementById('menu-note');
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
+  const shell = setupShell();
 
   const todayKey = dayKey();
   const todayRide = dailyRide(todayKey);
@@ -243,6 +245,8 @@ export function createMenu({ state, car, onStart, onLayout }) {
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
+    // Driver level, rank, XP bar and badges follow the saved bests.
+    shell.refresh();
     // The menu sheet changes height with the note, so the garage view refits.
     if (onLayout) onLayout();
   }
@@ -365,10 +369,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
   return {
     hide() {
+      shell.close();
       menuEl.classList.add('hide');
       menuEl.inert = true;
     },
     show() {
+      shell.close();
       menuEl.classList.remove('hide');
       menuEl.inert = false;
     },
