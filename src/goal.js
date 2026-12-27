@@ -1,5 +1,6 @@
 import { TRACK_LEN } from './track.js';
 import { DAILY_KEY, dayKey, dayName } from './daily.js';
+import { readRaceBest, saveRaceBest } from './racebest.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
 
@@ -24,19 +25,6 @@ export const placeName = (n) => PLACE_NAMES[Math.min(4, Math.max(1, Math.round(n
 
 const LOW_TIME = 10; // the timer turns red below this many seconds
 const M_PER_UNIT = 4 / 3.6; // one road unit is one second at 4 km/h
-const RACE_KEY = 'sunset-drive-race-best-v1'; // local storage key for the GT Race bests
-
-function readRaceBest() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RACE_KEY) || 'null');
-    if (saved && Number.isFinite(saved.place) && Number.isFinite(saved.time)) {
-      return { place: Math.min(4, Math.max(0, Math.round(saved.place))), time: Math.max(0, saved.time) };
-    }
-  } catch {
-    /* Storage is blocked, or it holds junk. Start from zero. */
-  }
-  return { place: 0, time: 0 };
-}
 
 // Today's best daily run. A stored best from an earlier day starts from zero.
 function readDailyBest(today) {
@@ -190,7 +178,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   function saveBest() {
     saveGarage(garage);
     try {
-      localStorage.setItem(RACE_KEY, JSON.stringify({ place: raceBest.place, time: raceBest.time }));
+      saveRaceBest();
       localStorage.setItem(DAILY_KEY, JSON.stringify({ day: dailyBest.day, score: dailyBest.score, dist: dailyBest.dist }));
     } catch {
       /* The run still works without storage. */
