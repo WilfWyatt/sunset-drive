@@ -1,8 +1,12 @@
+import './medals.css';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
-import { readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
+import {
+  readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
+  carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
+} from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -74,6 +78,11 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const colorsEl = document.getElementById('colors');
   const colorNameEl = document.getElementById('color-name');
   const carBestEl = document.getElementById('car-best');
+  const medalBoxEl = document.getElementById('medal-box');
+  const medalCountEl = document.getElementById('medal-count');
+  const nextGoalEl = document.getElementById('next-goal');
+  const slotGroups = [...document.querySelectorAll('#medal-slots .medal-group')];
+  const slotNames = ['Score run', 'Sprint', 'GT Race'];
   const menuNoteEl = document.getElementById('menu-note');
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
@@ -124,6 +133,43 @@ export function createMenu({ state, car, onStart, onLayout }) {
     colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
   }
 
+  // Nine medal slots for the chosen car on the chosen course, plus the next
+  // unlock to aim for. Car and colour unlocks count medals from both courses.
+  function paintMedals(r) {
+    const type = state.type;
+    const levels = [scoreMedal(type, r.score), gatesMedal(type, r.gates), raceMedal(r.rplace)];
+    const won = levels[0] + levels[1] + levels[2];
+    if (medalCountEl) medalCountEl.textContent = `${won}/${MEDALS_PER_CAR}`;
+    if (medalBoxEl) {
+      medalBoxEl.title = `${carName(type)} medals on ${courseName(state.course)}: ${won}/${MEDALS_PER_CAR}`;
+    }
+    slotGroups.forEach((group, g) => {
+      const level = levels[g] || 0;
+      const pips = [...group.querySelectorAll('.medal-pip')];
+      pips.forEach((pip, i) => pip.classList.toggle('won', i < level));
+      const names = MEDAL_NAMES.slice(1, level + 1);
+      const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0] || '';
+      const text = level > 0 ? `${slotNames[g]}: ${list} won` : `${slotNames[g]}: no medals yet`;
+      group.title = text;
+      group.setAttribute('aria-label', text);
+    });
+    if (!nextGoalEl) return;
+    const goal = nextGoal(type);
+    if (!goal) {
+      nextGoalEl.textContent = `All colours open for the ${carName(type)}`;
+      nextGoalEl.title = `All cars and all colours for the ${carName(type)} are open`;
+      nextGoalEl.setAttribute('aria-label', nextGoalEl.title);
+      return;
+    }
+    const word = goal.need === 1 ? 'medal' : 'medals';
+    nextGoalEl.textContent = `Next: ${goal.name} at ${goal.need} ${word}`;
+    const detail = goal.kind === 'color'
+      ? `${goal.name} for the ${carName(type)} opens at ${goal.need} ${word} with this car, on either course. You have ${carTotalMedals(type)}.`
+      : `The ${goal.name} opens at ${goal.need} ${word} in total, on either course. You have ${totalMedals(garage)}.`;
+    nextGoalEl.title = detail;
+    nextGoalEl.setAttribute('aria-label', detail);
+  }
+
   // Paint the medal counts, the lock state and the bests for the chosen car.
   function paintGarage() {
     const total = totalMedals(garage);
@@ -165,6 +211,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
       btn.setAttribute('aria-disabled', String(locked));
     }
     const r = recordOf(state.type);
+    paintMedals(r);
     if (carBestEl) {
       carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
       carBestEl.title = `Best on ${courseName(state.course)}`;
