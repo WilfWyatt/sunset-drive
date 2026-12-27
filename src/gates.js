@@ -197,6 +197,8 @@ export function buildGates(scene, gap) {
     // `dist` is the run distance: while it is small, the car is still at the
     // start line, so the gate that stands there stays hidden. In a GT Race
     // (`race` is true) that gate shows the finish line, not a checkpoint.
+    // Gates are laid out from the run start, so the car meets each gate at
+    // the same distance step the run clock uses, even after a restart.
     update(pos, tint, on = true, dist = 0, race = false) {
       if (!on) {
         for (const g of gates) {
@@ -211,12 +213,14 @@ export function buildGates(scene, gap) {
       finishPostMat.color.copy(tint);
       stripMat.color.copy(tint);
       const baseY = elevationAt(pos);
+      const runStart = mod(pos - dist, TRACK_LEN);
       for (const g of gates) {
         const atStart = dist < 12 && g.s < 1;
         const showFinish = Boolean(race && g.finishRoot);
-        g.root.visible = !atStart && !showFinish && place(g.root, g.s, pos, baseY);
+        const gs = mod(runStart + g.s, TRACK_LEN);
+        g.root.visible = !atStart && !showFinish && place(g.root, gs, pos, baseY);
         if (g.finishRoot) {
-          g.finishRoot.visible = !atStart && race && place(g.finishRoot, g.s, pos, baseY);
+          g.finishRoot.visible = !atStart && race && place(g.finishRoot, gs, pos, baseY);
         }
       }
     },
