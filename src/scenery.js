@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import {
   BARRIER_LAT,
   BARRIER_MIN_CURVE,
-  CURVES,
+  COURSES,
+  DEFAULT_COURSE,
   GROUND_Y,
   J0,
   ROAD_HALF,
@@ -14,7 +15,7 @@ import {
   VISIBLE,
   xs,
   ys,
-  curveAt,
+  curveFor,
   elevationAt,
   mod,
   mulberry32,
@@ -174,6 +175,92 @@ function bush(seed, pal) {
 }
 
 /* ------------------------------------------------------------------ */
+/*  Desert cacti, rocks and scrub                                      */
+/* ------------------------------------------------------------------ */
+
+// Saguaro cactus: a tall column with one arm on each side. The shape is a
+// union of capsules, so the arms and the column have rounded tips.
+function cactus(seed, pal, tall) {
+  const W = 24;
+  const H = tall ? 50 : 42;
+  const r = mulberry32(seed);
+  const n = new Float32Array(W * H);
+  for (let i = 0; i < n.length; i++) n[i] = r() - 0.5;
+  const cx = 12;
+  const base = H - 1.5;
+  const top = tall ? 5.5 : 8;
+  const armY = tall ? [21, 27] : [19, 24];
+  const cap = (x, y, x0, y0, x1, y1, rad) => {
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const len2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (y - y0) * dy) / len2));
+    const px = x0 + dx * t;
+    const py = y0 + dy * t;
+    return (x - px) * (x - px) + (y - py) * (y - py) <= rad * rad;
+  };
+  return spriteTexture(W, H, (g) => {
+    const inside = (x, y) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      const px = x + 0.5;
+      const py = y + 0.5;
+      const wob = 1 + n[y * W + x] * 0.06;
+      if (cap(px, py, cx, top + 2.2, cx, base - 1, 2.9 * wob)) return true;
+      // Left arm: out from the column, then up.
+      if (cap(px, py, 4.2, armY[0], cx, armY[0], 2.1 * wob)) return true;
+      if (cap(px, py, 4.2, armY[0] - 6.5, 4.2, armY[0], 2.1 * wob)) return true;
+      // Right arm: a little higher, on the other side.
+      if (cap(px, py, cx, armY[1], 19.8, armY[1], 2.1 * wob)) return true;
+      if (cap(px, py, 19.8, armY[1] - 6, 19.8, armY[1], 2.1 * wob)) return true;
+      return false;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!inside(x, y)) continue;
+        paintShape(g, x, y, inside, pal, (px, py) => {
+          // A dark rib every three pixels runs up the column.
+          const rib = Math.abs(px + 0.5 - cx) % 3 < 0.5 ? -0.7 : 0;
+          return 1.6 + (cx - px) * 0.2 + (base - py) * 0.015 + rib + n[py * W + px] * 1.6;
+        });
+      }
+    }
+  });
+}
+
+// Desert boulder: a low lump of rounded rocks with the same banded shading
+// as the bushes, in warm stone colours.
+function rock(seed, pal) {
+  const W = 32;
+  const H = 18;
+  const cx = 16;
+  const cy = 11;
+  return spriteTexture(W, H, (g) => {
+    const r = mulberry32(seed);
+    const n = new Float32Array(W * H);
+    for (let i = 0; i < n.length; i++) n[i] = r() - 0.5;
+    const blobs = [[-6.5, 1.4, 8.6, 6], [4.5, 2, 8.2, 5.4], [0.5, -1.6, 9.4, 6]];
+    const inside = (x, y) => {
+      if (x < 0 || y < 0 || x >= W || y >= H) return false;
+      if (y + 0.5 > H - 0.6) return false;
+      const wob = 1 + n[y * W + x] * 0.22;
+      for (const [bx, by, rx, ry] of blobs) {
+        const dx = (x + 0.5 - cx - bx) / rx;
+        const dy = (y + 0.5 - cy - by) / ry;
+        if (dx * dx + dy * dy < wob) return true;
+      }
+      return false;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        paintShape(g, x, y, inside, pal, (px, py) => {
+          return 1.3 + (cx - px) * 0.22 + (cy + 1 - py) * 0.55 + n[py * W + px] * 2.2;
+        });
+      }
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ */
 /*  Road signs                                                         */
 /* ------------------------------------------------------------------ */
 
@@ -285,10 +372,39 @@ function chevronSign(dir) {
 /*  Sprite list and placement                                          */
 /* ------------------------------------------------------------------ */
 
-const TREE_H = { round1: 6.6, round2: 7.0, gold: 6.4, pine1: 7.8, pine2: 8.2, bush1: 1.4, bush2: 1.4 };
-const SIGN_H = { speed: 2.35, route: 1.85, curveL: 2.5, curveR: 2.5, chevL: 1.35, chevR: 1.35 };
+// World height of one sprite at scale 1, in world units.
+const SPRITE_H = {
+  round1: 6.6,
+  round2: 7.0,
+  gold: 6.4,
+  pine1: 7.8,
+  pine2: 8.2,
+  bush1: 1.4,
+  bush2: 1.4,
+  cactus1: 4.8,
+  cactus2: 6.0,
+  rock1: 2.3,
+  rock2: 2.0,
+  scrub1: 1.3,
+  scrub2: 1.3,
+  speed: 2.35,
+  route: 1.85,
+  curveL: 2.5,
+  curveR: 2.5,
+  chevL: 1.35,
+  chevR: 1.35,
+};
 const TREE_KINDS = ['round1', 'round2', 'gold', 'pine1', 'pine2'];
 const BUSH_KINDS = ['bush1', 'bush2'];
+
+// Speed signs sit on straights: [position on the loop, side (-1 left, 1 right)].
+const SPEED_SIGNS = {
+  hills: [[442, -1], [812, 1], [1272, -1], [1602, 1], [1922, -1]],
+  desert: [[64, 1], [672, -1], [1190, 1], [1946, -1]],
+};
+
+// Fixed seed for the roadside layout of each course.
+const SET_SEEDS = { hills: 51807, desert: 64921 };
 
 function makeSprites() {
   const green = { out: '#163f2b', shades: ['#215f39', '#2f7c41', '#469648', '#65b150', '#8fd060'] };
@@ -296,6 +412,11 @@ function makeSprites() {
   const deep = { out: '#0f3528', shades: ['#184a35', '#215f43', '#2b754f', '#3a8c5e', '#58a976'] };
   const blue = { out: '#123a43', shades: ['#1b4d56', '#246167', '#2e7676', '#3d8b85', '#5eab9c'] };
   const shrub = { out: '#18422c', shades: ['#246338', '#347d40', '#4c9948', '#6fb556'] };
+  const cactusGreen = { out: '#1e4229', shades: ['#2a5c35', '#37763f', '#4a914a', '#62aa57', '#84c56c'] };
+  const cactusSage = { out: '#26402a', shades: ['#33553a', '#426d45', '#56874f', '#6fa15d', '#90ba74'] };
+  const rockWarm = { out: '#4a3527', shades: ['#6b4e3a', '#8a6a4e', '#a88562', '#c4a077', '#e0be90'] };
+  const rockRed = { out: '#452a2c', shades: ['#633c38', '#805246', '#9d6a54', '#b98666', '#d6a882'] };
+  const scrubDry = { out: '#4d3b1c', shades: ['#6b5626', '#85702f', '#a08b3a', '#bfa94b', '#dccb6a'] };
   return {
     round1: roundTree(11, green, true),
     round2: roundTree(29, green, false),
@@ -304,6 +425,12 @@ function makeSprites() {
     pine2: pineTree(81, blue),
     bush1: bush(97, shrub),
     bush2: bush(113, shrub),
+    cactus1: cactus(131, cactusGreen, false),
+    cactus2: cactus(149, cactusSage, true),
+    rock1: rock(163, rockWarm),
+    rock2: rock(181, rockRed),
+    scrub1: bush(197, scrubDry),
+    scrub2: bush(223, scrubDry),
     speed: speedSign(),
     route: routeSign(),
     curveL: curveSign(-1),
@@ -313,60 +440,87 @@ function makeSprites() {
   };
 }
 
-/* ------------------------------------------------------------------ */
-/*  Scenery system                                                     */
-/* ------------------------------------------------------------------ */
-
-export function buildScenery(scene) {
-  const sprites = makeSprites();
-  const r = mulberry32(51807);
+// Build the roadside list for one course: plants and rocks, signs on the
+// straights, bend warnings before each curve and chevrons on the outside of
+// each bend. The layout comes from the course's own bends.
+function placeItems(course, r) {
   const edge = ROAD_HALF + SHOULDER;
   const items = [];
   const add = (kind, s, lat, scale, y = 0) => {
-    const baseH = TREE_H[kind] || SIGN_H[kind] || 1;
-    items.push({ kind, s: mod(s, TRACK_LEN), lat, h: baseH * scale, y });
+    items.push({ kind, s: mod(s, TRACK_LEN), lat, h: SPRITE_H[kind] * scale, y });
   };
+  const pick = (list) => list[(r() * list.length) | 0];
+  const desert = course.terrain === 'desert';
 
-  // Three rows of trees on each side, plus low bushes at the road edge.
   let s = 8;
   while (s < TRACK_LEN - 6) {
     for (const side of [-1, 1]) {
-      if (r() < 0.8) {
-        add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + (r() - 0.5) * 4, side * (edge + 2.3 + r() * 1.9), 0.68 + r() * 0.32);
-      }
-      if (r() < 0.66) {
-        add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + 2 + (r() - 0.5) * 5, side * (edge + 4.8 + r() * 4.6), 0.88 + r() * 0.38);
-      }
-      if (r() < 0.56) {
-        add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + (r() - 0.5) * 7, side * (edge + 10 + r() * 17), 1.02 + r() * 0.46);
-      }
-      if (r() < 0.16) {
-        add(BUSH_KINDS[(r() * BUSH_KINDS.length) | 0], s + (r() - 0.5) * 5, side * (edge + 1.8 + r() * 0.7), 0.8 + r() * 0.45);
+      if (desert) {
+        // Sparse rows: cacti and boulders near the road, dry scrub at the
+        // edge, and cacti, boulders and scrub far out on the sand.
+        if (r() < 0.5) {
+          add(pick(['cactus1', 'cactus2', 'cactus2']), s + (r() - 0.5) * 4, side * (edge + 2.6 + r() * 2.4), 0.72 + r() * 0.35);
+        }
+        if (r() < 0.4) {
+          add(pick(['rock1', 'rock2', 'cactus2']), s + 2 + (r() - 0.5) * 5, side * (edge + 6 + r() * 5.5), 0.85 + r() * 0.5);
+        }
+        if (r() < 0.46) {
+          add(pick(['rock1', 'rock2', 'rock1', 'cactus2', 'scrub1', 'scrub2']), s + (r() - 0.5) * 7, side * (edge + 12 + r() * 20), 1.0 + r() * 0.55);
+        }
+        if (r() < 0.24) {
+          add(pick(['scrub1', 'scrub2']), s + (r() - 0.5) * 5, side * (edge + 1.8 + r() * 0.8), 0.8 + r() * 0.5);
+        }
+      } else {
+        // Three rows of trees on each side, plus low bushes at the road edge.
+        if (r() < 0.8) {
+          add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + (r() - 0.5) * 4, side * (edge + 2.3 + r() * 1.9), 0.68 + r() * 0.32);
+        }
+        if (r() < 0.66) {
+          add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + 2 + (r() - 0.5) * 5, side * (edge + 4.8 + r() * 4.6), 0.88 + r() * 0.38);
+        }
+        if (r() < 0.56) {
+          add(TREE_KINDS[(r() * TREE_KINDS.length) | 0], s + (r() - 0.5) * 7, side * (edge + 10 + r() * 17), 1.02 + r() * 0.46);
+        }
+        if (r() < 0.16) {
+          add(BUSH_KINDS[(r() * BUSH_KINDS.length) | 0], s + (r() - 0.5) * 5, side * (edge + 1.8 + r() * 0.7), 0.8 + r() * 0.45);
+        }
       }
     }
-    s += 6 + r() * 6;
+    s += desert ? 7 + r() * 7 : 6 + r() * 6;
   }
 
   // Signs on the straights.
   add('route', 22, edge + 1.0, 1);
-  add('speed', 442, -(edge + 0.95), 1);
-  add('speed', 812, edge + 0.95, 1);
-  add('speed', 1272, -(edge + 0.95), 1);
-  add('speed', 1602, edge + 0.95, 1);
-  add('speed', 1922, -(edge + 0.95), 1);
+  for (const [at, side] of SPEED_SIGNS[course.id] || []) {
+    add('speed', at, side * (edge + 0.95), 1);
+  }
 
   // Bend warning signs sit before each curve. Chevron boards run along the
-  // outside barrier of the bend and point the way through the turn.
-  for (const c of CURVES) {
+  // outside barrier of the bend and point the way through the turn. Each
+  // course reads its own bends here, so the sign layout matches the road.
+  for (const c of course.curves) {
     const out = c.amount > 0 ? -1 : 1;
     add(c.amount > 0 ? 'curveR' : 'curveL', c.start - 34, out * (edge + 1.0), 1);
     const chev = c.amount > 0 ? 'chevR' : 'chevL';
     for (let cs = c.start + 4; cs < c.start + c.len - 4; cs += 15) {
-      if (Math.abs(curveAt(cs + 1.5)) >= 0.0011) add(chev, cs, out * (edge + 0.22), 0.95, 0.42);
+      if (Math.abs(curveFor(course, cs + 1.5)) >= 0.0011) {
+        add(chev, cs, out * (edge + 0.22), 0.95, 0.42);
+      }
     }
   }
+  return items;
+}
 
-  // One instanced billboard layer for each sprite kind.
+/* ------------------------------------------------------------------ */
+/*  Scenery system                                                     */
+/* ------------------------------------------------------------------ */
+
+// Build the sprites and barriers of one course. Both courses are built at
+// startup and only the active one is shown and moved.
+function buildSet(scene, course, sprites) {
+  const items = placeItems(course, mulberry32(SET_SEEDS[course.id] || SET_SEEDS[DEFAULT_COURSE]));
+
+  // One instanced billboard layer for each sprite kind this course uses.
   const layers = [];
   for (const kind of Object.keys(sprites)) {
     const list = items.filter((t) => t.kind === kind);
@@ -377,6 +531,7 @@ export function buildScenery(scene) {
     const mat = new THREE.MeshBasicMaterial({ map: sp.tex, alphaTest: 0.5 });
     const mesh = new THREE.InstancedMesh(geo, mat, list.length);
     mesh.frustumCulled = false;
+    mesh.visible = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     scene.add(mesh);
     layers.push({ mesh, mat, items: list });
@@ -409,12 +564,41 @@ export function buildScenery(scene) {
     }
   }
 
-  const updateBarriers = buildBarriers(scene);
+  const barriers = buildBarriers(scene, course);
 
   return {
+    show(on) {
+      for (const layer of layers) layer.mesh.visible = on;
+      barriers.setVisible(on);
+    },
     update(pos, tint) {
-      updateBarriers(pos, tint);
+      barriers.update(pos, tint);
       updateSprites(pos, tint);
+    },
+  };
+}
+
+export function buildScenery(scene) {
+  const sprites = makeSprites();
+  const sets = {};
+  for (const course of COURSES) sets[course.id] = buildSet(scene, course, sprites);
+  let active = '';
+
+  // Show the scenery of one course and hide every other course.
+  function show(id) {
+    const next = sets[id] ? id : DEFAULT_COURSE;
+    if (next === active) return;
+    active = next;
+    for (const key of Object.keys(sets)) sets[key].show(key === next);
+  }
+  show(DEFAULT_COURSE);
+
+  return {
+    setCourse(id) {
+      show(id);
+    },
+    update(pos, tint) {
+      if (active) sets[active].update(pos, tint);
     },
   };
 }
@@ -425,7 +609,7 @@ export function buildScenery(scene) {
 
 // Red and white rails on the outside of every bend, built from the same
 // look-ahead road samples as the road ribbon.
-function buildBarriers(scene) {
+function buildBarriers(scene, course) {
   const quads = SCOUNT - 1;
   const maxVerts = quads * 2 * 6;
   const posArr = new Float32Array(maxVerts * 3);
@@ -438,6 +622,7 @@ function buildBarriers(scene) {
 
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   mesh.frustumCulled = false;
+  mesh.visible = false;
   scene.add(mesh);
 
   const LAT = BARRIER_LAT;
@@ -469,14 +654,14 @@ function buildBarriers(scene) {
     put(xa, ya + y1, z0, c);
   };
 
-  return function update(pos, tint) {
+  function update(pos, tint) {
     tLow.copy(cLow).multiply(tint);
     tRed.copy(cRed).multiply(tint);
     tWhite.copy(cWhite).multiply(tint);
     o = 0;
     for (let k = 0; k < quads; k++) {
       const j = J0 + k;
-      const cap = curveAt(pos + (j + 0.5) * SEG_LEN);
+      const cap = curveFor(course, pos + (j + 0.5) * SEG_LEN);
       if (Math.abs(cap) < BARRIER_MIN_CURVE) continue;
       const side = cap > 0 ? -1 : 1;
       const g = Math.floor(pos / SEG_LEN) + j;
@@ -493,5 +678,12 @@ function buildBarriers(scene) {
     geo.setDrawRange(0, o / 3);
     posAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
+  }
+
+  return {
+    update,
+    setVisible(on) {
+      mesh.visible = on;
+    },
   };
 }
