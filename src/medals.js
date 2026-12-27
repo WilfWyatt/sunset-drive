@@ -229,6 +229,18 @@ function viewFor(type) {
   );
 }
 
+// Every best for every car and course, as fresh copies. The driver level
+// and badges read this, so they count both courses.
+export function garageRecords() {
+  const all = data();
+  const out = {};
+  for (const t of CAR_TYPES) {
+    out[t.id] = {};
+    for (const c of COURSES) out[t.id][c.id] = norm((all[t.id] && all[t.id][c.id]) || {});
+  }
+  return out;
+}
+
 // Read the bests for every car on the active course. The full per-course
 // store is migrated on first use, so old shared records land on Sunset Hills.
 export function readGarage() {
