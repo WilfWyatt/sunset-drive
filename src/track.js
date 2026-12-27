@@ -1,4 +1,4 @@
-// Shared math and the shape of the track.
+// Shared math and the shape of the tracks.
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -22,29 +22,84 @@ export function mulberry32(seed) {
 /* ------------------------------------------------------------------ */
 
 // One full loop of the course, in world units. The length divides evenly
-// by the road sample step, the dash period and the grass tile size.
+// by the road sample step, the dash period and the grass tile size. Both
+// courses use the same length, so gates, traffic, rivals and records work
+// the same on each one.
 export const TRACK_LEN = 2004;
 export const SEG_LEN = 3;
 
 // Curves: each entry bends the road over [start, start + len].
 // amount is the peak curvature. Positive bends right, negative bends left.
-export const CURVES = [
-  { start: 140, len: 280, amount: 0.003 },
-  { start: 520, len: 280, amount: -0.003 },
-  { start: 880, len: 180, amount: 0.004 },
-  { start: 1080, len: 180, amount: -0.004 },
-  { start: 1340, len: 240, amount: 0.0035 },
-  { start: 1660, len: 240, amount: -0.0035 },
+// Hills: elevation bumps. Positive goes up, negative goes down. Both
+// courses keep the stretch around the start line (the loop join) flat and
+// straight, so the grid and the finish gantry sit on level ground.
+export const COURSES = [
+  {
+    id: 'hills',
+    name: 'Sunset Hills',
+    note: 'Green hills and tall pines',
+    terrain: 'trees',
+    curves: [
+      { start: 140, len: 280, amount: 0.003 },
+      { start: 520, len: 280, amount: -0.003 },
+      { start: 880, len: 180, amount: 0.004 },
+      { start: 1080, len: 180, amount: -0.004 },
+      { start: 1340, len: 240, amount: 0.0035 },
+      { start: 1660, len: 240, amount: -0.0035 },
+    ],
+    hills: [
+      { start: 60, len: 300, amount: 7.5 },
+      { start: 430, len: 280, amount: -5 },
+      { start: 760, len: 260, amount: 6.5 },
+      { start: 1130, len: 280, amount: 10 },
+      { start: 1500, len: 260, amount: -5.5 },
+    ],
+  },
+  {
+    // Desert Dusk: a long right sweep, a pair of quick left-right flicks,
+    // a long left sweep, then three tighter bends and a run to the line.
+    // The hills are taller and longer than on Sunset Hills.
+    id: 'desert',
+    name: 'Desert Dusk',
+    note: 'Red mesas, sand and cacti',
+    terrain: 'desert',
+    curves: [
+      { start: 120, len: 300, amount: 0.0034 },
+      { start: 500, len: 160, amount: -0.0042 },
+      { start: 700, len: 140, amount: 0.0045 },
+      { start: 880, len: 280, amount: -0.004 },
+      { start: 1220, len: 160, amount: 0.004 },
+      { start: 1420, len: 140, amount: -0.004 },
+      { start: 1600, len: 110, amount: -0.0042 },
+      { start: 1760, len: 150, amount: 0.004 },
+    ],
+    hills: [
+      { start: 80, len: 320, amount: 9 },
+      { start: 460, len: 260, amount: -7 },
+      { start: 780, len: 280, amount: 8 },
+      { start: 1120, len: 240, amount: -6 },
+      { start: 1420, len: 300, amount: 11 },
+      { start: 1760, len: 180, amount: -5 },
+    ],
+  },
 ];
 
-// Hills: elevation bumps. Positive goes up, negative goes down.
-const HILLS = [
-  { start: 60, len: 300, amount: 7.5 },
-  { start: 430, len: 280, amount: -5 },
-  { start: 760, len: 260, amount: 6.5 },
-  { start: 1130, len: 280, amount: 10 },
-  { start: 1500, len: 260, amount: -5.5 },
-];
+export const DEFAULT_COURSE = COURSES[0].id;
+
+// The course in use. setCourse swaps it; curveAt and elevationAt follow it.
+let active = COURSES[0];
+
+export function courseById(id) {
+  return COURSES.find((c) => c.id === id) || COURSES[0];
+}
+
+export function activeCourse() {
+  return active;
+}
+
+export function setCourse(id) {
+  active = courseById(id);
+}
 
 // Smooth bump: zero at both ends, one at the middle, zero slope at the ends.
 function bump(s, start, len) {
@@ -54,18 +109,28 @@ function bump(s, start, len) {
   return u * u;
 }
 
-export function curveAt(s) {
+// Curve and height of one named course, used to build its scenery before
+// the course is selected.
+export function curveFor(course, s) {
   const t = mod(s, TRACK_LEN);
   let k = 0;
-  for (const c of CURVES) k += c.amount * bump(t, c.start, c.len);
+  for (const c of course.curves) k += c.amount * bump(t, c.start, c.len);
   return k;
 }
 
-export function elevationAt(s) {
+export function elevationFor(course, s) {
   const t = mod(s, TRACK_LEN);
   let y = 0;
-  for (const h of HILLS) y += h.amount * bump(t, h.start, h.len);
+  for (const h of course.hills) y += h.amount * bump(t, h.start, h.len);
   return y;
+}
+
+export function curveAt(s) {
+  return curveFor(active, s);
+}
+
+export function elevationAt(s) {
+  return elevationFor(active, s);
 }
 
 /* ------------------------------------------------------------------ */
