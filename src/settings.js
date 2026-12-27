@@ -3,6 +3,7 @@
 /* ------------------------------------------------------------------ */
 
 import './options.css';
+import { setupProgress } from './backup.js';
 
 const KEY = 'sunset-drive-settings-v1'; // local storage key for the options
 
@@ -76,6 +77,7 @@ export function createOptions({ settings, onChange }) {
   const doneBtn = document.getElementById('options-done');
   const paceEl = document.getElementById('opt-pace');
   const paceBtns = paceEl ? [...paceEl.querySelectorAll('button[data-pace]')] : [];
+  const progress = setupProgress();
 
   function showVolume() {
     const pct = Math.round(settings.volume * 100);
@@ -153,10 +155,12 @@ export function createOptions({ settings, onChange }) {
 
   function open() {
     show();
+    progress.open();
     optsEl.hidden = false;
   }
 
   function close() {
+    progress.close();
     optsEl.hidden = true;
   }
 
