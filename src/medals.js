@@ -7,9 +7,13 @@ import { CAR_TYPES, CAR_COLORS } from './car.js';
 export const CAR_BEST_KEY = 'sunset-drive-car-best-v1'; // local storage key for per-car bests
 const SCORE_KEY = 'sunset-drive-best-v1'; // old shared Score bests, moved to the Coupe once
 const SPRINT_KEY = 'sunset-drive-sprint-best-v1'; // old shared Sprint bests
+const RACE_KEY = 'sunset-drive-race-best-v1'; // old shared GT Race bests
 
 // Medal names, lowest first. Zero means no medal yet.
 export const MEDAL_NAMES = ['', 'Bronze', 'Silver', 'Gold'];
+
+// Medals one car can win: three in Score run, three in Sprint and three in GT Race.
+export const MEDALS_PER_CAR = 9;
 
 // Medal targets for each car, in both modes: bronze, silver, gold.
 // Score run is points in 90 seconds; Sprint is gates reached.
@@ -26,7 +30,7 @@ export const CAR_UNLOCK = { coupe: 0, gt: 2, muscle: 5 };
 export const COLOR_UNLOCK = [0, 0, 0, 0, 1, 3, 5];
 
 export function emptyRecord() {
-  return { score: 0, dist: 0, gates: 0, sdist: 0 };
+  return { score: 0, dist: 0, gates: 0, sdist: 0, rplace: 0 };
 }
 
 export function emptyGarage() {
@@ -40,6 +44,19 @@ function count(v) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+// Best GT Race finish place from the old shared race record, 1..4 or 0.
+function readOldRacePlace() {
+  try {
+    const old = JSON.parse(localStorage.getItem(RACE_KEY) || 'null');
+    if (old && Number.isFinite(old.place) && old.place > 0) {
+      return Math.min(4, Math.max(1, Math.round(old.place)));
+    }
+  } catch {
+    /* No old race best. */
+  }
+  return 0;
+}
+
 // Read the bests for every car. On the first run with per-car records, the old
 // shared bests move to the Coupe, so the other cars can open from them.
 export function readGarage() {
@@ -51,10 +68,23 @@ export function readGarage() {
     stored = null;
   }
   if (stored && typeof stored === 'object') {
+    let oldShape = false;
     for (const t of CAR_TYPES) {
       const r = stored[t.id];
       if (!r || typeof r !== 'object') continue;
-      garage[t.id] = { score: count(r.score), dist: count(r.dist), gates: count(r.gates), sdist: count(r.sdist) };
+      if (!Number.isFinite(r.rplace)) oldShape = true;
+      garage[t.id] = {
+        score: count(r.score),
+        dist: count(r.dist),
+        gates: count(r.gates),
+        sdist: count(r.sdist),
+        rplace: count(r.rplace),
+      };
+    }
+    // Records saved before GT Race medals move the shared best place to the Coupe.
+    if (oldShape) {
+      const type = CAR_TYPES[0].id;
+      if (!garage[type].rplace) garage[type].rplace = readOldRacePlace();
     }
     return garage;
   }
@@ -77,6 +107,7 @@ export function readGarage() {
   } catch {
     /* No old Sprint bests. */
   }
+  garage[type].rplace = readOldRacePlace();
   return garage;
 }
 
@@ -107,10 +138,22 @@ export function gatesMedal(type, value) {
   return medalLevel(type, 'gates', value);
 }
 
-// Medals won with one car: up to three in Score run and three in Sprint.
+// GT Race medal level 0 .. 3 for a best finish place with one car:
+// 1st place is Gold, 2nd is Silver, 3rd is Bronze. 4th or no race wins none.
+export function raceMedal(place) {
+  const p = Math.round(Number(place));
+  if (!Number.isFinite(p) || p < 1) return 0;
+  if (p === 1) return 3;
+  if (p === 2) return 2;
+  if (p === 3) return 1;
+  return 0;
+}
+
+// Medals won with one car: up to three in Score run, three in Sprint and
+// three in GT Race.
 export function carMedals(type, record) {
   const r = record || emptyRecord();
-  return scoreMedal(type, r.score) + gatesMedal(type, r.gates);
+  return scoreMedal(type, r.score) + gatesMedal(type, r.gates) + raceMedal(r.rplace);
 }
 
 export function totalMedals(garage) {
