@@ -1,9 +1,14 @@
 /* ------------------------------------------------------------------ */
-/*  Sound: engine note, tyre squeal, whooshes, crash and goal tones    */
+/*  Sound: engine, tyres, whooshes, crash, goal tones and music       */
 /* ------------------------------------------------------------------ */
 
 // All sounds are made in the browser with the Web Audio API. There are no
 // sound files. The browser starts audio after the first tap or key press.
+// Engine and effects share one gain node. The music has a second gain node
+// of its own, so the Music level and the Music switch work apart from them.
+
+import { createMusic } from './music.js';
+import { settings, onSettingsChange } from './settings.js';
 
 const MUTE_KEY = 'sunset-drive-muted-v1'; // local storage key for the mute setting
 const MASTER_LEVEL = 0.9;
@@ -41,9 +46,14 @@ export function createSound(initialVolume = 1) {
   let engineOn = false;
   let muted = readMuted();
   let level = clampLevel(initialVolume);
+  let musicLevel = clampLevel(settings.musicVolume);
+  let musicOn = settings.music !== false;
+  let musicOut = null;
+  let music = null;
 
-  // Mute wins over the sound level slider.
+  // Mute wins over both level sliders. The Music switch wins over its slider.
   const gainNow = () => (muted ? 0 : MASTER_LEVEL * level);
+  const musicGainNow = () => (muted || !musicOn ? 0 : MASTER_LEVEL * musicLevel);
 
   const showMute = () => muteBtn.setAttribute('aria-pressed', String(muted));
   showMute();
@@ -63,6 +73,13 @@ export function createSound(initialVolume = 1) {
     master.gain.value = gainNow();
     master.connect(ctx.destination);
     noise = noiseBuffer(ctx);
+
+    // The synthwave loop starts with the rest of the sound and plays on.
+    musicOut = ctx.createGain();
+    musicOut.gain.value = musicGainNow();
+    musicOut.connect(ctx.destination);
+    music = createMusic(ctx, musicOut);
+    music.start();
 
     // Engine: a saw and a square an octave apart, through a low-pass filter.
     const saw = ctx.createOscillator();
@@ -252,7 +269,10 @@ export function createSound(initialVolume = 1) {
   }
 
   function applyGain() {
-    if (ctx) master.gain.setTargetAtTime(gainNow(), ctx.currentTime, 0.02);
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    master.gain.setTargetAtTime(gainNow(), now, 0.02);
+    if (musicOut) musicOut.gain.setTargetAtTime(musicGainNow(), now, 0.03);
   }
 
   function setMuted(v) {
@@ -272,11 +292,29 @@ export function createSound(initialVolume = 1) {
     setMuted(!muted);
   }
 
-  // Sound level runs 0 .. 1 and scales the master volume.
+  // Sound level runs 0 .. 1 and scales the engine and effects.
   function setVolume(v) {
     level = clampLevel(v);
     applyGain();
   }
+
+  // Music level runs 0 .. 1 and scales the music only.
+  function setMusicVolume(v) {
+    musicLevel = clampLevel(v);
+    applyGain();
+  }
+
+  // The Music switch turns the music off and on without touching the effects.
+  function setMusicOn(v) {
+    musicOn = Boolean(v);
+    applyGain();
+  }
+
+  // The options panel reports each change; keep the music in step with it.
+  onSettingsChange((s, key) => {
+    if (key === 'music') setMusicOn(s.music);
+    else if (key === 'musicVolume') setMusicVolume(s.musicVolume);
+  });
 
   // Phone browsers pause audio in the background. Resume on the next touch or key.
   const wake = () => {
@@ -299,6 +337,10 @@ export function createSound(initialVolume = 1) {
     setMuted,
     setVolume,
     getVolume: () => level,
+    setMusicVolume,
+    getMusicVolume: () => musicLevel,
+    setMusicOn,
+    isMusicOn: () => musicOn,
     isMuted: () => muted,
     // True when the context exists but the browser still blocks it.
     isBlocked: () => Boolean(ctx) && ctx.state !== 'running',
