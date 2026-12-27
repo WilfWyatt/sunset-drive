@@ -1,7 +1,7 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
-import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds } from './medals.js';
+import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -35,7 +35,6 @@ const MODES = [
 ];
 
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
-const TOTAL_MEDALS = 6; // three in Score run and three in Sprint, for each car
 
 // Read the last mode, car type and colour chosen. Bad or blocked storage
 // falls back to the first choice in each list.
@@ -130,7 +129,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
         const need = carNeeds(id);
         metaFor[id].textContent = `Needs ${need} ${need === 1 ? 'medal' : 'medals'}`;
       } else {
-        metaFor[id].textContent = `Medals ${carMedals(id, recordOf(id))}/${TOTAL_MEDALS}`;
+        metaFor[id].textContent = `Medals ${carMedals(id, recordOf(id))}/${MEDALS_PER_CAR}`;
       }
     }
     colorBtns.forEach((btn, i) => {
