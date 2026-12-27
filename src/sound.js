@@ -12,6 +12,8 @@ import { settings, onSettingsChange } from './settings.js';
 
 const MUTE_KEY = 'sunset-drive-muted-v1'; // local storage key for the mute setting
 const MASTER_LEVEL = 0.9;
+const MUSIC_TRIM = 1.5; // lifts the music above the engine at the same slider levels
+const ENGINE_TRIM = 0.6; // holds the engine hum under the music
 
 function readMuted() {
   try {
@@ -53,7 +55,7 @@ export function createSound(initialVolume = 1) {
 
   // Mute wins over both level sliders. The Music switch wins over its slider.
   const gainNow = () => (muted ? 0 : MASTER_LEVEL * level);
-  const musicGainNow = () => (muted || !musicOn ? 0 : MASTER_LEVEL * musicLevel);
+  const musicGainNow = () => (muted || !musicOn ? 0 : MASTER_LEVEL * MUSIC_TRIM * musicLevel);
 
   const showMute = () => muteBtn.setAttribute('aria-pressed', String(muted));
   showMute();
@@ -75,9 +77,21 @@ export function createSound(initialVolume = 1) {
     noise = noiseBuffer(ctx);
 
     // The synthwave loop starts with the rest of the sound and plays on.
+    // A gentle limiter catches the tallest music peaks at a high Music level.
     musicOut = ctx.createGain();
     musicOut.gain.value = musicGainNow();
-    musicOut.connect(ctx.destination);
+    if (ctx.createDynamicsCompressor) {
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -3;
+      limiter.knee.value = 6;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.12;
+      musicOut.connect(limiter);
+      limiter.connect(ctx.destination);
+    } else {
+      musicOut.connect(ctx.destination);
+    }
     music = createMusic(ctx, musicOut);
     music.start();
 
@@ -139,7 +153,7 @@ export function createSound(initialVolume = 1) {
       eng.saw.frequency.setTargetAtTime(f, now, 0.05);
       eng.sub.frequency.setTargetAtTime(f * 0.5, now, 0.05);
       eng.low.frequency.setTargetAtTime(300 + 1500 * p + (gas ? 450 : 0), now, 0.06);
-      eng.gain.gain.setTargetAtTime(0.04 + 0.06 * p + (gas ? 0.015 : 0), now, 0.06);
+      eng.gain.gain.setTargetAtTime((0.04 + 0.06 * p + (gas ? 0.015 : 0)) * ENGINE_TRIM, now, 0.06);
     } else if (engineOn) {
       eng.gain.gain.setTargetAtTime(0, now, 0.08);
     }
