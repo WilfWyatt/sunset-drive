@@ -118,7 +118,7 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car on each course. Sprint keeps a best gate count and a best distance for each car on each course. GT Race keeps a best place and a best time, and a best place for each car on each course for its race medal. The Daily challenge keeps a best score and a best distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car on each course. Sprint keeps a best gate count and a best distance for each car on each course. GT Race keeps a best place and a best time on each course, and a best place for each car on each course for its race medal. The Daily challenge keeps a best score and a best distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
 
 The game also remembers your last mode, course, car type and colour. The next time you open the game, the start menu opens on the same choice. In Daily, the Course row shows the daily course, and your own course pick is kept for the other modes.
 
