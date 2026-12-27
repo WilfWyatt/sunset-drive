@@ -83,6 +83,67 @@ function makeGrassTexture() {
   return t;
 }
 
+// Desert sand: the same 32 x 32 crisp tile, in warm sand colours. Light and
+// dark patches, short wind ripples, small pebbles and bright grains repeat
+// without a seam.
+function makeSandTexture() {
+  const S = 32;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#e3b97a';
+  g.fillRect(0, 0, S, S);
+  const r = mulberry32(5151);
+  const put = (x, y, col) => {
+    g.fillStyle = col;
+    g.fillRect(mod(x, S), mod(y, S), 1, 1);
+  };
+  // Soft patches of lighter and darker sand.
+  for (let i = 0; i < 8; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const col = r() < 0.5 ? '#ecc488' : '#d7ab6c';
+    put(x, y, col);
+    put(x + 1, y, col);
+    put(x + 2, y, col);
+    put(x, y + 1, col);
+    put(x + 1, y + 1, col);
+    put(x + 2, y + 1, col);
+  }
+  // Wind ripples: short wavy lines, lighter on the crest and darker below.
+  for (let i = 0; i < 9; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const len = 4 + ((r() * 4) | 0);
+    const light = r() < 0.5;
+    for (let k = 0; k < len; k++) {
+      const yy = y + (k % 3 === 1 ? 1 : 0);
+      put(x + k, yy, light ? '#efd096' : '#cfa264');
+      put(x + k, yy + 1, light ? '#d9ad6e' : '#c2955a');
+    }
+  }
+  // Pebbles: a dark two-pixel stone with a light pixel above it.
+  for (let i = 0; i < 5; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    put(x, y, '#b08c60');
+    put(x + 1, y, '#967650');
+    put(x, y + 1, '#8a6c48');
+    put(x, y - 1, '#f0d29c');
+  }
+  // Single grains scatter over the rest of the tile.
+  for (let i = 0; i < 46; i++) {
+    const pick = r();
+    put((r() * S) | 0, (r() * S) | 0, pick < 0.4 ? '#ecc488' : pick < 0.75 ? '#d7ab6c' : '#f2d59e');
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestMipmapNearestFilter;
+  return t;
+}
+
 function buildGround(scene, renderer) {
   const quadCount = SCOUNT - 1;
   const geo = new THREE.BufferGeometry();
@@ -97,9 +158,12 @@ function buildGround(scene, renderer) {
   geo.setAttribute('uv', uvAttr);
   geo.setAttribute('normal', new THREE.BufferAttribute(norArr, 3));
 
-  const tex = makeGrassTexture();
+  // Both ground tiles are made once; setCourse swaps the map on the one mesh.
+  const grassTex = makeGrassTexture();
+  const sandTex = makeSandTexture();
+  const groundMat = new THREE.MeshLambertMaterial({ map: grassTex });
 
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex }));
+  const mesh = new THREE.Mesh(geo, groundMat);
   mesh.frustumCulled = false;
   scene.add(mesh);
 
@@ -118,7 +182,7 @@ function buildGround(scene, renderer) {
     v += 2;
   };
 
-  return function update(pos) {
+  function update(pos) {
     p = 0;
     v = 0;
     for (let k = 0; k < quadCount; k++) {
@@ -143,7 +207,18 @@ function buildGround(scene, renderer) {
     }
     posAttr.needsUpdate = true;
     uvAttr.needsUpdate = true;
-  };
+  }
+
+  // Grass for Sunset Hills, sand for Desert Dusk.
+  function setCourse(id) {
+    const tex = id === 'desert' ? sandTex : grassTex;
+    if (groundMat.map !== tex) {
+      groundMat.map = tex;
+      groundMat.needsUpdate = true;
+    }
+  }
+
+  return { update, setCourse };
 }
 
 /* ------------------------------------------------------------------ */
@@ -338,14 +413,19 @@ function buildRoad(scene) {
 // mirrors near the horizon.
 export function buildWorld(scene, renderer) {
   const updateRoad = buildRoad(scene);
-  const updateGround = buildGround(scene, renderer);
+  const ground = buildGround(scene, renderer);
   const scenery = buildScenery(scene);
 
   return {
+    // Swap the ground tile and the roadside scenery for the chosen course.
+    setCourse(id) {
+      ground.setCourse(id);
+      scenery.setCourse(id);
+    },
     update(pos, tint, wet = 0, sheen = null) {
       computeSamples(pos);
       updateRoad(pos, tint, wet, sheen);
-      updateGround(pos);
+      ground.update(pos);
       scenery.update(pos, tint);
     },
   };
