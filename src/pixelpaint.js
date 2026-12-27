@@ -5,17 +5,28 @@ import * as THREE from 'three';
 /* ------------------------------------------------------------------ */
 
 // The car bodies stay 3D and keep every panel. Only the paint changes: each
-// colour is painted with a tall, narrow palette texture in which the shade
-// steps run from dark at the bottom to light at the top, with a one-pixel
-// checker step between two steps. The paint meshes read that texture by
-// height, so the bands wrap the car like pixel-art shading: deep shadow
-// under the sills, shade on the lower body, the body colour, then light
-// and highlight on the cabin, roof and wings. No patches, no blocks.
+// colour is painted with a palette texture in which the shade steps run from
+// dark at the bottom to light at the top, with a one-pixel checker step
+// between two steps. The paint meshes read that texture by height, so the
+// bands wrap the car like pixel-art shading: deep shadow under the sills,
+// shade on the lower body, the body colour, then light and highlight on the
+// cabin, roof and wings.
+//
+// The player cars also use the texture columns, which run along the car
+// length: a side stripe through the lower body and a dark two-tone roof over
+// the cabin. The width still runs the same all the way across, so the stripe
+// and roof wrap the car cleanly.
 
 export const SHADE_PERIOD = 1.5; // road units of car height the texture covers
 
-const W = 4; // texture width in pixels (the rows are the same all the way across)
+const W = 48; // texture width in pixels (columns along the car length)
 const H = 32; // texture height in pixels
+const Z_MIN = -2.4; // rear-most car point the columns cover
+const Z_MAX = 2.4; // front-most car point the columns cover
+
+function col(z) {
+  return Math.round(((z - Z_MIN) / (Z_MAX - Z_MIN)) * W);
+}
 
 /* ----------------------------- palette ---------------------------- */
 
@@ -110,9 +121,40 @@ function drawShade(g, colors) {
   }
 }
 
-// Returns a paint texture for one body colour. tex.userData.setBase(hex)
-// repaints the same texture in another colour (used when the car is resprayed).
-export function makePixelPaint(hex) {
+// Extra paint for the player cars: a side stripe along the lower body and a
+// dark two-tone roof over the cabin. Both follow the columns, so they start
+// and stop along the length of the car.
+const STRIPE_Z = [-1.6, 1.8];
+const ROOF_Z = [-0.9, 1.55];
+const STRIPE_ROWS = [9, 10];
+const ROOF_START_ROW = 21; // about y 1.0, above the bonnet and boot
+
+function drawDetails(g, colors) {
+  const [h, s, l] = rgbToHsl(...colors[2]);
+
+  // Side stripe: cream on darker paints, dark on brighter paints.
+  const stripe = l > 0.52 ? [30, 34, 44] : [243, 238, 220];
+  const sx0 = col(STRIPE_Z[0]);
+  const sx1 = col(STRIPE_Z[1]);
+  g.fillStyle = css(stripe);
+  for (const row of STRIPE_ROWS) g.fillRect(sx0, H - 1 - row, sx1 - sx0, 1);
+
+  // Two-tone roof: a dark tone of the body colour, lighter on the very top.
+  const roofA = hslToRgb(h + 0.01, s * 0.3, Math.max(0.07, l * 0.22));
+  const roofB = hslToRgb(h + 0.01, s * 0.26, Math.max(0.13, l * 0.22 + 0.06));
+  const rx0 = col(ROOF_Z[0]);
+  const rx1 = col(ROOF_Z[1]);
+  for (let row = ROOF_START_ROW; row < H; row++) {
+    g.fillStyle = css(row >= 27 ? roofB : roofA);
+    g.fillRect(rx0, H - 1 - row, rx1 - rx0, 1);
+  }
+}
+
+// Returns a paint texture for one body colour. `detail` adds the side stripe
+// and the two-tone roof (player cars); traffic cars leave it off.
+// tex.userData.setBase(hex) repaints the same texture in another colour
+// (used when the car is resprayed).
+export function makePixelPaint(hex, detail = false) {
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
@@ -123,8 +165,11 @@ export function makePixelPaint(hex) {
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData.detail = detail;
   tex.userData.setBase = (nextHex) => {
-    drawShade(g, paintPalette(nextHex));
+    const pal = paintPalette(nextHex);
+    drawShade(g, pal);
+    if (detail) drawDetails(g, pal);
     tex.needsUpdate = true;
   };
   tex.userData.setBase(hex);
@@ -134,9 +179,11 @@ export function makePixelPaint(hex) {
 /* ------------------------------ UVs ------------------------------- */
 
 // Re-map the UVs of one paint mesh so the texture follows the height of
-// the car: each vertex reads the texture row that matches its height.
+// the car: each vertex reads the texture row that matches its height. With
+// `detail`, the other axis follows the length of the car (z), so the side
+// stripe and the roof cover the right part of the body.
 // Call it after the mesh has its final position, rotation and scale.
-export function shadeByHeight(mesh) {
+export function shadeByHeight(mesh, detail = false) {
   mesh.updateMatrix();
   const geo = mesh.geometry.clone();
   const pos = geo.attributes.position;
@@ -144,18 +191,21 @@ export function shadeByHeight(mesh) {
   const p = new THREE.Vector3();
   for (let i = 0; i < pos.count; i++) {
     p.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrix);
-    uv.setXY(i, 0.5, Math.min(1, Math.max(0, p.y / SHADE_PERIOD)));
+    const u = detail ? Math.min(1, Math.max(0, (p.z - Z_MIN) / (Z_MAX - Z_MIN))) : 0.5;
+    uv.setXY(i, u, Math.min(1, Math.max(0, p.y / SHADE_PERIOD)));
   }
   uv.needsUpdate = true;
   mesh.geometry = geo;
 }
 
 // Apply the height-based paint UVs to every mesh of `root` whose material
-// is `mats` (one material or a list of them).
+// is `mats` (one material or a list of them). The texture decides whether
+// the columns along the car length have paint details.
 export function shadeModel(root, mats) {
   const list = Array.isArray(mats) ? mats : [mats];
+  const detail = list.some((m) => m.map && m.map.userData.detail);
   root.traverse((o) => {
     if (!o.isMesh || !list.includes(o.material)) return;
-    shadeByHeight(o);
+    shadeByHeight(o, detail);
   });
 }
