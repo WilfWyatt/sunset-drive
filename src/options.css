@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------ */
-/*  Options: rival pace picker                                         */
+/*  Options: rival pace picker, sound level and music level            */
 /* ------------------------------------------------------------------ */
 
 .opt-pace,
@@ -7,6 +7,59 @@
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
+}
+
+/* Music level slider shares the shape of the sound level slider. */
+#opt-music-level {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  margin: 0;
+  border-radius: 999px;
+  background:
+    linear-gradient(90deg, #ff7a3d, #e8452a) left / var(--fill, 50%) 100% no-repeat,
+    rgba(31, 42, 58, 0.14);
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#opt-music-level::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border: 3px solid #e8452a;
+  border-radius: 50%;
+  background: #fffaf2;
+  box-shadow: 0 2px 6px rgba(22, 46, 82, 0.35);
+  cursor: pointer;
+}
+
+#opt-music-level::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 3px solid #e8452a;
+  border-radius: 50%;
+  background: #fffaf2;
+  box-shadow: 0 2px 6px rgba(22, 46, 82, 0.35);
+  cursor: pointer;
+}
+
+#opt-music-level::-moz-range-track {
+  background: transparent;
+}
+
+#opt-music-level:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+.opt-val {
+  min-width: 3.1em;
+  font-size: 14px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .opt-pace {
@@ -61,6 +114,19 @@
   }
 }
 
+/* Short screens: drop the helper lines under each option and tighten the
+   card, so every row and Done stay on screen. */
+@media (max-height: 700px) {
+  .options-card {
+    gap: 6px;
+    padding: 14px 18px 10px;
+  }
+
+  .options-card .opt-text small {
+    display: none;
+  }
+}
+
 /* Short landscape phones: keep the whole options card, including Done, on screen. */
 @media (max-height: 480px) {
   .options-card {
@@ -88,5 +154,25 @@
 
   .options-card .pace-btn {
     height: 28px;
+  }
+}
+
+/* Short landscape screens: two columns, so every option and Done fit. */
+@media (max-height: 480px) and (min-width: 520px) {
+  .options-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 5px 8px;
+    width: min(640px, 100%);
+  }
+
+  .options-card > h2,
+  .options-card > .start {
+    grid-column: 1 / -1;
+  }
+
+  .options-card .opt-row {
+    min-width: 0;
   }
 }
