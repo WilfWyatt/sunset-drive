@@ -26,7 +26,7 @@ It works on desktop and on a phone.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The glass still picks up reflections from a small painted sky. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The glass still picks up reflections from a small painted sky. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -82,11 +82,29 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 
 In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
 
-The game records each run as you drive. When a run sets a new best for its mode (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that mode. The game saves the ghost in the browser and keeps it for next time. GT Race has no ghost.
+The game records each run as you drive. Each car keeps its own ghost in each of the two modes. When a run sets a new best for that car and mode (best gates or best distance in Sprint, best score or best distance in Score run), that run becomes the ghost for your next run in that car and mode. The game saves the ghost in the browser and keeps it for next time. GT Race and the Daily challenge have no ghost.
+
+## Medals and unlocks
+
+Each car can win three medals in Score run and three in Sprint: **Bronze**, **Silver** and **Gold**. The targets are per car:
+
+- **Score run (points):** Coupe 500 / 750 / 1,000 · GT 550 / 800 / 1,000 · Muscle 450 / 700 / 950.
+- **Sprint (gates):** Coupe 8 / 12 / 16 · GT 8 / 12 / 16 · Muscle 7 / 11 / 15.
+
+When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. GT Race and the Daily challenge give no medals.
+
+The garage shows the medals each car has won, for example **Medals 1/6**, and the best score and best Sprint gates for the chosen car beside the Car type label (for example **Score 520 · Sprint 8**). Cars and colours open as you win medals:
+
+- **Coupe:** open from the start.
+- **GT:** opens at 2 medals in total.
+- **Muscle:** opens at 5 medals in total.
+- **Colours:** the first four colours are open on every car. Lagoon opens at 1 medal with that car, Midnight at 3 and Pearl at 5.
+
+A locked car or colour is dimmed and shows what it needs. Tap it in the garage to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if they are still locked for you.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. GT Race keeps a best place and a best time. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one. On the first run after this update, old shared bests move to the Coupe.
 
 The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
 
@@ -112,7 +130,7 @@ The game saves the options and the sound level in the browser (local storage) an
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
 - **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera, D-pad for menus and A to select. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between the buttons in the start menu, the end card, the pause card and the options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. In Daily, locked pickers are skipped.
+- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between the buttons in the start menu, the end card, the pause card and the options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. Locked cars, locked colours and the Daily pickers are skipped.
 - **Sound with a pad:** any pad press asks to start sound. Chrome lets audio start with the pad alone. If a browser still blocks audio until a real tap or key press, a note on the screen says so, and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it. The **Vibration and rumble** option turns it off.
 - **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble. The **Vibration and rumble** option turns it off.
