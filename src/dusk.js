@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU, clamp, mulberry32 } from './track.js';
+import { TAU, clamp, mulberry32, activeCourse } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Dusk: the sun drops from day to night as a run goes on             */
@@ -355,8 +355,22 @@ export function createDusk(scene, { hemi, sunLight }) {
   const sheen = new THREE.Color(1, 1, 1);
   let lastHex = '';
 
+  // The menu selects the course on the track; the sky, light and shade
+  // follow the active course. Each course's sky paintings are made on
+  // first use and kept for the next switch back.
+  function followCourse() {
+    const next = PALETTES[activeCourse().id] || PALETTES.hills;
+    if (next === pal) return;
+    pal = next;
+    textures = skies(pal);
+    backMat.map = textures[0];
+    frontMat.map = textures[1];
+    lastHex = '';
+  }
+
   // `rain` runs 0 .. 1 with the rain: it dims the light and closes in the haze.
   function update(dusk, rain = 0) {
+    followCourse();
     const d = clamp(dusk, 0, 1);
     const r = clamp(rain, 0, 1);
 
@@ -390,17 +404,5 @@ export function createDusk(scene, { hemi, sunLight }) {
     }
   }
 
-  // Swap the sky and light colours for another course. The sky paintings of
-  // each course are made on first use and kept for the next switch back.
-  function setCourse(id) {
-    const next = PALETTES[id] || PALETTES.hills;
-    if (next === pal) return;
-    pal = next;
-    textures = skies(pal);
-    backMat.map = textures[0];
-    frontMat.map = textures[1];
-    lastHex = '';
-  }
-
-  return { sky: group, tint, sheen, update, setCourse };
+  return { sky: group, tint, sheen, update };
 }
