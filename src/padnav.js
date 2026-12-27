@@ -1,0 +1,206 @@
+/* ------------------------------------------------------------------ */
+/*  Pad menu cursor: an orange ring around one button. The D-pad or    */
+/*  left stick moves the ring, A presses the button and B closes the   */
+/*  options panel.                                                     */
+/* ------------------------------------------------------------------ */
+
+export function createPadNav({ isOptionsOpen, closeOptions }) {
+  let navEl = null;
+  let navHold = '';
+  let navRepeat = 0;
+
+  function shown(el) {
+    return Boolean(el) && el.getClientRects().length > 0;
+  }
+
+  // The topmost panel that is open.
+  function navRoot() {
+    if (isOptionsOpen()) return document.getElementById('options');
+    const pauseEl = document.getElementById('pause');
+    if (shown(pauseEl)) return pauseEl;
+    const endEl = document.getElementById('end');
+    if (shown(endEl)) return endEl;
+    if (document.body.classList.contains('menu-open')) return document.getElementById('menu');
+    return null;
+  }
+
+  function navButtons() {
+    const root = navRoot();
+    if (!root) return [];
+    return [...root.querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length > 0);
+  }
+
+  // The start menu moves by rows: the two mode rows, the car types, the
+  // colours, Start and Options. Locked pickers are skipped. Left and right
+  // move inside a row; up and down move to the nearest button in the next row.
+  function menuRows() {
+    const rows = [];
+    const modes = [...document.querySelectorAll('#modes button')];
+    rows.push(modes.slice(0, 2), modes.slice(2, 4));
+    const types = [...document.querySelectorAll('#types button')].filter((b) => !b.disabled);
+    if (types.length) rows.push(types);
+    const colors = [...document.querySelectorAll('#colors button')].filter((b) => !b.disabled);
+    if (colors.length) rows.push(colors);
+    rows.push([document.getElementById('start')]);
+    rows.push([document.getElementById('menu-opt')]);
+    return rows;
+  }
+
+  function markNav(el) {
+    if (navEl === el) return;
+    if (navEl) navEl.classList.remove('pad-focus');
+    navEl = el;
+    if (navEl) navEl.classList.add('pad-focus');
+  }
+
+  function navMoveMenu(dir) {
+    const rows = menuRows();
+    let r = -1;
+    let c = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const k = rows[i].indexOf(navEl);
+      if (k >= 0) {
+        r = i;
+        c = k;
+        break;
+      }
+    }
+    if (r < 0) {
+      // No ring yet: start on the chosen mode.
+      r = 0;
+      c = 0;
+      for (let i = 0; i < 2; i++) {
+        const k = rows[i].findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+        if (k >= 0) {
+          r = i;
+          c = k;
+          break;
+        }
+      }
+    }
+    const row = rows[r];
+    if (dir === 'left' || dir === 'right') {
+      if (row.length > 2) c = (c + (dir === 'left' ? -1 : 1) + row.length) % row.length;
+      else if (dir === 'left') c = Math.max(0, c - 1);
+      else c = Math.min(row.length - 1, c + 1);
+      markNav(row[c]);
+      return;
+    }
+    const r0 = row[c].getBoundingClientRect();
+    const cx = r0.left + r0.width / 2;
+    const step = dir === 'up' ? -1 : 1;
+    for (let i = r + step; i >= 0 && i < rows.length; i += step) {
+      let best = rows[i][0];
+      let bestD = Infinity;
+      for (const b of rows[i]) {
+        const br = b.getBoundingClientRect();
+        const d = Math.abs(br.left + br.width / 2 - cx);
+        if (d < bestD) {
+          bestD = d;
+          best = b;
+        }
+      }
+      markNav(best);
+      return;
+    }
+    markNav(row[c]);
+  }
+
+  // Cards and panels move by direction: pick the nearest button in that
+  // direction, with a penalty for drifting off the line.
+  function navMove(dir) {
+    if (navRoot() === document.getElementById('menu')) {
+      navMoveMenu(dir);
+      return;
+    }
+    const list = navButtons();
+    if (!list.length) {
+      markNav(null);
+      return;
+    }
+    const cur = navEl && list.includes(navEl) ? navEl : list[0];
+    const r0 = cur.getBoundingClientRect();
+    const cx = r0.left + r0.width / 2;
+    const cy = r0.top + r0.height / 2;
+    let best = null;
+    let bestScore = Infinity;
+    for (const b of list) {
+      if (b === cur) continue;
+      const r = b.getBoundingClientRect();
+      const dx = r.left + r.width / 2 - cx;
+      const dy = r.top + r.height / 2 - cy;
+      let primary;
+      let side;
+      if (dir === 'left') {
+        if (dx > -4) continue;
+        primary = -dx;
+        side = Math.abs(dy);
+      } else if (dir === 'right') {
+        if (dx < 4) continue;
+        primary = dx;
+        side = Math.abs(dy);
+      } else if (dir === 'up') {
+        if (dy > -4) continue;
+        primary = -dy;
+        side = Math.abs(dx);
+      } else {
+        if (dy < 4) continue;
+        primary = dy;
+        side = Math.abs(dx);
+      }
+      const score = primary + side * 2.2;
+      if (score < bestScore) {
+        bestScore = score;
+        best = b;
+      }
+    }
+    markNav(best || cur);
+  }
+
+  function navSelect() {
+    const list = navButtons();
+    const el = navEl && list.includes(navEl) ? navEl : list[0] || null;
+    if (!el) return;
+    markNav(el);
+    el.click();
+    // A press can change the panel (Start, Options, Change car). Drop the ring
+    // when its button is gone or locked.
+    if (!navButtons().includes(el)) markNav(null);
+  }
+
+  window.addEventListener(
+    'pointerdown',
+    () => {
+      markNav(null);
+    },
+    { passive: true }
+  );
+
+  return {
+    // Move the ring for a direction held on the pad (repeats while held).
+    move(dir, raw) {
+      if (dir && dir !== navHold) {
+        navMove(dir);
+        navRepeat = 0.36;
+      } else if (dir) {
+        navRepeat -= raw;
+        if (navRepeat <= 0) {
+          navMove(dir);
+          navRepeat = 0.13;
+        }
+      }
+      navHold = dir;
+      if (navEl && !navButtons().includes(navEl)) markNav(null);
+    },
+    reset() {
+      navHold = '';
+      if (navEl) markNav(null);
+    },
+    select() {
+      navSelect();
+    },
+    back() {
+      if (isOptionsOpen()) closeOptions();
+    },
+  };
+}
