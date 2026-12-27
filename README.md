@@ -2,14 +2,14 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through: rain wets the road on Sunset Hills and picks up the glow of the headlights and tail lights, and a dust storm rolls across Desert Dusk and lowers visibility. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through: rain wets the road on Sunset Hills, and a dust storm lowers visibility on Desert Dusk. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
 
 ## Courses
 
 There are two courses: **Sunset Hills** and **Desert Dusk**. Pick one in the **Course** row of the start menu. The game remembers your last course. Both courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
 
-- **Sunset Hills:** the green course. Round trees, pines and bushes stand beside the road, blue-grey hills sit on the skyline, and the sky turns from cool blue to orange and deep blue. Six bends, five hills and five **60** speed signs.
-- **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. The road runs through warm sand, saguaro cacti, warm boulders and dry scrub. The sky turns deep rose and amber, and flat red mesas stand on the horizon. Eight bends, six hills and four **60** speed signs.
+- **Sunset Hills:** the green course. Six bends, five hills and five **60** speed signs.
+- **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. Eight bends, six hills and four **60** speed signs. The sky turns deep rose and amber.
 - **Signs and barriers:** each course has its own bend warning signs, chevron boards, speed signs and red and white barriers, placed to match its own bends.
 - **Weather:** Sunset Hills gets rain and a wet road; Desert Dusk gets a dust storm that lowers visibility and leaves the road dry.
 - **Daily:** the Daily challenge picks the course for the day and locks the Course row.
@@ -32,11 +32,11 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
-- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. When you are not driving, the D-pad or left stick moves a ring between the buttons, A selects, and B closes the options panel.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands by body height, with a one-pixel checker step between bands. The lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe along the lower body and a two-tone roof: a dark tone of the body colour over the cabin with a lighter shade on top. The stripe is cream on darker paints and dark on brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code. The paint is a pixel-art palette texture in shade bands. The lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe along the lower body and a two-tone roof: a dark tone over the cabin with a lighter shade on top. The stripe is cream on darker paints and dark on brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -82,8 +82,8 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 One fixed run for everyone each day. The game uses your device date to pick the daily run: everyone on the same date gets the same car, course and traffic. No server is needed.
 
-- **Today's car:** the start menu picks the daily body and colour for you, and the car type and colour pickers lock while you are in Daily. The menu note shows today's car, colour, course and date.
-- **Today's course:** the daily seed also picks the course for the day. The Course row locks to that road while you are in Daily, and the menu note names it.
+- **Today's car:** the start menu picks the daily body and colour, and the car type and colour pickers lock in Daily. The menu note shows today's car, colour, course and date.
+- **Today's course:** the daily seed also picks the course for the day. The Course row locks to that road in Daily.
 - **Today's traffic:** the traffic cars start at fixed places and follow the same lane changes for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and distance for today only. When the date changes, the daily best starts from zero.
@@ -117,6 +117,12 @@ The garage shows the medals won on the chosen course, for example **Medals 1/9**
 
 A locked car or colour is dimmed and shows what it needs. Tap it in the garage to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if they are still locked for you.
 
+## Driver level and badges
+
+Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
+
+The start menu shows your level, rank and XP bar. Tap it or **Driver** to open the driver card with your stats and eight badges, such as **Gate Runner** (8 gates in one Sprint) and **Champion** (win a GT Race). The end card shows your level and the XP from the run, with a **Level up!** tag at a new rank. The level and badges come from your saved bests and medals, so the backup code keeps them too.
+
 ## Best results
 
 The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
@@ -125,7 +131,7 @@ The game remembers your last mode, course, car type and colour, so the start men
 
 ## Pause and options
 
-- **Pause:** press ESC, press Start on a gamepad, or tap the pause button on the right of the screen. The run stops: the road, clock, rivals, weather and engine sound all hold still. The pause card has four buttons: **Resume** continues the run, **Restart run** starts the same car and mode again from the start line, **Garage** ends the run and goes back to the start menu, and **Options** opens the options panel.
+- **Pause:** press ESC, press Start on a gamepad, or tap the pause button on the right of the screen. The road, clock, rivals and weather hold still. The pause card has four buttons: **Resume** continues the run, **Restart run** starts the same car and mode again from the start line, **Garage** ends the run and goes back to the start menu, and **Options** opens the options panel.
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
   - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
@@ -133,7 +139,7 @@ The game remembers your last mode, course, car type and colour, so the start men
   - **Sound level:** a slider from 0% to 100% sets how loud the engine and effects are. Mute (M or the speaker button) still turns all sound off, music too. Raising the slider above 0% turns mute off.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** a slider from 0% to 100% sets how loud the music is. It starts at 50%.
-  - **Progress:** **Backup code** shows a short code with your bests, medals, unlocks and daily result. **Copy code** copies it, and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts too. Ghosts, options and mute are not in the code. The game reloads after a load or reset.
+  - **Progress:** **Backup code** shows a short code with your bests, medals, unlocks and daily result. **Copy code** copies it, and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts too. Ghosts, options and mute are not in the code. Driver level and badges come from these bests and medals. The game reloads after a load or reset.
 
 The game saves the options in the browser (local storage) and loads them next time.
 
@@ -147,8 +153,8 @@ The game saves the options in the browser (local storage) and loads them next ti
 ## Gamepad and phone feedback
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
-- **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera, D-pad for menus and A to select. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between buttons in the start menu, end card, pause card and options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. Locked pickers are skipped.
+- **Pad hint:** when a gamepad connects, a short hint lists the pad controls. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
+- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between buttons in the start menu, driver card, end card, pause card and options panel. A selects, Start drives or pauses, and B closes the options panel or driver card. Locked pickers are skipped.
 - **Sound with a pad:** any pad press asks to start sound. Chrome allows audio from the pad alone. If a browser still blocks audio until a tap or key press, a note says so, and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it. The **Vibration and rumble** option turns it off.
 - **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble. The **Vibration and rumble** option turns it off.
@@ -164,7 +170,7 @@ The game saves the options in the browser (local storage) and loads them next ti
 
 ## Dusk
 
-Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, the skyline and scenery darken, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills, dusty rose and amber on Desert Dusk, with flat red mesas on its skyline.
+Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills, dusty rose and amber on Desert Dusk, with flat red mesas on its skyline.
 
 - **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they reach across the edge of the road. Traffic cars switch on their lights too.
 - **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
