@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, clamp, elevationAt, mod, sampleX } from './track.js';
+import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, activeCourse, clamp, elevationAt, mod, sampleX } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Wet road: smears of red tail-light glow on the rain-soaked tarmac  */
@@ -122,12 +122,14 @@ export function createWetRoad(scene, traffic) {
   // units. wet runs 0 .. 1 with the rain, night 0 .. 1 with the dusk, and
   // brake 0 .. 1 with the brake lamps. `fog` is the scene fog: the streaks
   // fade with the haze at the same rate as the cars they come from. Road
-  // samples must be up to date.
+  // samples must be up to date. Desert Dusk is a dry road, so no streaks
+  // show there whatever wet says.
   function update(pos, px, wet, night, brake = 0, fog = null) {
     const base = elevationAt(pos);
+    const soaked = activeCourse().id === 'desert' ? 0 : wet;
 
     // Your own tail lamps: a soft red pool and two streaks under the rear.
-    const pAmp = wet * Math.min(1, 0.38 * night + brake * (0.45 + 0.55 * night));
+    const pAmp = soaked * Math.min(1, 0.38 * night + brake * (0.45 + 0.55 * night));
     const pOn = pAmp > 0.01;
     playerMesh.visible = pOn;
     playerMat.opacity = pAmp;
@@ -149,7 +151,7 @@ export function createWetRoad(scene, traffic) {
     // which sits nearer to the camera than the car does. The fog dims a car
     // as it drives into the haze, so its streaks dim at the same rate. The
     // smoothstep curve is the one three.js uses for linear fog.
-    const tAmp = wet * (0.24 + 0.62 * night);
+    const tAmp = soaked * (0.24 + 0.62 * night);
     const fogNear = fog ? fog.near : 0;
     const fogFar = fog ? fog.far : 1e9;
     for (const r of pool) {
