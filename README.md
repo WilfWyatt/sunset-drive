@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are three modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, and **GT Race**, where you race three rival cars over two laps to the finish gate.
+Drive along a sunset road with bends and hills. Pick a mode, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night, and rain starts partway through, so the wet road picks up the glow of the headlights and tail lights. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
 
 ## Play
 
@@ -26,7 +26,7 @@ It works on desktop and on a phone.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint and glass pick up reflections from a small painted sky, so the body has shine and long highlights. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The glass still picks up reflections from a small painted sky. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -67,6 +67,17 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 - The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
 - When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
 
+### Daily challenge
+
+One fixed run for everyone each day. The game uses your device date to pick the daily run: everyone on the same date gets the same car and the same traffic, and no server is needed.
+
+- **Today's car:** the start menu picks the daily body and colour for you, and the car type and colour pickers lock while you are in Daily. The menu note shows today's car and date.
+- **Today's traffic:** the traffic cars start at fixed places for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
+- **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
+- **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
+- **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`, ready to paste in a chat. The card also shows **Best today** and **Best today dist**.
+- **No ghost:** the daily challenge does not record or show a ghost car.
+
 ### Ghost car
 
 In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
@@ -75,7 +86,7 @@ The game records each run as you drive. When a run sets a new best for its mode 
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. GT Race keeps a best place and a best time. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance. Sprint keeps a best gate count and a best distance. GT Race keeps a best place and a best time. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the mode you are in, and the **New best!** tag shows on the end card when you beat one.
 
 The game also remembers your last mode, car type and colour. The next time you open the game, the start menu opens on the same choice.
 
@@ -133,7 +144,7 @@ Rain starts a little after the run begins and gets heavier as the sun sinks. The
 
 The grass and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. The grass tile holds tufts and blades of grass. The tarmac tile adds grain to the road surface. The dusk shade, the darker wet road and the sky sheen all apply on top of the tiles. The trees, bushes and signs are 2D pixel-art sprites.
 
-The cars are not pixel art. Your car and the traffic hatch, van and pickup are 3D models, as described under Cars. The three GT Race rivals drive the same 3D car bodies.
+The car bodies are 3D models with pixel-art paint. The paint uses the same hard-pixel look as the scenery: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic hatch, van and pickup, and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The see-through ghost car uses one pale flat colour.
 
 ## Roadside
 The sides of the road are filled with 2D pixel-art trees, pines and low bushes, up to three rows deep. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
