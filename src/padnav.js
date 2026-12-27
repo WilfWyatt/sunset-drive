@@ -27,7 +27,9 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
   function navButtons() {
     const root = navRoot();
     if (!root) return [];
-    return [...root.querySelectorAll('button')].filter((b) => !b.disabled && b.getClientRects().length > 0);
+    return [...root.querySelectorAll('button')].filter(
+      (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length > 0
+    );
   }
 
   // The start menu moves by rows: the two mode rows, the car types, the
@@ -37,9 +39,10 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     const rows = [];
     const modes = [...document.querySelectorAll('#modes button')];
     rows.push(modes.slice(0, 2), modes.slice(2, 4));
-    const types = [...document.querySelectorAll('#types button')].filter((b) => !b.disabled);
+    const usable = (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true';
+    const types = [...document.querySelectorAll('#types button')].filter(usable);
     if (types.length) rows.push(types);
-    const colors = [...document.querySelectorAll('#colors button')].filter((b) => !b.disabled);
+    const colors = [...document.querySelectorAll('#colors button')].filter(usable);
     if (colors.length) rows.push(colors);
     rows.push([document.getElementById('start')]);
     rows.push([document.getElementById('menu-opt')]);
