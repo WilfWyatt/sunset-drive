@@ -2,7 +2,7 @@ import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
-import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
+import { readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -134,12 +134,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
       btn.disabled = locked;
       btn.classList.toggle('locked', carLock);
       btn.setAttribute('aria-disabled', String(carLock));
+      const onCourse = carMedals(id, recordOf(id));
       if (carLock) {
         const need = carNeeds(id);
         metaFor[id].textContent = `Needs ${need} ${need === 1 ? 'medal' : 'medals'}`;
       } else {
-        metaFor[id].textContent = `Medals ${carMedals(id, recordOf(id))}/${MEDALS_PER_CAR}`;
+        metaFor[id].textContent = `Medals ${onCourse}/${MEDALS_PER_CAR}`;
       }
+      metaFor[id].title = `${courseName(state.course)}: ${onCourse}/${MEDALS_PER_CAR} medals · ${carTotalMedals(id)}/${MEDALS_PER_CAR * COURSES.length} total`;
     }
     colorBtns.forEach((btn, i) => {
       const name = CAR_COLORS[i].name;
@@ -163,7 +165,10 @@ export function createMenu({ state, car, onStart, onLayout }) {
       btn.setAttribute('aria-disabled', String(locked));
     }
     const r = recordOf(state.type);
-    if (carBestEl) carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
+    if (carBestEl) {
+      carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
+      carBestEl.title = `Best on ${courseName(state.course)}`;
+    }
     return total;
   }
 
@@ -230,7 +235,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     if (!colorOpen(garage, state.type, index)) {
       const name = CAR_COLORS[index].name;
       const need = colorNeeds(index);
-      const have = carMedals(state.type, recordOf(state.type));
+      const have = carTotalMedals(state.type);
       menuNoteEl.textContent = `${name} for the ${carName(state.type)} opens at ${need} ${need === 1 ? 'medal' : 'medals'}. You have ${have}.`;
       return;
     }
