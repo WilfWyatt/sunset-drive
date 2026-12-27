@@ -82,6 +82,10 @@ const SUN_POWER = [[0, 2.1], [0.3, 1.95], [0.55, 1.35], [0.78, 0.8], [1, 0.42]];
 
 const PALETTES = { hills: HILLS, desert: DESERT };
 
+// Dust storm haze, keyed by run progress: pale sand by day, deep rose-brown
+// at night. A dust storm mixes this into the fog and the painted sky.
+const DUST_FOG = [[0, '#ead2ac'], [0.3, '#e8b078'], [0.55, '#d28a62'], [0.8, '#8a5c66'], [1, '#3d3450']];
+
 // The sun's path across the sky painting, in pixels.
 const SUN_X = 588;
 const SUN_Y = [[0, 236], [0.25, 244], [0.5, 254], [0.7, 266], [0.85, 282], [1, 300]];
@@ -368,11 +372,14 @@ export function createDusk(scene, { hemi, sunLight }) {
     lastHex = '';
   }
 
-  // `rain` runs 0 .. 1 with the rain: it dims the light and closes in the haze.
+  // `rain` runs 0 .. 1 with the rain or the dust storm: it dims the light and
+  // closes in the haze. On Desert Dusk the storm pulls the haze in harder
+  // and turns it the colour of blowing sand.
   function update(dusk, rain = 0) {
     followCourse();
     const d = clamp(dusk, 0, 1);
     const r = clamp(rain, 0, 1);
+    const dust = pal.id === 'desert';
 
     const f = d * SKY_STAGES;
     const i = Math.min(SKY_STAGES - 1, Math.floor(f));
@@ -386,15 +393,27 @@ export function createDusk(scene, { hemi, sunLight }) {
     hemi.groundColor.copy(stopColor(pal.hemiGround, d));
     hemi.intensity = stopNum(HEMI_POWER, d) * (1 - 0.22 * r);
     sunLight.color.copy(stopColor(pal.sunLight, d));
-    sunLight.intensity = stopNum(SUN_POWER, d) * (1 - 0.5 * r);
+    sunLight.intensity = stopNum(SUN_POWER, d) * (1 - (dust ? 0.64 : 0.5) * r);
 
-    // Fog follows the horizon colour so far hills melt into the sky.
+    // Fog follows the horizon colour so far hills melt into the sky. A dust
+    // storm pushes the fog closer and mixes in the sand colour.
     if (scene.fog) {
       scene.fog.color.copy(stopColor(pal.sky.hz, d));
-      scene.fog.near = 45 - 13 * r;
-      scene.fog.far = 275 - 70 * r;
+      if (dust && r > 0) {
+        scene.fog.color.lerp(stopColor(DUST_FOG, d), 0.82 * r);
+        scene.fog.near = 45 - 24 * r;
+        scene.fog.far = 275 - 140 * r;
+      } else {
+        scene.fog.near = 45 - 13 * r;
+        scene.fog.far = 275 - 70 * r;
+      }
       sheen.copy(scene.fog.color);
     }
+
+    // A dust storm also dims and warms the painted sky, sun and mesas.
+    if (dust && r > 0) backMat.color.copy(_b.setRGB(1, 1, 1)).lerp(stopColor(DUST_FOG, d), 0.6 * r);
+    else backMat.color.setRGB(1, 1, 1);
+    frontMat.color.copy(backMat.color);
 
     stopColor(pal.shade, d);
     const hex = _a.getHexString();
