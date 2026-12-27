@@ -1,5 +1,7 @@
 import { TRACK_LEN } from './track.js';
 import { DAILY_KEY, dayKey, dayName } from './daily.js';
+import { CAR_TYPES, CAR_COLORS } from './car.js';
+import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Run modes, saved bests and the end-of-run card                     */
@@ -22,24 +24,7 @@ export const placeName = (n) => PLACE_NAMES[Math.min(4, Math.max(1, Math.round(n
 
 const LOW_TIME = 10; // the timer turns red below this many seconds
 const M_PER_UNIT = 4 / 3.6; // one road unit is one second at 4 km/h
-const BEST_KEY = 'sunset-drive-best-v1'; // local storage key for the Score run bests
-const SPRINT_KEY = 'sunset-drive-sprint-best-v1'; // ... and for the Sprint bests
-const RACE_KEY = 'sunset-drive-race-best-v1'; // ... and for the GT Race bests
-
-function readBest(key, a, b) {
-  try {
-    const saved = JSON.parse(localStorage.getItem(key) || 'null');
-    if (saved && Number.isFinite(saved[a]) && Number.isFinite(saved[b])) {
-      return {
-        [a]: Math.max(0, Math.round(saved[a])),
-        [b]: Math.max(0, Math.round(saved[b])),
-      };
-    }
-  } catch {
-    /* Storage is blocked, or it holds junk. Start from zero. */
-  }
-  return { [a]: 0, [b]: 0 };
-}
+const RACE_KEY = 'sunset-drive-race-best-v1'; // local storage key for the GT Race bests
 
 function readRaceBest() {
   try {
@@ -143,13 +128,16 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const againLabelEl = document.getElementById('again-label');
   const toMenuBtn = document.getElementById('to-menu');
   const copyBtn = document.getElementById('copy-result');
+  const endMedalEl = document.getElementById('end-medal');
 
-  const best = readBest(BEST_KEY, 'score', 'dist');
-  const sprintBest = readBest(SPRINT_KEY, 'gates', 'dist');
+  const garage = readGarage();
   const raceBest = readRaceBest();
   let dailyToday = dayKey();
   let dailyBest = readDailyBest(dailyToday);
-  const runStartBest = { score: best.score, dist: best.dist, gates: sprintBest.gates, sdist: sprintBest.dist, dscore: 0, ddist: 0 };
+  let record = garage[CAR_TYPES[0].id] || emptyRecord(); // bests for the car in this run
+  const runStartBest = { score: 0, dist: 0, gates: 0, sdist: 0, dscore: 0, ddist: 0 };
+  const runStartMedal = { score: 0, gates: 0 };
+  const runStartOpen = { cars: {}, colors: {} };
   const runStartRace = { place: 0, time: 0 };
   let goalDirty = false;
   let goalSaveT = 0;
@@ -177,10 +165,31 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     dailyDirty = false;
   }
 
+  function recFor(type) {
+    if (!garage[type]) garage[type] = emptyRecord();
+    return garage[type];
+  }
+
+  // Medal chip on the end card: a medal won this run and anything it opened.
+  function medalChip(level, type) {
+    if (!endMedalEl) return;
+    const car = CAR_TYPES.find((t) => t.id === type) || CAR_TYPES[0];
+    const parts = [];
+    if (level > 0) parts.push(`${MEDAL_NAMES[level]} medal!`);
+    for (const t of CAR_TYPES) {
+      if (carOpen(garage, t.id) && !runStartOpen.cars[t.id]) parts.push(`${t.name} unlocked!`);
+    }
+    const before = runStartOpen.colors[type] || [];
+    CAR_COLORS.forEach((c, i) => {
+      if (colorOpen(garage, type, i) && !before[i]) parts.push(`${c.name} for the ${car.name} unlocked!`);
+    });
+    endMedalEl.textContent = parts.join(' · ');
+    endMedalEl.hidden = parts.length === 0;
+  }
+
   function saveBest() {
+    saveGarage(garage);
     try {
-      localStorage.setItem(BEST_KEY, JSON.stringify({ score: best.score, dist: best.dist }));
-      localStorage.setItem(SPRINT_KEY, JSON.stringify({ gates: sprintBest.gates, dist: sprintBest.dist }));
       localStorage.setItem(RACE_KEY, JSON.stringify({ place: raceBest.place, time: raceBest.time }));
       localStorage.setItem(DAILY_KEY, JSON.stringify({ day: dailyBest.day, score: dailyBest.score, dist: dailyBest.dist }));
     } catch {
@@ -221,14 +230,21 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const isDaily = (state) => state.mode === 'daily';
 
   return {
-    best,
-    sprintBest,
     raceBest,
 
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
       flushBest();
       rollDay();
+      record = recFor(state.type);
+      runStartMedal.score = scoreMedal(state.type, record.score);
+      runStartMedal.gates = gatesMedal(state.type, record.gates);
+      runStartOpen.cars = {};
+      runStartOpen.colors = {};
+      for (const t of CAR_TYPES) {
+        runStartOpen.cars[t.id] = carOpen(garage, t.id);
+        runStartOpen.colors[t.id] = CAR_COLORS.map((c, i) => colorOpen(garage, t.id, i));
+      }
       const sprint = isSprint(state);
       const race = state.mode === 'race';
       const daily = isDaily(state);
@@ -238,15 +254,16 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       state.racePlace = 0;
       state.raceWinner = '';
       state.raceOrder = [];
-      runStartBest.score = best.score;
-      runStartBest.dist = best.dist;
-      runStartBest.gates = sprintBest.gates;
-      runStartBest.sdist = sprintBest.dist;
+      runStartBest.score = record.score;
+      runStartBest.dist = record.dist;
+      runStartBest.gates = record.gates;
+      runStartBest.sdist = record.sdist;
       runStartBest.dscore = dailyBest.score;
       runStartBest.ddist = dailyBest.dist;
       runStartRace.place = raceBest.place;
       runStartRace.time = raceBest.time;
       if (copyBtn) copyBtn.hidden = true;
+      if (endMedalEl) endMedalEl.hidden = true;
       lastTime = '';
       lastGoal = -1;
       lastGoalDone = false;
@@ -321,13 +338,13 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           state.timeLeft += SPRINT_BONUS * add;
           if (onGate) onGate(state.gates, add);
         }
-        if (state.gates > sprintBest.gates) {
-          sprintBest.gates = state.gates;
+        if (state.gates > record.gates) {
+          record.gates = state.gates;
           changed = true;
         }
         const distM = Math.floor(state.dist * M_PER_UNIT);
-        if (distM > sprintBest.dist) {
-          sprintBest.dist = distM;
+        if (distM > record.sdist) {
+          record.sdist = distM;
           changed = true;
         }
         if (changed && !sprintDirty) {
@@ -340,7 +357,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         }
       } else {
         const daily = isDaily(state);
-        const b = daily ? dailyBest : best;
+        const b = daily ? dailyBest : record;
         if (state.score > b.score) {
           b.score = state.score;
           changed = true;
@@ -430,16 +447,16 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           lastGoal = state.gates;
           lastFill = fillPct;
         }
-        if (sprintBest.gates !== lastBestScore) {
-          bestScoreValEl.textContent = String(sprintBest.gates);
-          lastBestScore = sprintBest.gates;
+        if (record.gates !== lastBestScore) {
+          bestScoreValEl.textContent = String(record.gates);
+          lastBestScore = record.gates;
         }
-        if (sprintBest.dist !== lastBestDist) {
-          bestDistValEl.textContent = formatDist(sprintBest.dist);
-          lastBestDist = sprintBest.dist;
+        if (record.sdist !== lastBestDist) {
+          bestDistValEl.textContent = formatDist(record.sdist);
+          lastBestDist = record.sdist;
         }
       } else {
-        const b = isDaily(state) ? dailyBest : best;
+        const b = isDaily(state) ? dailyBest : record;
         const goalNow = Math.min(state.score, GOAL_POINTS);
         const done = state.score >= GOAL_POINTS;
         if (goalNow !== lastGoal || done !== lastGoalDone) {
@@ -487,6 +504,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         ['Place', 'Time', 'Best place', 'Best time'].forEach((text, i) => {
           if (statLabelEls[i]) statLabelEls[i].textContent = text;
         });
+        if (endMedalEl) endMedalEl.hidden = true;
         endNewEl.hidden = !newBest;
         endEl.hidden = false;
         againBtn.focus({ preventScroll: true });
@@ -514,31 +532,36 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           copyBtn.textContent = 'Copy result';
           copyBtn.dataset.line = `Sunset Drive Daily · ${dayName(dailyToday)} · ${state.score} pts · ${formatDist(distM)}${reached ? ' · Goal reached!' : ''}`;
         }
+        if (endMedalEl) endMedalEl.hidden = true;
       } else if (sprint) {
-        newBest = sprintBest.gates > runStartBest.gates || sprintBest.dist > runStartBest.sdist;
+        newBest = record.gates > runStartBest.gates || record.sdist > runStartBest.sdist;
         endTitleEl.textContent = 'Sprint over';
         endTitleEl.classList.toggle('done', newBest);
         endNoteEl.textContent = `You reached ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'} and drove ${formatDist(distM)}.`;
         endScoreEl.textContent = String(state.gates);
         endDistEl.textContent = formatDist(distM);
-        endBestScoreEl.textContent = String(sprintBest.gates);
-        endBestDistEl.textContent = formatDist(sprintBest.dist);
+        endBestScoreEl.textContent = String(record.gates);
+        endBestDistEl.textContent = formatDist(record.sdist);
         ['Gates', 'Distance', 'Best gates', 'Best distance'].forEach((text, i) => {
           if (statLabelEls[i]) statLabelEls[i].textContent = text;
         });
+        const gm = gatesMedal(state.type, record.gates);
+        medalChip(gm > runStartMedal.gates ? gm : 0, state.type);
       } else {
         const reached = state.score >= GOAL_POINTS;
-        newBest = best.score > runStartBest.score || best.dist > runStartBest.dist;
+        newBest = record.score > runStartBest.score || record.dist > runStartBest.dist;
         endTitleEl.textContent = reached ? 'Goal reached!' : 'Goal missed';
         endTitleEl.classList.toggle('done', reached);
         endNoteEl.textContent = `You scored ${state.score} of ${GOAL_POINTS} points.`;
         endScoreEl.textContent = String(state.score);
         endDistEl.textContent = formatDist(distM);
-        endBestScoreEl.textContent = String(best.score);
-        endBestDistEl.textContent = formatDist(best.dist);
+        endBestScoreEl.textContent = String(record.score);
+        endBestDistEl.textContent = formatDist(record.dist);
         ['Score', 'Distance', 'Best score', 'Best distance'].forEach((text, i) => {
           if (statLabelEls[i]) statLabelEls[i].textContent = text;
         });
+        const sm = scoreMedal(state.type, record.score);
+        medalChip(sm > runStartMedal.score ? sm : 0, state.type);
       }
       if (copyBtn && !isDaily(state)) copyBtn.hidden = true;
       endNewEl.hidden = !newBest;
