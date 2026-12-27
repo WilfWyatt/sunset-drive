@@ -1,10 +1,14 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
+import { COURSES, DEFAULT_COURSE, activeCourse } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Medals, per-car bests and unlocks for the garage                   */
 /* ------------------------------------------------------------------ */
 
-export const CAR_BEST_KEY = 'sunset-drive-car-best-v1'; // local storage key for per-car bests
+// Bests are kept for each car, mode and course. Older saves held one shared
+// record per car; those records move once to Sunset Hills.
+export const CAR_BEST_KEY = 'sunset-drive-car-best-v2';
+const LEGACY_CAR_BEST_KEY = 'sunset-drive-car-best-v1';
 const SCORE_KEY = 'sunset-drive-best-v1'; // old shared Score bests, moved to the Coupe once
 const SPRINT_KEY = 'sunset-drive-sprint-best-v1'; // old shared Sprint bests
 const RACE_KEY = 'sunset-drive-race-best-v1'; // old shared GT Race bests
@@ -12,7 +16,8 @@ const RACE_KEY = 'sunset-drive-race-best-v1'; // old shared GT Race bests
 // Medal names, lowest first. Zero means no medal yet.
 export const MEDAL_NAMES = ['', 'Bronze', 'Silver', 'Gold'];
 
-// Medals one car can win: three in Score run, three in Sprint and three in GT Race.
+// Medals one car can win on one course: three in Score run, three in Sprint
+// and three in GT Race. Each course has its own set.
 export const MEDALS_PER_CAR = 9;
 
 // Medal targets for each car, in both modes: bronze, silver, gold.
@@ -29,6 +34,8 @@ export const CAR_UNLOCK = { coupe: 0, gt: 2, muscle: 5 };
 // Colours open at a number of medals won with that car. The first four are open.
 export const COLOR_UNLOCK = [0, 0, 0, 0, 1, 3, 5];
 
+const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
+
 export function emptyRecord() {
   return { score: 0, dist: 0, gates: 0, sdist: 0, rplace: 0 };
 }
@@ -44,6 +51,25 @@ function count(v) {
   return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function norm(r) {
+  return {
+    score: count(r.score),
+    dist: count(r.dist),
+    gates: count(r.gates),
+    sdist: count(r.sdist),
+    rplace: count(r.rplace),
+  };
+}
+
+function emptyStore() {
+  const out = {};
+  for (const t of CAR_TYPES) {
+    out[t.id] = {};
+    for (const c of COURSES) out[t.id][c.id] = emptyRecord();
+  }
+  return out;
+}
+
 // Best GT Race finish place from the old shared race record, 1..4 or 0.
 function readOldRacePlace() {
   try {
@@ -57,37 +83,36 @@ function readOldRacePlace() {
   return 0;
 }
 
-// Read the bests for every car. On the first run with per-car records, the old
-// shared bests move to the Coupe, so the other cars can open from them.
-export function readGarage() {
+// Old flat records held one record per car, shared by both courses. Missing
+// GT Race places move the shared best place to the Coupe, as before.
+function flatFromStored(stored) {
+  if (!stored || typeof stored !== 'object') return null;
   const garage = emptyGarage();
+  let oldShape = false;
+  for (const t of CAR_TYPES) {
+    const r = stored[t.id];
+    if (!r || typeof r !== 'object') continue;
+    if (!Number.isFinite(r.rplace)) oldShape = true;
+    garage[t.id] = norm(r);
+  }
+  if (oldShape) {
+    const type = CAR_TYPES[0].id;
+    if (!garage[type].rplace) garage[type].rplace = readOldRacePlace();
+  }
+  return garage;
+}
+
+// Older saves before per-car records: shared bests move to the Coupe once.
+function readLegacyGarage() {
   let stored = null;
   try {
-    stored = JSON.parse(localStorage.getItem(CAR_BEST_KEY) || 'null');
+    stored = JSON.parse(localStorage.getItem(LEGACY_CAR_BEST_KEY) || 'null');
   } catch {
     stored = null;
   }
-  if (stored && typeof stored === 'object') {
-    let oldShape = false;
-    for (const t of CAR_TYPES) {
-      const r = stored[t.id];
-      if (!r || typeof r !== 'object') continue;
-      if (!Number.isFinite(r.rplace)) oldShape = true;
-      garage[t.id] = {
-        score: count(r.score),
-        dist: count(r.dist),
-        gates: count(r.gates),
-        sdist: count(r.sdist),
-        rplace: count(r.rplace),
-      };
-    }
-    // Records saved before GT Race medals move the shared best place to the Coupe.
-    if (oldShape) {
-      const type = CAR_TYPES[0].id;
-      if (!garage[type].rplace) garage[type].rplace = readOldRacePlace();
-    }
-    return garage;
-  }
+  const flat = flatFromStored(stored);
+  if (flat) return flat;
+  const garage = emptyGarage();
   const type = CAR_TYPES[0].id;
   try {
     const old = JSON.parse(localStorage.getItem(SCORE_KEY) || 'null');
@@ -111,12 +136,111 @@ export function readGarage() {
   return garage;
 }
 
-export function saveGarage(garage) {
+let store = null;
+let migrated = false;
+
+function loadStore() {
+  const fresh = emptyStore();
+  let saved = null;
   try {
-    localStorage.setItem(CAR_BEST_KEY, JSON.stringify(garage));
+    saved = JSON.parse(localStorage.getItem(CAR_BEST_KEY) || 'null');
+  } catch {
+    saved = null;
+  }
+  if (saved && typeof saved === 'object') {
+    let nested = false;
+    for (const t of CAR_TYPES) {
+      const by = saved[t.id];
+      if (!by || typeof by !== 'object') continue;
+      for (const c of COURSES) {
+        const r = by[c.id];
+        if (r && typeof r === 'object' && !Array.isArray(r)) {
+          fresh[t.id][c.id] = norm(r);
+          nested = true;
+        }
+      }
+    }
+    if (nested) return fresh;
+    const flat = flatFromStored(saved);
+    if (flat) {
+      migrated = true;
+      for (const t of CAR_TYPES) fresh[t.id][DEFAULT_COURSE] = norm(flat[t.id]);
+      return fresh;
+    }
+  }
+  migrated = true;
+  const flat = readLegacyGarage();
+  for (const t of CAR_TYPES) fresh[t.id][DEFAULT_COURSE] = norm(flat[t.id]);
+  return fresh;
+}
+
+function persist() {
+  try {
+    localStorage.setItem(CAR_BEST_KEY, JSON.stringify(store));
   } catch {
     /* Storage is blocked or full. The game still works without it. */
   }
+}
+
+function data() {
+  if (!store) {
+    store = loadStore();
+    if (migrated) persist();
+  }
+  return store;
+}
+
+function recordFor(type, courseId) {
+  const all = data();
+  if (!all[type]) all[type] = {};
+  if (!all[type][courseId]) all[type][courseId] = emptyRecord();
+  return all[type][courseId];
+}
+
+// A record view for one car that follows the active course. Goal and menu
+// code read and write record.score, record.gates and the other fields as
+// before, and each course keeps its own values.
+function viewFor(type) {
+  return new Proxy(
+    {},
+    {
+      get(_target, prop) {
+        const rec = recordFor(type, activeCourse().id);
+        if (prop === 'toJSON') return () => rec;
+        return rec[prop];
+      },
+      set(_target, prop, value) {
+        const rec = recordFor(type, activeCourse().id);
+        rec[prop] = value;
+        return true;
+      },
+      ownKeys() {
+        return FIELDS;
+      },
+      getOwnPropertyDescriptor(_target, prop) {
+        if (!FIELDS.includes(prop)) return undefined;
+        return {
+          configurable: true,
+          enumerable: true,
+          value: recordFor(type, activeCourse().id)[prop],
+        };
+      },
+    }
+  );
+}
+
+// Read the bests for every car on the active course. The full per-course
+// store is migrated on first use, so old shared records land on Sunset Hills.
+export function readGarage() {
+  data();
+  const garage = {};
+  for (const t of CAR_TYPES) garage[t.id] = viewFor(t.id);
+  return garage;
+}
+
+export function saveGarage() {
+  data();
+  persist();
 }
 
 // Medal level 0 .. 3 for one value and one car.
@@ -149,16 +273,25 @@ export function raceMedal(place) {
   return 0;
 }
 
-// Medals won with one car: up to three in Score run, three in Sprint and
-// three in GT Race.
+// Medals won with one car on one course: up to three in Score run, three in
+// Sprint and three in GT Race.
 export function carMedals(type, record) {
   const r = record || emptyRecord();
   return scoreMedal(type, r.score) + gatesMedal(type, r.gates) + raceMedal(r.rplace);
 }
 
-export function totalMedals(garage) {
+// Medals won with one car on both courses. Unlocks use this total, so a car
+// or colour opened on one road stays open on the other.
+export function carTotalMedals(type) {
+  const by = data()[type] || {};
   let n = 0;
-  for (const t of CAR_TYPES) n += carMedals(t.id, garage[t.id]);
+  for (const c of COURSES) n += carMedals(type, by[c.id]);
+  return n;
+}
+
+export function totalMedals(_garage) {
+  let n = 0;
+  for (const t of CAR_TYPES) n += carTotalMedals(t.id);
   return n;
 }
 
@@ -177,5 +310,5 @@ export function carOpen(garage, type) {
 export function colorOpen(garage, type, index) {
   if (!Number.isInteger(index) || index < 0 || index >= CAR_COLORS.length) return false;
   if (!CAR_TYPES.some((t) => t.id === type)) return false;
-  return carMedals(type, garage[type]) >= colorNeeds(index);
+  return carTotalMedals(type) >= colorNeeds(index);
 }
