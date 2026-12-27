@@ -804,6 +804,46 @@ body.run-over #pad-hint {
   outline-offset: 2px;
 }
 
+/* Sound hint: shown while the browser still blocks audio and a pad player
+   has not tapped or pressed a key yet. */
+#sound-hint {
+  position: fixed;
+  left: 50%;
+  bottom: max(130px, calc(env(safe-area-inset-bottom) + 130px));
+  z-index: 9;
+  max-width: calc(100vw - 32px);
+  padding: 9px 18px 10px;
+  border: 1px solid var(--card-edge);
+  border-radius: 999px;
+  background: rgba(255, 246, 226, 0.96);
+  box-shadow: 0 8px 24px var(--shadow);
+  color: #d6481c;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+#sound-hint[hidden] {
+  display: none;
+}
+
+/* On a tall phone the menu is a bottom sheet, so the note sits at the top. */
+@media (max-width: 760px) and (orientation: portrait) {
+  body.menu-open #sound-hint {
+    top: calc(var(--top) + 4px);
+    bottom: auto;
+  }
+}
+
+/* Pad menu cursor: the orange ring that shows which button A will press. */
+.pad-focus {
+  outline: 3px solid #e8452a;
+  outline-offset: 3px;
+}
+
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
 /* ------------------------------------------------------------------ */
