@@ -303,6 +303,23 @@ export function colorNeeds(index) {
   return COLOR_UNLOCK[index] || 0;
 }
 
+// The next unlock to aim for: the next colour for the chosen car or the next
+// car, whichever needs fewer medals. Returns null when all are open.
+export function nextGoal(type) {
+  const total = totalMedals();
+  const have = carTotalMedals(type);
+  let best = null;
+  for (let i = 0; i < CAR_COLORS.length; i++) {
+    const need = colorNeeds(i);
+    if (need > have && (!best || need < best.need)) best = { kind: 'color', name: CAR_COLORS[i].name, need };
+  }
+  for (const t of CAR_TYPES) {
+    const need = carNeeds(t.id);
+    if (need > total && (!best || need < best.need)) best = { kind: 'car', name: t.name, need };
+  }
+  return best;
+}
+
 export function carOpen(garage, type) {
   return totalMedals(garage) >= carNeeds(type);
 }
