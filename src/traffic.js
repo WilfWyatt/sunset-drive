@@ -10,6 +10,7 @@ import {
   elevationAt,
   sampleX,
 } from './track.js';
+import { makePixelPaint, shadeModel } from './pixelpaint.js';
 
 /* ------------------------------------------------------------------ */
 /*  Slow traffic                                                       */
@@ -57,7 +58,13 @@ function makeMaterials(env) {
   const standard = (opts) => new THREE.MeshStandardMaterial({ envMap: env, ...opts });
   return {
     paint: PAINT_COLORS.map((hex) =>
-      standard({ color: hex, metalness: 0.12, roughness: 0.45, envMapIntensity: 0.26 })
+      standard({
+        map: makePixelPaint(hex),
+        color: 0xffffff,
+        metalness: 0,
+        roughness: 0.62,
+        envMapIntensity: 0.18,
+      })
     ),
     glass: standard({ color: 0x16273a, metalness: 0.3, roughness: 0.1, envMapIntensity: 0.9 }),
     tire: new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.95, metalness: 0 }),
@@ -306,6 +313,7 @@ export function buildTraffic(scene, env) {
       const paint = M.paint[PAINT_POOL[laneIdx][i]];
       const built = builders[kind](M, paint);
       const root = built.group;
+      shadeModel(root, paint);
       root.visible = false;
       scene.add(root);
 
