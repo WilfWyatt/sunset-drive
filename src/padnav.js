@@ -15,6 +15,8 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
 
   // The topmost panel that is open.
   function navRoot() {
+    const drvEl = document.getElementById('driver');
+    if (shown(drvEl)) return drvEl;
     if (isOptionsOpen()) return document.getElementById('options');
     const pauseEl = document.getElementById('pause');
     if (shown(pauseEl)) return pauseEl;
@@ -32,15 +34,15 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     );
   }
 
-  // The start menu moves by rows: the two mode rows, the course row, the car
-  // types, the colours, Start and Options. Locked pickers are skipped. Left
-  // and right move inside a row; up and down move to the nearest button in
-  // the next row.
+  // The start menu moves by rows: the driver chip, the two mode rows, the
+  // course row, the car types, the colours, Start and the menu foot.
   function menuRows() {
     const rows = [];
+    const usable = (b) => Boolean(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length > 0;
+    const chip = document.getElementById('driver-chip');
+    if (usable(chip)) rows.push([chip]);
     const modes = [...document.querySelectorAll('#modes button')];
     rows.push(modes.slice(0, 2), modes.slice(2, 4));
-    const usable = (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true';
     const courses = [...document.querySelectorAll('#courses button')].filter(usable);
     if (courses.length) rows.push(courses);
     const types = [...document.querySelectorAll('#types button')].filter(usable);
@@ -48,7 +50,12 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     const colors = [...document.querySelectorAll('#colors button')].filter(usable);
     if (colors.length) rows.push(colors);
     rows.push([document.getElementById('start')]);
-    rows.push([document.getElementById('menu-opt')]);
+    const foot = [
+      document.getElementById('install-btn'),
+      document.getElementById('menu-driver'),
+      document.getElementById('menu-opt'),
+    ].filter(usable);
+    if (foot.length) rows.push(foot);
     return rows;
   }
 
@@ -75,12 +82,13 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
       // No ring yet: start on the chosen mode.
       r = 0;
       c = 0;
-      for (let i = 0; i < 2; i++) {
-        const k = rows[i].findIndex((b) => b.getAttribute('aria-pressed') === 'true');
+      let found = false;
+      for (let i = 0; i < rows.length && !found; i++) {
+        const k = rows[i].findIndex((b) => b && b.getAttribute('aria-pressed') === 'true');
         if (k >= 0) {
           r = i;
           c = k;
-          break;
+          found = true;
         }
       }
     }
@@ -206,6 +214,12 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
       navSelect();
     },
     back() {
+      const drvEl = document.getElementById('driver');
+      if (shown(drvEl)) {
+        const done = document.getElementById('driver-done');
+        if (done) done.click();
+        return;
+      }
       if (isOptionsOpen()) closeOptions();
     },
   };
