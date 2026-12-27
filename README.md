@@ -2,7 +2,7 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through: rain wets the road on Sunset Hills, so it picks up the glow of the headlights and tail lights, and a dust storm rolls across Desert Dusk and lowers visibility. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through: rain wets the road on Sunset Hills and picks up the glow of the headlights and tail lights, and a dust storm rolls across Desert Dusk and lowers visibility. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
 
 ## Courses
 
@@ -27,7 +27,7 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 - **Brake:** ↓ or S. Touch: **BRAKE**.
 - **Start:** click **Start drive** or press ENTER.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
-- **Mute:** press M, or tap the speaker button. Sound stays off until you turn it back on.
+- **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
@@ -36,7 +36,7 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands by body height: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. On the player cars, a side stripe runs along the lower body and the roof is two-tone: a dark tone of the body colour over the cabin, with a slightly lighter shade on top. The stripe is cream on the darker paints and dark on the brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, door handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The start menu shows the car in its own garage scene: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands by body height, with a one-pixel checker step between bands. The lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe along the lower body and a two-tone roof: a dark tone of the body colour over the cabin with a lighter shade on top. The stripe is cream on darker paints and dark on brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The garage scene has a pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -86,7 +86,7 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 - **Today's traffic:** the traffic cars start at fixed places for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
-- **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`, ready to paste in a chat. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link to the game.
+- **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link to the game.
 - **No ghost:** the daily challenge does not record or show a ghost car.
 
 ### Ghost car
@@ -129,9 +129,11 @@ The game also remembers your last mode, course, car type and colour. The next ti
   - **Reduce screen shake:** when on, the camera shake on grass, crashes and barrier hits is softer. It is off by default.
   - **Vibration and rumble:** when on, a crash or a barrier hit vibrates a phone and rumbles a gamepad. Turn it off to stop both.
   - **Rival pace:** chooses **Easy**, **Normal** or **Fast** for the GT Race rivals. Normal is the default. Easy makes the rivals slower, and Fast makes them faster. The change applies from the next rival move, so it works on a paused race.
-  - **Sound level:** a slider from 0% to 100% sets how loud the game is. Mute (M or the speaker button) still turns all sound off. Raising the slider above 0% turns mute off.
+  - **Sound level:** a slider from 0% to 100% sets how loud the engine and effects are. Mute (M or the speaker button) still turns all sound off, music too. Raising the slider above 0% turns mute off.
+  - **Music:** a switch that turns the music on or off. It is on by default.
+  - **Music level:** a slider from 0% to 100% sets how loud the music is. It starts at 50%.
 
-The game saves the options and the sound level in the browser (local storage) and loads them next time.
+The game saves the options and both levels in the browser (local storage) and loads them next time.
 
 ## Camera views and postcards
 
@@ -185,12 +187,12 @@ On Desert Dusk, a dust storm rises in place of rain. It starts a little after th
 
 ## Pixel art
 
-The ground and road use small pixel-art tiles with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade applies on top of the tiles on both courses; on Sunset Hills, the darker wet road and the sky sheen apply too. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
+The ground and road use small pixel-art tiles with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain. Dusk shade applies on top on both courses; on Sunset Hills, the darker wet road and the sky sheen apply too. The trees, bushes, cacti, rocks, scrub and signs are 2D sprites.
 
-The car bodies are 3D models with pixel-art paint. The paint uses the same hard-pixel look as the scenery: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic hatch, van and pickup, and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The see-through ghost car uses one pale flat colour.
+The car bodies are 3D models with pixel-art paint: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic cars and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The ghost car uses one pale flat colour.
 
 ## Roadside
-The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand, with cacti, rocks and scrub farther out. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car and slow it when hit. The signs, trees and bushes do not block the car.
+The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand and farther out. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car and slow it when hit. The signs, trees and bushes do not block the car.
 
 ## Sound
 
@@ -203,8 +205,9 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
+- **Music:** one synthwave loop with kick, snare, hi-hat, bass, arpeggio and pad. It plays in the garage and on the road.
 
-Sound starts after your first tap, click or key press. Use the speaker button or M to mute, and the **Sound level** slider in Options to set volume. The game remembers both.
+Sound starts after your first tap, click or key press. Use the speaker button or M to mute all sound, the **Sound level** slider in Options to set effects volume, and the **Music** switch and **Music level** slider to set the music. The game remembers all of it.
 
 ## Run locally
 
