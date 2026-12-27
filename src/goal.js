@@ -1,7 +1,7 @@
 import { TRACK_LEN } from './track.js';
 import { DAILY_KEY, dayKey, dayName } from './daily.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
-import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
+import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Run modes, saved bests and the end-of-run card                     */
@@ -136,7 +136,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   let dailyBest = readDailyBest(dailyToday);
   let record = garage[CAR_TYPES[0].id] || emptyRecord(); // bests for the car in this run
   const runStartBest = { score: 0, dist: 0, gates: 0, sdist: 0, dscore: 0, ddist: 0 };
-  const runStartMedal = { score: 0, gates: 0 };
+  const runStartMedal = { score: 0, gates: 0, race: 0 };
   const runStartOpen = { cars: {}, colors: {} };
   const runStartRace = { place: 0, time: 0 };
   let goalDirty = false;
@@ -239,6 +239,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       record = recFor(state.type);
       runStartMedal.score = scoreMedal(state.type, record.score);
       runStartMedal.gates = gatesMedal(state.type, record.gates);
+      runStartMedal.race = raceMedal(record.rplace);
       runStartOpen.cars = {};
       runStartOpen.colors = {};
       for (const t of CAR_TYPES) {
@@ -490,6 +491,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         newBest = runStartRace.place === 0 || place < runStartRace.place || time < runStartRace.time;
         if (raceBest.place === 0 || place < raceBest.place) raceBest.place = place;
         if (raceBest.time <= 0 || time < raceBest.time) raceBest.time = time;
+        // The best place with this car counts towards its GT Race medal.
+        if (record.rplace === 0 || place < record.rplace) record.rplace = place;
         saveBest();
         const suffix = placeName(place);
         if (endKickerEl) endKickerEl.textContent = 'GT Race';
@@ -504,7 +507,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         ['Place', 'Time', 'Best place', 'Best time'].forEach((text, i) => {
           if (statLabelEls[i]) statLabelEls[i].textContent = text;
         });
-        if (endMedalEl) endMedalEl.hidden = true;
+        const rm = raceMedal(record.rplace);
+        medalChip(rm > runStartMedal.race ? rm : 0, state.type);
         endNewEl.hidden = !newBest;
         endEl.hidden = false;
         againBtn.focus({ preventScroll: true });
