@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { clamp, mulberry32 } from './track.js';
+import { clamp, mulberry32, activeCourse } from './track.js';
+import { createDust } from './dust.js';
 
 /* ------------------------------------------------------------------ */
 /*  Rain: streaks of water falling around the camera                   */
@@ -7,6 +8,7 @@ import { clamp, mulberry32 } from './track.js';
 
 // Rain starts a little way into the run and is at full strength before
 // the sun goes down, so the road is wet by the time the lights matter.
+// The same timer drives the dust storm on Desert Dusk, in place of rain.
 const RAIN_START = 0.1; // dusk level where the first drops fall
 const RAIN_SPAN = 0.32; // dusk taken to reach full rain
 
@@ -53,6 +55,7 @@ function makeStreakTexture() {
 }
 
 export function createRain(scene) {
+  const dust = createDust(scene);
   const rand = mulberry32(7143);
   const pos = new Float32Array(DROPS * 3);
   const fall = new Float32Array(DROPS);
@@ -84,9 +87,12 @@ export function createRain(scene) {
   scene.add(points);
 
   // Drops fall and drift with the wind inside a box that follows the camera.
-  // level runs 0 .. 1 with the rain; speed is the car speed, in road units.
+  // level runs 0 .. 1 with the weather; speed is the car speed, in road
+  // units. On Desert Dusk the same level drives the dust storm instead.
   function update(dt, camera, level, speed = 0) {
-    const on = level > 0.01;
+    const dustOn = activeCourse().id === 'desert';
+    dust.update(dt, camera, dustOn ? level : 0, speed);
+    const on = !dustOn && level > 0.01;
     points.visible = on;
     if (!on) return;
     mat.opacity = 0.55 * level;
