@@ -197,6 +197,17 @@
             <output id='opt-volume-val' for='opt-volume'>100%</output>
           </div>
         </div>
+        <div class='opt-row'>
+          <span class='opt-text'><b>Music</b><small>Synthwave loop in the garage and on the road</small></span>
+          <button type='button' id='opt-music' class='switch' role='switch' aria-checked='true' aria-label='Music'><i></i></button>
+        </div>
+        <div class='opt-row opt-volume'>
+          <span class='opt-text'><b>Music level</b><small>How loud the music is</small></span>
+          <div class='opt-volume-row'>
+            <input type='range' id='opt-music-level' min='0' max='100' step='5' value='50' aria-label='Music level' />
+            <output id='opt-music-val' class='opt-val' for='opt-music-level'>50%</output>
+          </div>
+        </div>
         <button type='button' id='options-done' class='start'>
           <span>Done</span>
           <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
