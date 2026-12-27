@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX, COURSES, DEFAULT_COURSE } from './track.js';
+import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX, activeCourse, COURSES, DEFAULT_COURSE } from './track.js';
 import { buildCar, CAR_TYPES } from './car.js';
 
 /* ------------------------------------------------------------------ */
@@ -19,7 +19,8 @@ const MODES = ['sprint', 'goal'];
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
 // Saved runs are keyed by mode, car and course, for example goal:gt:desert.
-const ghostKey = (state) => `${state.mode}:${state.type}:${state.course || DEFAULT_COURSE}`;
+// The menu makes the run's course the active course before the run starts.
+const ghostKey = (state) => `${state.mode}:${state.type}:${activeCourse().id}`;
 
 // One saved run is kept for each car in each mode and on each course, so
 // the ghost matches the car you drive, the road you drive and its bests.
