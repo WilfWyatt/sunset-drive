@@ -1,6 +1,7 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
+import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds } from './medals.js';
 
 /* ------------------------------------------------------------------ */
 /*  Start menu                                                         */
@@ -34,6 +35,7 @@ const MODES = [
 ];
 
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
+const TOTAL_MEDALS = 6; // three in Score run and three in Sprint, for each car
 
 // Read the last mode, car type and colour chosen. Bad or blocked storage
 // falls back to the first choice in each list.
@@ -61,72 +63,153 @@ function savePick(state) {
 }
 
 // Builds the mode, car type and colour pickers, and hides or shows the menu.
-export function createMenu({ state, car, onStart }) {
+export function createMenu({ state, car, onStart, onLayout }) {
   const menuEl = document.getElementById('menu');
   const modesEl = document.getElementById('modes');
   const typesEl = document.getElementById('types');
   const colorsEl = document.getElementById('colors');
   const colorNameEl = document.getElementById('color-name');
+  const carBestEl = document.getElementById('car-best');
   const menuNoteEl = document.getElementById('menu-note');
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
 
   const todayKey = dayKey();
   const todayRide = dailyRide(todayKey);
+  let garage = readGarage();
   let locked = false; // true while the daily car is fixed
 
-  function setLock(on) {
-    locked = on;
-    for (const btn of typesEl.children) btn.disabled = on;
-    for (const btn of colorsEl.children) btn.disabled = on;
+  const recordOf = (id) => garage[id] || emptyRecord();
+  const carName = (id) => (CAR_TYPES.find((t) => t.id === id) || CAR_TYPES[0]).name;
+  const openColor = (type) => {
+    const i = CAR_COLORS.findIndex((c, n) => colorOpen(garage, type, n));
+    return i >= 0 ? i : 0;
+  };
+
+  // The chosen car and colour must be open in the normal modes.
+  function fixPick() {
+    if (!CAR_TYPES.some((t) => carOpen(garage, t.id))) return;
+    if (!CAR_TYPES.some((t) => t.id === state.type) || !carOpen(garage, state.type)) {
+      state.type = (CAR_TYPES.find((t) => carOpen(garage, t.id)) || CAR_TYPES[0]).id;
+    }
+    if (!colorOpen(garage, state.type, state.color)) state.color = openColor(state.type);
   }
 
-  function pickMode(id) {
-    const mode = MODES.find((m) => m.id === id) || MODES[0];
-    state.mode = mode.id;
-    const daily = mode.id === 'daily';
-    setLock(daily);
+  const metaFor = {};
+  const typeBtns = [];
+  const colorBtns = [];
+
+  const modeNote = () => {
+    if (locked) {
+      const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
+      return `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name}. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts.`;
+    }
+    const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
+    return mode.line;
+  };
+
+  // Put the chosen car and colour on the garage model and the buttons.
+  function syncPickers() {
+    car.setStyle(state.type, CAR_COLORS[state.color].hex);
+    colorNameEl.textContent = CAR_COLORS[state.color].name;
+    for (const btn of typeBtns) btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
+    colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
+  }
+
+  // Paint the medal counts, the lock state and the bests for the chosen car.
+  function paintGarage() {
+    const total = totalMedals(garage);
+    for (const btn of typeBtns) {
+      const id = btn.dataset.type;
+      const open = carOpen(garage, id);
+      const carLock = !locked && !open;
+      btn.disabled = locked;
+      btn.classList.toggle('locked', carLock);
+      btn.setAttribute('aria-disabled', String(carLock));
+      if (carLock) {
+        const need = carNeeds(id);
+        metaFor[id].textContent = `Needs ${need} ${need === 1 ? 'medal' : 'medals'}`;
+      } else {
+        metaFor[id].textContent = `Medals ${carMedals(id, recordOf(id))}/${TOTAL_MEDALS}`;
+      }
+    }
+    colorBtns.forEach((btn, i) => {
+      const name = CAR_COLORS[i].name;
+      const open = colorOpen(garage, state.type, i);
+      const colorLock = !locked && !open;
+      btn.disabled = locked;
+      btn.classList.toggle('locked', colorLock);
+      btn.setAttribute('aria-disabled', String(colorLock));
+      if (colorLock) {
+        const need = colorNeeds(i);
+        btn.title = `${name} · opens at ${need} ${need === 1 ? 'medal' : 'medals'} with the ${carName(state.type)}`;
+        btn.setAttribute('aria-label', `${name}, locked until ${need} ${need === 1 ? 'medal' : 'medals'} with the ${carName(state.type)}`);
+      } else {
+        btn.title = name;
+        btn.setAttribute('aria-label', name);
+      }
+    });
+    const r = recordOf(state.type);
+    if (carBestEl) carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
+    return total;
+  }
+
+  // Pick up saved changes (a new best or a new medal) and show the menu.
+  function syncAll() {
+    garage = readGarage();
+    const daily = state.mode === 'daily';
+    locked = daily;
     if (daily) {
-      // Everyone drives the same car today. Show it in the garage and pickers.
       state.type = todayRide.type;
       state.color = todayRide.color;
-      car.setStyle(state.type, CAR_COLORS[state.color].hex);
-      colorNameEl.textContent = CAR_COLORS[state.color].name;
-      for (const btn of typesEl.children) btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
-      [...colorsEl.children].forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
-    }
-    savePick(state);
-    if (daily) {
-      const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
-      menuNoteEl.textContent = `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name}. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts. Copy your result line at the end.`;
     } else {
-      menuNoteEl.textContent = mode.line;
+      fixPick();
     }
+    syncPickers();
+    paintGarage();
+    savePick(state);
+    menuNoteEl.textContent = modeNote();
+    const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : daily ? 'Start daily' : 'Start drive';
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
+    // The menu sheet changes height with the note, so the garage view refits.
+    if (onLayout) onLayout();
+  }
+
+  function pickMode(id) {
+    state.mode = (MODES.find((m) => m.id === id) || MODES[0]).id;
+    syncAll();
   }
 
   function pickType(id) {
     if (locked) return;
-    state.type = id;
-    savePick(state);
-    car.setStyle(state.type, CAR_COLORS[state.color].hex);
-    for (const btn of typesEl.children) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.type === id));
+    const type = CAR_TYPES.find((t) => t.id === id);
+    if (!type) return;
+    garage = readGarage();
+    if (!carOpen(garage, id)) {
+      const need = carNeeds(id);
+      menuNoteEl.textContent = `The ${type.name} opens at ${need} medals. You have ${totalMedals(garage)}.`;
+      return;
     }
+    state.type = id;
+    if (!colorOpen(garage, state.type, state.color)) state.color = openColor(state.type);
+    syncAll();
   }
 
   function pickColor(index) {
     if (locked) return;
+    garage = readGarage();
+    if (!colorOpen(garage, state.type, index)) {
+      const name = CAR_COLORS[index].name;
+      const need = colorNeeds(index);
+      const have = carMedals(state.type, recordOf(state.type));
+      menuNoteEl.textContent = `${name} for the ${carName(state.type)} opens at ${need} ${need === 1 ? 'medal' : 'medals'}. You have ${have}.`;
+      return;
+    }
     state.color = index;
-    savePick(state);
-    car.setStyle(state.type, CAR_COLORS[index].hex);
-    colorNameEl.textContent = CAR_COLORS[index].name;
-    [...colorsEl.children].forEach((btn, i) => {
-      btn.setAttribute('aria-pressed', String(i === index));
-    });
+    syncAll();
   }
 
   for (const mode of MODES) {
@@ -161,10 +244,15 @@ export function createMenu({ state, car, onStart }) {
     const note = document.createElement('span');
     note.className = 'type-note';
     note.textContent = type.note;
+    const meta = document.createElement('span');
+    meta.className = 'type-meta';
+    meta.textContent = '';
 
-    btn.append(name, note);
+    btn.append(name, note, meta);
     btn.addEventListener('click', () => pickType(type.id));
     typesEl.appendChild(btn);
+    typeBtns.push(btn);
+    metaFor[type.id] = meta;
   }
 
   CAR_COLORS.forEach((color, index) => {
@@ -177,12 +265,11 @@ export function createMenu({ state, car, onStart }) {
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', () => pickColor(index));
     colorsEl.appendChild(btn);
+    colorBtns.push(btn);
   });
 
   startBtn.addEventListener('click', onStart);
-  pickMode(state.mode);
-  pickType(state.type);
-  pickColor(state.color);
+  syncAll();
 
   return {
     hide() {
@@ -192,6 +279,10 @@ export function createMenu({ state, car, onStart }) {
     show() {
       menuEl.classList.remove('hide');
       menuEl.inert = false;
+    },
+    // Read new bests and medals again, then repaint the garage pickers.
+    refresh() {
+      syncAll();
     },
   };
 }
