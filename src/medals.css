@@ -1,0 +1,127 @@
+/* Medal slots for the chosen car and the next unlock goal in the garage. */
+.medal-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px 8px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.medal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.medal-row .medal-title {
+  flex: 0 0 auto;
+  gap: 5px;
+}
+
+.medal-row .medal-title b {
+  margin-left: 0;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.medal-groups {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.medal-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.medal-kind {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.medal-pips {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.medal-pip {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(31, 42, 58, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(31, 42, 58, 0.18);
+  transition: background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.medal-pip.won {
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 1px 2px rgba(31, 42, 58, 0.18);
+}
+
+.medal-pip.won:nth-child(1) {
+  background: #bf7436;
+}
+
+.medal-pip.won:nth-child(2) {
+  background: #98a3af;
+}
+
+.medal-pip.won:nth-child(3) {
+  background: #e3a71c;
+}
+
+.next-goal {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #a8471a;
+}
+
+/* Tall, narrow screens: keep the slot row and goal line compact. */
+@media (max-width: 760px) and (orientation: portrait) {
+  .medal-box {
+    gap: 2px;
+    padding: 4px 8px 5px;
+  }
+
+  .medal-row {
+    gap: 5px;
+  }
+
+  .medal-row .medal-title b {
+    font-size: 11px;
+  }
+
+  .medal-groups {
+    gap: 4px;
+  }
+
+  .medal-group {
+    gap: 3px;
+  }
+
+  .medal-kind {
+    font-size: 9px;
+  }
+
+  .medal-pip {
+    width: 7px;
+    height: 7px;
+  }
+
+  .next-goal {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+}
