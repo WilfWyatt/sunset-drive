@@ -87,6 +87,12 @@ function formatRaceTime(sec) {
   return `${m}:${String(s).padStart(2, '0')}.${tenth}`;
 }
 
+// The mode of the run in progress. Traffic reads it to pick Sprint speeds.
+let runMode = 'goal';
+export function currentRunMode() {
+  return runMode;
+}
+
 // Returns the goal helpers. `state` holds mode, score, dist, timeLeft,
 // gates, goalHit and, in a GT Race, raceTime, racePlace and raceOrder.
 export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
@@ -222,6 +228,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
+      runMode = state.mode;
       flushBest();
       rollDay();
       record = recFor(state.type);
