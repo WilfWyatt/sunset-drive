@@ -20,6 +20,7 @@ import { createMenu, readPick } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
+import { createPadNav } from './padnav.js';
 import { dayKey, dayName, dailyRide, dailyTraffic } from './daily.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
@@ -623,7 +624,26 @@ function hidePadHint() {
   padHintTimer = 0;
 }
 
-function pollGamepad() {
+// Pad menu cursor lives in padnav.js. A presses the ringed button and B
+// closes the options panel. The sound note asks for one tap or key while the
+// browser still blocks audio.
+let padA = false;
+let padB = false;
+let soundHintShown = false;
+const soundHintEl = document.getElementById('sound-hint');
+const nav = createPadNav({ isOptionsOpen: () => opts.isOpen(), closeOptions: () => opts.close() });
+
+// A pad press can start audio on its own where the browser counts it as a
+// user gesture. Where it stays blocked, the hint asks for one tap or key.
+function updateSoundHint() {
+  if (!soundHintEl) return;
+  const blocked = sound.isBlocked() && !sound.isMuted();
+  if (blocked === soundHintShown) return;
+  soundHintShown = blocked;
+  soundHintEl.hidden = !blocked;
+}
+
+function pollGamepad(raw = 0) {
   const list = navigator.getGamepads ? navigator.getGamepads() : [];
   let gp = null;
   for (const p of list) {
@@ -645,8 +665,10 @@ function pollGamepad() {
   };
   const held = (i) => val(i) > 0.5;
 
+  const axis = (i) => (gp && gp.axes && gp.axes.length > i ? gp.axes[i] : 0);
+
   // Left stick with a small dead zone, plus the D-pad for full lock.
-  let sx = gp && gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+  let sx = axis(0);
   if (Math.abs(sx) < 0.15) sx = 0;
   else sx = clamp((sx - Math.sign(sx) * 0.15) / 0.85, -1, 1);
   if (held(14)) sx = -1;
@@ -667,8 +689,32 @@ function pollGamepad() {
     if (buttonFor.brake) buttonFor.brake.classList.toggle('on', showBrake);
   }
 
+  const a = held(0);
+  const aHit = a && !padA;
+  padA = a;
+  const b = held(1);
+  const bHit = b && !padB;
+  padB = b;
+
+  // Menu cursor: on in the menu, the end card, the pause card and the options
+  // panel. It is off while driving, where the same stick steers.
+  const navOn = !running || paused || ended || opts.isOpen();
+  let dir = '';
+  if (navOn && gp) {
+    const ax = axis(0);
+    const ay = axis(1);
+    if (held(14) || ax < -0.6) dir = 'left';
+    else if (held(15) || ax > 0.6) dir = 'right';
+    else if (held(12) || ay < -0.6) dir = 'up';
+    else if (held(13) || ay > 0.6) dir = 'down';
+    nav.move(dir, raw);
+  } else {
+    nav.reset();
+  }
+
   // Button edges: Start begins a drive, pauses or resumes one, and closes the
-  // options panel. Y changes the view.
+  // options panel. A presses the ringed menu button and B closes options.
+  // Y changes the view.
   const start = held(9);
   const startHit = start && !padStart;
   if (startHit && gp) {
@@ -678,16 +724,23 @@ function pollGamepad() {
     else startDrive();
   }
   padStart = start;
+  if (navOn && gp) {
+    if (aHit) nav.select();
+    if (bHit) nav.back();
+  }
   const view = held(3);
   const viewHit = view && !padView;
   if (viewHit && running && !ended && !paused) setView(viewIdx + 1);
   padView = view;
 
-  // First use of the pad hides its hint and the keyboard hint.
-  if (pad.gas || pad.brake || pad.steer !== 0 || startHit || viewHit) {
+  // Any pad use asks for sound and hides the hints.
+  const padActive = pad.gas || pad.brake || pad.steer !== 0 || aHit || bHit || startHit || viewHit || dir !== '';
+  if (padActive) {
+    sound.unlock();
     hintEl.classList.add('hide');
     hidePadHint();
   }
+  updateSoundHint();
 }
 
 // Short phone vibration and gamepad rumble on a crash or a barrier hit.
@@ -1222,8 +1275,8 @@ const clock = new THREE.Clock();
 let simT = 0; // scene time; it stops while the run is paused
 
 function animate() {
-  pollGamepad();
   const raw = Math.min(clock.getDelta(), 0.05);
+  pollGamepad(raw);
   // While paused, time stops: no driving, no clock, no rivals, no rain or smoke.
   const dt = paused ? 0 : raw;
   const driving = running && !ended && !paused;
