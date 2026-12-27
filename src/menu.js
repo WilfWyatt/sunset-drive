@@ -1,4 +1,5 @@
 import { CAR_TYPES, CAR_COLORS } from './car.js';
+import { COURSES, DEFAULT_COURSE } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { readGarage, emptyRecord, carMedals, totalMedals, carOpen, colorOpen, carNeeds, colorNeeds, MEDALS_PER_CAR } from './medals.js';
@@ -30,16 +31,16 @@ const MODES = [
     id: 'daily',
     name: 'Daily',
     note: 'Same run for all today',
-    line: `Daily challenge: everyone drives the same car and the same traffic today. Score ${GOAL_POINTS} points in ${RUN_TIME} seconds, then copy your result line.`,
+    line: `Daily challenge: everyone drives the same car, course and traffic today. Score ${GOAL_POINTS} points in ${RUN_TIME} seconds, then copy your result line.`,
   },
 ];
 
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
 
-// Read the last mode, car type and colour chosen. Bad or blocked storage
-// falls back to the first choice in each list.
+// Read the last mode, course, car type and colour chosen. Bad or blocked
+// storage falls back to the first choice in each list.
 export function readPick() {
-  const pick = { mode: MODES[0].id, type: CAR_TYPES[0].id, color: 0 };
+  const pick = { mode: MODES[0].id, type: CAR_TYPES[0].id, color: 0, course: DEFAULT_COURSE };
   try {
     const saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null');
     if (saved && MODES.some((m) => m.id === saved.mode)) pick.mode = saved.mode;
@@ -47,24 +48,28 @@ export function readPick() {
     if (saved && Number.isInteger(saved.color) && saved.color >= 0 && saved.color < CAR_COLORS.length) {
       pick.color = saved.color;
     }
+    if (saved && COURSES.some((c) => c.id === saved.course)) pick.course = saved.course;
   } catch {
     /* The menu still works without storage. */
   }
   return pick;
 }
 
-function savePick(state) {
+// `course` is the player's own course pick. In Daily the course is fixed for
+// the day, so the saved pick stays on the course the player chose themselves.
+function savePick(state, course) {
   try {
-    localStorage.setItem(PICK_KEY, JSON.stringify({ mode: state.mode, type: state.type, color: state.color }));
+    localStorage.setItem(PICK_KEY, JSON.stringify({ mode: state.mode, type: state.type, color: state.color, course }));
   } catch {
     /* The menu still works without storage. */
   }
 }
 
-// Builds the mode, car type and colour pickers, and hides or shows the menu.
+// Builds the mode, course, car type and colour pickers, and hides or shows the menu.
 export function createMenu({ state, car, onStart, onLayout }) {
   const menuEl = document.getElementById('menu');
   const modesEl = document.getElementById('modes');
+  const coursesEl = document.getElementById('courses');
   const typesEl = document.getElementById('types');
   const colorsEl = document.getElementById('colors');
   const colorNameEl = document.getElementById('color-name');
@@ -76,10 +81,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const todayKey = dayKey();
   const todayRide = dailyRide(todayKey);
   let garage = readGarage();
-  let locked = false; // true while the daily car is fixed
+  let locked = false; // true while the daily car and course are fixed
+  let chosenCourse = state.course; // the player's own course pick
 
   const recordOf = (id) => garage[id] || emptyRecord();
   const carName = (id) => (CAR_TYPES.find((t) => t.id === id) || CAR_TYPES[0]).name;
+  const courseName = (id) => (COURSES.find((c) => c.id === id) || COURSES[0]).name;
   const openColor = (type) => {
     const i = CAR_COLORS.findIndex((c, n) => colorOpen(garage, type, n));
     return i >= 0 ? i : 0;
@@ -97,21 +104,23 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const metaFor = {};
   const typeBtns = [];
   const colorBtns = [];
+  const courseBtns = [];
 
   const modeNote = () => {
     if (locked) {
       const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
-      return `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name}. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts.`;
+      return `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name} on the ${courseName(state.course)} course. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts.`;
     }
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     return mode.line;
   };
 
-  // Put the chosen car and colour on the garage model and the buttons.
+  // Put the chosen course, car and colour on the garage model and the buttons.
   function syncPickers() {
     car.setStyle(state.type, CAR_COLORS[state.color].hex);
     colorNameEl.textContent = CAR_COLORS[state.color].name;
     for (const btn of typeBtns) btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
+    for (const btn of courseBtns) btn.setAttribute('aria-pressed', String(btn.dataset.course === state.course));
     colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
   }
 
@@ -148,6 +157,11 @@ export function createMenu({ state, car, onStart, onLayout }) {
         btn.setAttribute('aria-label', name);
       }
     });
+    // The daily challenge locks the course to today's road.
+    for (const btn of courseBtns) {
+      btn.disabled = locked;
+      btn.setAttribute('aria-disabled', String(locked));
+    }
     const r = recordOf(state.type);
     if (carBestEl) carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
     return total;
@@ -161,12 +175,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
     if (daily) {
       state.type = todayRide.type;
       state.color = todayRide.color;
+      state.course = todayRide.course;
     } else {
       fixPick();
+      state.course = chosenCourse;
     }
     syncPickers();
     paintGarage();
-    savePick(state);
+    savePick(state, chosenCourse);
     menuNoteEl.textContent = modeNote();
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : daily ? 'Start daily' : 'Start drive';
@@ -179,6 +195,15 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
   function pickMode(id) {
     state.mode = (MODES.find((m) => m.id === id) || MODES[0]).id;
+    syncAll();
+  }
+
+  function pickCourse(id) {
+    if (locked) return;
+    const course = COURSES.find((c) => c.id === id);
+    if (!course) return;
+    chosenCourse = course.id;
+    state.course = course.id;
     syncAll();
   }
 
@@ -228,6 +253,20 @@ export function createMenu({ state, car, onStart, onLayout }) {
     btn.append(name, note);
     btn.addEventListener('click', () => pickMode(mode.id));
     modesEl.appendChild(btn);
+  }
+
+  for (const course of COURSES) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'course-btn';
+    btn.dataset.course = course.id;
+    btn.title = course.note;
+    btn.setAttribute('aria-label', `${course.name}: ${course.note}`);
+    btn.setAttribute('aria-pressed', 'false');
+    btn.textContent = course.name;
+    btn.addEventListener('click', () => pickCourse(course.id));
+    coursesEl.appendChild(btn);
+    courseBtns.push(btn);
   }
 
   for (const type of CAR_TYPES) {
