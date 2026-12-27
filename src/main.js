@@ -20,6 +20,7 @@ import { createMenu, readPick } from './menu.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
+import { dayKey, dayName, dailyRide, dailyTraffic } from './daily.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
 import { createSound } from './sound.js';
@@ -228,7 +229,7 @@ function setFov(fov) {
 const pick = readPick();
 
 const state = {
-  mode: pick.mode, // 'sprint', 'goal' or 'race'
+  mode: pick.mode, // 'sprint', 'goal', 'race' or 'daily'
   pos: 0,
   speed: 0,
   playerX: 0,
@@ -515,7 +516,12 @@ function postcardLines() {
       return [`${type.name} · ${colour.name}`, `GT Race${place}`];
     }
     if (!ended) {
-      const mode = state.mode === 'sprint' ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}` : `Score run · ${state.score} pts`;
+      const mode =
+        state.mode === 'sprint'
+          ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}`
+          : state.mode === 'daily'
+            ? `Daily · ${state.score} pts`
+            : `Score run · ${state.score} pts`;
       return [`${type.name} · ${colour.name}`, `${mode} · ${formatKm(state.dist)}`];
     }
   }
@@ -779,6 +785,17 @@ function resetRun() {
   state.shake = 0;
   state.dusk = 0;
   if (state.mode === 'race') state.pos = 0;
+  // The daily challenge uses today's car and today's traffic for everyone.
+  // Other modes use the plain traffic layout, the same at the start of every run.
+  const daily = state.mode === 'daily';
+  const today = dayKey();
+  if (daily) {
+    const ride = dailyRide(today);
+    state.type = ride.type;
+    state.color = ride.color;
+    car.setStyle(state.type, CAR_COLORS[state.color].hex);
+  }
+  traffic.reset(daily ? dailyTraffic(today, traffic.cars.length) : null);
   race.reset();
   goal.reset(state);
   ghost.reset(state);
@@ -806,6 +823,7 @@ function beginDrive() {
   ended = false;
   running = true;
   if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
+  else if (state.mode === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
   goal.hide();
   document.body.classList.remove('run-over');
   hintEl.classList.remove('hide');
