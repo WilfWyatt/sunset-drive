@@ -402,7 +402,7 @@ export function buildTraffic(scene, env) {
     },
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
-    // Wet runs 0 .. 11 with the rain: the pools shine brighter on the wet road.
+    // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
     setNight(v, wet = 0) {
       const n = Math.min(1, Math.max(0, v));
       M.head.emissiveIntensity = 0.55 + 2.65 * n;
