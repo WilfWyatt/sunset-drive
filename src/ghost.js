@@ -6,9 +6,9 @@ import { buildCar, CAR_TYPES } from './car.js';
 /*  Ghost car: a see-through car that repeats your best run            */
 /* ------------------------------------------------------------------ */
 
-// In Sprint and Score run, the best run of that mode is recorded as a row
-// of [distance, lateral] samples. A new run plays it back in a ghost car,
-// so you can race yourself. The ghost cannot touch the player or traffic.
+// In Sprint and Score run, the best run of that car and mode is recorded as
+// a row of [distance, lateral] samples. A new run plays it back in a ghost
+// car, so you can race yourself. The ghost cannot touch the player or traffic.
 
 const KEY = 'sunset-drive-ghost-v1'; // local storage key for the saved best runs
 const STEP = 0.1; // seconds between recorded samples (ten per second)
@@ -16,25 +16,35 @@ const MODES = ['sprint', 'goal'];
 
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
-// Read the saved ghosts. Junk or missing data gives an empty store.
+// One saved run is kept for each car in each mode, so the ghost matches the
+// car you drive and its bests. Junk or missing data is skipped.
+function readRec(rec) {
+  if (!rec || typeof rec !== 'object') return null;
+  if (!Number.isFinite(rec.dur) || rec.dur <= 0) return null;
+  const pts = rec.pts;
+  if (!Array.isArray(pts) || pts.length < 4 || pts.length % 2 !== 0) return null;
+  let ok = pts.length <= 60000;
+  for (let i = 0; ok && i < pts.length; i++) {
+    if (!Number.isFinite(pts[i])) ok = false;
+  }
+  if (!ok) return null;
+  const type = CAR_TYPES.some((t) => t.id === rec.type) ? rec.type : CAR_TYPES[0].id;
+  return { type, dur: rec.dur, pts: pts.slice() };
+}
+
 function readStore() {
   const store = {};
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
     if (!saved || typeof saved !== 'object') return store;
     for (const mode of MODES) {
-      const rec = saved[mode];
-      if (!rec || typeof rec !== 'object') continue;
-      if (!Number.isFinite(rec.dur) || rec.dur <= 0) continue;
-      const pts = rec.pts;
-      if (!Array.isArray(pts) || pts.length < 4 || pts.length % 2 !== 0) continue;
-      let ok = pts.length <= 60000;
-      for (let i = 0; ok && i < pts.length; i++) {
-        if (!Number.isFinite(pts[i])) ok = false;
+      // Older saves hold one run per mode; move it to its car.
+      const old = readRec(saved[mode]);
+      if (old) store[`${mode}:${old.type}`] = old;
+      for (const t of CAR_TYPES) {
+        const rec = readRec(saved[`${mode}:${t.id}`]);
+        if (rec) store[`${mode}:${t.id}`] = rec;
       }
-      if (!ok) continue;
-      const type = CAR_TYPES.some((t) => t.id === rec.type) ? rec.type : CAR_TYPES[0].id;
-      store[mode] = { type, dur: rec.dur, pts: pts.slice() };
     }
   } catch {
     /* Storage is blocked, or it holds junk. Start with no ghost. */
@@ -102,11 +112,11 @@ export function buildGhost(scene, env) {
       return active;
     },
 
-    // Start a new run: load the ghost for the mode and clear the recording.
+    // Start a new run: load the ghost for this mode and car, and clear the recording.
     reset(state) {
-      const mode = state.mode;
-      const playable = MODES.includes(mode);
-      rec = playable && store[mode] ? store[mode] : null;
+      const playable = MODES.includes(state.mode);
+      const key = `${state.mode}:${state.type}`;
+      rec = playable && store[key] ? store[key] : null;
       active = Boolean(rec);
       startPos = state.pos;
       t = 0;
@@ -139,15 +149,14 @@ export function buildGhost(scene, env) {
       }
     },
 
-    // Called when a run ends. A run that sets a new best for its mode
-    // becomes the ghost for next time.
+    // Called when a run ends. A run that sets a new best for its car and
+    // mode becomes the ghost for next time.
     finish(state, newBest) {
       if (!recording) return false;
       recording = false;
-      const mode = state.mode;
-      if (!newBest || !MODES.includes(mode)) return false;
+      if (!newBest || !MODES.includes(state.mode)) return false;
       pts.push(state.dist, state.playerX);
-      store[mode] = { type: state.type, dur: Math.max(recT, 0.001), pts };
+      store[`${state.mode}:${state.type}`] = { type: state.type, dur: Math.max(recT, 0.001), pts };
       writeStore(store);
       return true;
     },
