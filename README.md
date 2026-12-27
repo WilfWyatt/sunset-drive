@@ -18,7 +18,7 @@ There are two courses: **Sunset Hills** and **Desert Dusk**. Pick one in the **C
 
 Open **https://wilfwyatt.github.io/sunset-drive/**
 
-It works on desktop and on a phone.
+It works on desktop and on a phone. To add it to your home screen, use your browser menu or tap **Install app** in the start menu when it shows. After the first visit, it plays offline.
 
 ## Controls
 
@@ -29,14 +29,14 @@ It works on desktop and on a phone.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. Sound stays off until you turn it back on.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
-- **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving.
+- **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
 - **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. When you are not driving, the D-pad or left stick moves a ring between the buttons, A selects, and B closes the options panel.
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The glass still picks up reflections from a small painted sky. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. On the player cars, a side stripe runs along the lower body and the roof is two-tone: a dark tone of the body colour over the cabin, with a slightly lighter shade on top. The stripe is cream on the darker paints and dark on the brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, door handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The body you pick in the start menu is the car you drive. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. On the player cars, a side stripe runs along the lower body and the roof is two-tone: a dark tone of the body colour over the cabin, with a slightly lighter shade on top. The stripe is cream on the darker paints and dark on the brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, door handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -86,7 +86,7 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 - **Today's traffic:** the traffic cars start at fixed places for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
-- **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`, ready to paste in a chat. The card also shows **Best today** and **Best today dist**.
+- **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`, ready to paste in a chat. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link to the game.
 - **No ghost:** the daily challenge does not record or show a ghost car.
 
 ### Ghost car
@@ -118,7 +118,7 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time, and a best place for each car for its race medal. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one. On the first run after per-car records, old shared bests move to the Coupe, and so does the shared GT Race best place.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time, and a best place for each car for its race medal. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one.
 
 The game also remembers your last mode, course, car type and colour. The next time you open the game, the start menu opens on the same choice. In Daily, the Course row shows the daily course, and your own course pick is kept for the other modes.
 
@@ -185,12 +185,12 @@ On Desert Dusk, a dust storm rises in place of rain. It starts a little after th
 
 ## Pixel art
 
-The ground and the road are drawn from small pixel-art tiles. Each texel is a hard block of colour, drawn with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade applies on top of the tiles on both courses; on Sunset Hills, the darker wet road and the sky sheen apply too. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
+The ground and road use small pixel-art tiles with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades of grass; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains. The tarmac tile adds grain to the road surface. The dusk shade applies on top of the tiles on both courses; on Sunset Hills, the darker wet road and the sky sheen apply too. The trees, bushes, cacti, rocks, scrub and signs are 2D pixel-art sprites.
 
 The car bodies are 3D models with pixel-art paint. The paint uses the same hard-pixel look as the scenery: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic hatch, van and pickup, and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The see-through ghost car uses one pale flat colour.
 
 ## Roadside
-The sides of the road are filled with 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand, with cacti, rocks and scrub farther out. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car sideways: it cannot drive through them, and it loses speed when it hits one. The signs, trees and bushes do not block the car.
+The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand, with cacti, rocks and scrub farther out. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. The bend barriers stop the car and slow it when hit. The signs, trees and bushes do not block the car.
 
 ## Sound
 
@@ -204,7 +204,7 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
 
-The browser starts sound after your first tap, click or key press. Use the speaker button or the M key to mute and unmute. The game remembers the setting. Use the **Sound level** slider in Options to set how loud the game is.
+Sound starts after your first tap, click or key press. Use the speaker button or M to mute, and the **Sound level** slider in Options to set volume. The game remembers both.
 
 ## Run locally
 
