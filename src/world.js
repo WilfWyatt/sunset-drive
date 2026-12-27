@@ -410,8 +410,9 @@ function buildRoad(scene) {
 /* ------------------------------------------------------------------ */
 
 // `tint` is the dusk colour multiplier for the road, barriers and sprites.
-// `wet` runs 0 .. 1 with the rain; `sheen` is the sky colour the wet road
-// mirrors near the horizon.
+// `wet` runs 0 .. 1 with the rain on Sunset Hills; Desert Dusk is a dry road,
+// so wet is ignored there. `sheen` is the sky colour the wet road mirrors
+// near the horizon.
 export function buildWorld(scene, renderer) {
   const updateRoad = buildRoad(scene);
   const ground = buildGround(scene, renderer);
@@ -432,7 +433,7 @@ export function buildWorld(scene, renderer) {
     update(pos, tint, wet = 0, sheen = null) {
       followCourse();
       computeSamples(pos);
-      updateRoad(pos, tint, wet, sheen);
+      updateRoad(pos, tint, courseId === 'desert' ? 0 : wet, sheen);
       ground.update(pos);
       scenery.update(pos, tint);
     },
