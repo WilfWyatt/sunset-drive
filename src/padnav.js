@@ -32,14 +32,17 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     );
   }
 
-  // The start menu moves by rows: the two mode rows, the car types, the
-  // colours, Start and Options. Locked pickers are skipped. Left and right
-  // move inside a row; up and down move to the nearest button in the next row.
+  // The start menu moves by rows: the two mode rows, the course row, the car
+  // types, the colours, Start and Options. Locked pickers are skipped. Left
+  // and right move inside a row; up and down move to the nearest button in
+  // the next row.
   function menuRows() {
     const rows = [];
     const modes = [...document.querySelectorAll('#modes button')];
     rows.push(modes.slice(0, 2), modes.slice(2, 4));
     const usable = (b) => !b.disabled && b.getAttribute('aria-disabled') !== 'true';
+    const courses = [...document.querySelectorAll('#courses button')].filter(usable);
+    if (courses.length) rows.push(courses);
     const types = [...document.querySelectorAll('#types button')].filter(usable);
     if (types.length) rows.push(types);
     const colors = [...document.querySelectorAll('#colors button')].filter(usable);
