@@ -300,5 +300,7 @@ export function createSound(initialVolume = 1) {
     setVolume,
     getVolume: () => level,
     isMuted: () => muted,
+    // True when the context exists but the browser still blocks it.
+    isBlocked: () => Boolean(ctx) && ctx.state !== 'running',
   };
 }
