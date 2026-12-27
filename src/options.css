@@ -176,3 +176,122 @@
     min-width: 0;
   }
 }
+
+/* ------------------------------------------------------------------ */
+/*  Progress: backup code and reset progress                           */
+/* ------------------------------------------------------------------ */
+
+.opt-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 12px 10px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.opt-head {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.progress-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.progress-row .pill {
+  height: 40px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
+.pill.danger {
+  border-color: rgba(196, 58, 24, 0.3);
+  color: #b5341f;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.pill.danger:hover {
+  background: rgba(255, 236, 230, 0.95);
+}
+
+.pill:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.progress-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.progress-box[hidden],
+.backup-msg[hidden] {
+  display: none;
+}
+
+#backup-code {
+  width: 100%;
+  min-height: 62px;
+  padding: 8px 10px;
+  border: 1px solid rgba(31, 42, 58, 0.16);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ink);
+  font: inherit;
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+
+#backup-code:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+.backup-msg {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.3;
+  color: var(--ink-soft);
+}
+
+.backup-msg[data-tone='ok'] {
+  color: #1f7a4d;
+}
+
+.backup-msg[data-tone='bad'] {
+  color: #b5341f;
+}
+
+@media (max-height: 480px) {
+  .options-card .opt-progress {
+    gap: 5px;
+    padding: 6px 10px 7px;
+  }
+
+  .options-card .progress-row .pill {
+    height: 32px;
+  }
+
+  .options-card #backup-code {
+    min-height: 48px;
+  }
+}
+
+@media (max-height: 480px) and (min-width: 520px) {
+  .options-card > .opt-progress {
+    grid-column: 1 / -1;
+  }
+}
