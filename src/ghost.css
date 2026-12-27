@@ -1,0 +1,18 @@
+/* Ghost gap readout, shown beside the bests in Sprint and Score run. */
+#ghost-gap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+}
+
+#ghost-gap[hidden] {
+  display: none;
+}
+
+#ghost-gap[data-tone='ahead'] b {
+  color: #1c8a4f;
+}
+
+#ghost-gap[data-tone='behind'] b {
+  color: #d2341c;
+}
