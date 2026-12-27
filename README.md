@@ -73,13 +73,10 @@ Race three computer rivals over 2 laps, from day into night. You start on the ba
 
 Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
-The timer counts down at the top of the screen. It turns red in the last 10 seconds.
-
-The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
-
-The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
-
-When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
+- The timer counts down at the top of the screen. It turns red in the last 10 seconds.
+- The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
+- The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
+- When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
 
 ### Daily challenge
 
