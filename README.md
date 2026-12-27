@@ -36,11 +36,11 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands by body height, with a one-pixel checker step between bands. The lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe along the lower body and a two-tone roof: a dark tone of the body colour over the cabin with a lighter shade on top. The stripe is cream on darker paints and dark on brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The garage scene has a pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands by body height, with a one-pixel checker step between bands. The lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe along the lower body and a two-tone roof: a dark tone of the body colour over the cabin with a lighter shade on top. The stripe is cream on darker paints and dark on brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag across the garage view to spin the car; let go to let it coast to a stop.
 
 ## Traffic and score
 
-Slow cars, vans and pickups drive in all three lanes. They are slower than you, so weave past them.
+Slow cars, vans and pickups drive in all three lanes. They are slower than you, so weave past them. Cars blink an amber indicator, then change lanes slowly. Their brake lights glow when they slow for traffic.
 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.
@@ -54,6 +54,7 @@ Pick a mode at the start menu.
 
 Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed points on the loop: two striped posts and a **CHECKPOINT** banner. The gate on the start line stays hidden at the start of a run, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
+- **Faster traffic:** three cars drive faster than the rest and pass slower cars.
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road: rain on Sunset Hills, a dust storm on Desert Dusk.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
 - The end card shows the gates reached, the distance driven, and your best results. Choose **Drive again** or **Change car**.
@@ -83,7 +84,7 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 
 - **Today's car:** the start menu picks the daily body and colour for you, and the car type and colour pickers lock while you are in Daily. The menu note shows today's car, colour, course and date.
 - **Today's course:** the daily seed also picks the course for the day. The Course row locks to that road while you are in Daily, and the menu note names it.
-- **Today's traffic:** the traffic cars start at fixed places for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
+- **Today's traffic:** the traffic cars start at fixed places and follow the same lane changes for the day, so the same gaps and passes are there for everyone. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and best distance for today only in the browser. When the date changes, the daily best starts again from zero.
 - **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link to the game.
@@ -93,9 +94,9 @@ One fixed run for everyone each day. The game uses your device date to pick the 
 
 In Sprint and Score run, a see-through car drives your best run beside you, so you can race yourself. It starts on the line with you and follows the same line and speed as your best run, without lights, smoke or sound. The ghost cannot crash into you or block you.
 
-While you drive in Sprint or Score run on either course, the panel at the top of the screen shows how far ahead of or behind the ghost you are, in metres, for example **Ghost Ahead 24 m** or **Ghost Behind 8 m**. It shows **Even** when you are level with the ghost.
+In Sprint and Score run, the top panel shows your gap to the ghost in metres, for example **Ghost Ahead 24 m** or **Ghost Behind 8 m**. It shows **Even** when you are level with the ghost.
 
-Each car keeps its own ghost in each mode and on each course, so a ghost from Desert Dusk never plays on Sunset Hills. When a run sets a new best for that car, mode and course (best gates or distance in Sprint, best score or distance in Score run), that run becomes the ghost for your next run. The ghost is saved in the browser for next time. Ghosts saved before Desert Dusk was added still play on Sunset Hills. GT Race and the Daily challenge have no ghost.
+Each car keeps its own ghost in each mode and on each course, so a ghost from Desert Dusk never plays on Sunset Hills. When a run sets a new best for that car, mode and course (best gates or distance in Sprint, best score or distance in Score run), that run becomes the ghost for your next run. The ghost is saved in the browser for next time. GT Race and the Daily challenge have no ghost.
 
 ## Medals and unlocks
 
@@ -133,7 +134,7 @@ The game also remembers your last mode, course, car type and colour. The next ti
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** a slider from 0% to 100% sets how loud the music is. It starts at 50%.
 
-The game saves the options and both levels in the browser (local storage) and loads them next time.
+The game saves the options and levels in the browser (local storage) and loads them next time.
 
 ## Camera views and postcards
 
@@ -153,7 +154,7 @@ The game saves the options and both levels in the browser (local storage) and lo
 
 ## Handling
 
-- **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h for the Coupe, 192 km/h for the GT and 176 km/h for the Muscle. In the start menu, the note under each body name sums up how it drives.
+- **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h for the Coupe, 192 km/h for the GT and 176 km/h for the Muscle. The menu note under each body sums up how it drives.
 - **Steering:** the wheel is analogue. A small push of the slider gives a gentle turn, and the full width gives full lock; arrow keys are always full lock. The car keeps some of its sideways speed, so it slides a little before it takes the line you ask for.
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
@@ -207,7 +208,7 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
 - **Music:** one synthwave loop with kick, snare, hi-hat, bass, arpeggio and pad. It plays in the garage and on the road.
 
-Sound starts after your first tap, click or key press. Use the speaker button or M to mute all sound, the **Sound level** slider in Options to set effects volume, and the **Music** switch and **Music level** slider to set the music. The game remembers all of it.
+Sound starts after your first tap, click or key press. Use the speaker button or M to mute all sound, the **Sound level** slider to set effects volume, and the **Music** switch and **Music level** slider to set the music. The game remembers them.
 
 ## Run locally
 
