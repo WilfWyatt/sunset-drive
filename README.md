@@ -22,7 +22,7 @@ It works on desktop and on a phone.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving.
 - **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
-- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. When you are not driving, the D-pad or left stick moves a ring between the buttons, A selects, and B closes the options panel.
 
 ## Cars
 
@@ -111,7 +111,9 @@ The game saves the options and the sound level in the browser (local storage) an
 ## Gamepad and phone feedback
 
 - **Gamepad:** the game reads any standard gamepad that the browser reports. The controls work in the garage and while driving, so Start can begin a run from the start menu or from the end card. While a pad holds gas or brake, the matching touch button lights up.
-- **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
+- **Pad hint:** when a gamepad connects, a short hint lists the pad controls: left stick to steer, RT to go, LT to brake, Start to drive and Y for the camera, D-pad for menus and A to select. The hint goes away after the first pad use, after nine seconds, or when the pad is unplugged.
+- **Pad menu:** when no run is active, the D-pad or left stick moves an orange ring between the buttons in the start menu, the end card, the pause card and the options panel. A selects the ringed button, Start drives or pauses, and B closes the options panel. In Daily, locked pickers are skipped.
+- **Sound with a pad:** any pad press asks to start sound. Chrome lets audio start with the pad alone. If a browser still blocks audio until a real tap or key press, a note on the screen says so, and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration, and a brush with a bend barrier gives a lighter one. Browsers that do not support vibration skip it. The **Vibration and rumble** option turns it off.
 - **Gamepad rumble:** on a gamepad that supports it, a crash and a barrier hit give a short rumble. The **Vibration and rumble** option turns it off.
 
