@@ -36,7 +36,7 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. Each body has a windscreen, side windows and a rear window. On the player cars, a side stripe runs along the lower body and the roof is two-tone: a dark tone of the body colour over the cabin, with a slightly lighter shade on top. The stripe is cream on the darker paints and dark on the brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, door handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. The camera looks down at the car from its front-right side. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each one comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is the balanced car. The GT has the highest top speed and the most grip, but its steering is heavier and it is slow off the line. The Muscle has the strongest launch, but it grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code from shaped panels: paint, glass, chrome, rubber, rims and a number plate. The paint is a pixel-art palette texture in shade bands that follow the height of the body: deep shadow under the sills, shade on the lower body, the body colour on the main panels, then light and highlight on the cabin, roof and wings, with a one-pixel checker step between bands. The tail lamps, brake lamps, spoilers, exhausts and rear wings differ on each body. On the player cars, a side stripe runs along the lower body and the roof is two-tone: a dark tone of the body colour over the cabin, with a slightly lighter shade on top. The stripe is cream on the darker paints and dark on the brighter paints. The front end has headlights, a grille with a chrome badge, and each body has its own rim: five slim spokes on the Coupe, six split spokes with a chrome lip on the GT, and five wide chrome spokes on the Muscle. Door seams, door handles, side vents and a rear badge finish the body, and the Muscle has a hood scoop. The start menu shows the car in a garage scene of its own: pale wall, concrete floor, roller door, hanging lamps, tool chest, tyre stack and paint shelf. Drag left or right across the garage view to spin the car around, and let go to let it coast to a stop.
 
 ## Traffic and score
 
@@ -99,7 +99,7 @@ The game records each run as you drive. Each car keeps its own ghost in each of 
 
 ## Medals and unlocks
 
-Each car can win nine medals: three in Score run, three in Sprint and three in GT Race. Each set has **Bronze**, **Silver** and **Gold**. The targets are per car:
+Each car can win nine medals on each course: three in Score run, three in Sprint and three in GT Race. Each set has **Bronze**, **Silver** and **Gold**. The targets are per car:
 
 - **Score run (points):** Coupe 500 / 750 / 1,000 · GT 550 / 800 / 1,000 · Muscle 450 / 700 / 950.
 - **Sprint (gates):** Coupe 8 / 12 / 16 · GT 8 / 12 / 16 · Muscle 7 / 11 / 15.
@@ -107,7 +107,7 @@ Each car can win nine medals: three in Score run, three in Sprint and three in G
 
 When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. The Daily challenge gives no medals.
 
-The garage shows the medals each car has won, for example **Medals 1/9**, and the best score and best Sprint gates for the chosen car beside the Car type label (for example **Score 520 · Sprint 8**). Cars and colours open as you win medals:
+The garage shows the medals won on the chosen course, for example **Medals 1/9**, and the best score and best Sprint gates for the chosen car on that course beside the Car type label (for example **Score 520 · Sprint 8**). Car and colour unlocks count medals from both courses.
 
 - **Coupe:** open from the start.
 - **GT:** opens at 2 medals in total.
@@ -118,7 +118,7 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car. Sprint keeps a best gate count and a best distance for each car. GT Race keeps a best place and a best time, and a best place for each car for its race medal. The Daily challenge keeps a best score and a best distance for today only. The top of the screen shows the bests for the car and mode you are in, and the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run keeps a best score and a best distance for each car on each course. Sprint keeps a best gate count and a best distance for each car on each course. GT Race keeps a best place and a best time, and a best place for each car on each course for its race medal. The Daily challenge keeps a best score and a best distance for today only. Old bests count on Sunset Hills. The top of the screen shows the bests for the car, mode and course you are in, and the **New best!** tag shows on the end card when you beat one.
 
 The game also remembers your last mode, course, car type and colour. The next time you open the game, the start menu opens on the same choice. In Daily, the Course row shows the daily course, and your own course pick is kept for the other modes.
 
