@@ -954,7 +954,7 @@ body.run-over #pad-hint {
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -1006,6 +1006,22 @@ body.run-over #pad-hint {
 
 .type:active {
   transform: scale(0.98);
+}
+
+/* The daily challenge locks the car pickers to today's ride. */
+.type:disabled,
+.swatch:disabled {
+  cursor: default;
+}
+
+.type:disabled:not([aria-pressed='true']),
+.swatch:disabled:not([aria-pressed='true']) {
+  opacity: 0.4;
+}
+
+.type:disabled:hover,
+.swatch:disabled:hover {
+  filter: none;
 }
 
 .colors {
@@ -1234,6 +1250,15 @@ body.run-over #pad-hint {
 .ghost:hover {
   background: rgba(31, 42, 58, 0.07);
   color: var(--ink);
+}
+
+#copy-result {
+  width: 100%;
+  flex-shrink: 0;
+}
+
+#copy-result[hidden] {
+  display: none;
 }
 
 .ghost:focus-visible {
@@ -1534,8 +1559,8 @@ body.run-over #hint {
     max-height: 58vh;
     overflow-y: auto;
     transform: none;
-    gap: 13px;
-    padding: 18px 18px 16px;
+    gap: 10px;
+    padding: 15px 18px 13px;
     border-radius: 26px;
   }
 
@@ -1545,6 +1570,10 @@ body.run-over #hint {
 
   .menu-note {
     font-size: 12.5px;
+  }
+
+  .menu-tip {
+    display: none;
   }
 
   .type {
