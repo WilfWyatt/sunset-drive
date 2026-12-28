@@ -41,6 +41,8 @@ const BADGES = [
   { id: 'podium', name: 'Podium', note: 'Finish top 3 in GT Race', test: (s) => s.bestPlace > 0 && s.bestPlace <= 3 },
   { id: 'champion', name: 'Champion', note: 'Win a GT Race', test: (s) => s.bestPlace === 1 },
   { id: 'desert', name: 'Desert Explorer', note: 'Set a best on Desert Dusk', test: (s) => s.desertBest },
+  { id: 'forest', name: 'Forest Ranger', note: 'Set a best on Forest Road', test: (s) => s.forestBest },
+  { id: 'tundra', name: 'Tundra Trekker', note: 'Set a best on Frozen Tundra', test: (s) => s.tundraBest },
   { id: 'garage', name: 'Full Garage', note: 'Open all three cars', test: (s) => s.carsOpen >= CAR_TYPES.length },
   { id: 'medals', name: 'Medal Collector', note: 'Win 20 medals in total', test: (s) => s.medals >= 20 },
 ];
@@ -91,6 +93,8 @@ export function readDriverProgress() {
     bestPlace: 0,
     anyBest: false,
     desertBest: false,
+    forestBest: false,
+    tundraBest: false,
   };
   const carMedalTotals = {};
   for (const t of CAR_TYPES) {
@@ -116,6 +120,8 @@ export function readDriverProgress() {
       const hasBest = score > 0 || gates > 0 || dist >= 100 || sdist >= 100 || place > 0;
       if (hasBest) s.anyBest = true;
       if (c.id === 'desert' && hasBest) s.desertBest = true;
+      if (c.id === 'forest' && hasBest) s.forestBest = true;
+      if (c.id === 'tundra' && hasBest) s.tundraBest = true;
     }
     carMedalTotals[t.id] = carTotal;
   }
