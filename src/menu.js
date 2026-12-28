@@ -1,16 +1,18 @@
+import './menu.css';
 import './medals.css';
 import { setupShell } from './shell.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
+import { paintTitle, paintModeArt, paintCourseArt, paintCarArt } from './menuart.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
 } from './medals.js';
 
 /* ------------------------------------------------------------------ */
-/*  Start menu                                                         */
+/*  Start menu: title, race type, course and car / colour screens      */
 /* ------------------------------------------------------------------ */
 
 const MODES = [
@@ -40,6 +42,7 @@ const MODES = [
   },
 ];
 
+const STEPS = ['title', 'mode', 'course', 'car'];
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
 
 // Read the last mode, course, car type and colour chosen. Bad or blocked
@@ -70,9 +73,30 @@ function savePick(state, course) {
   }
 }
 
-// Builds the mode, course, car type and colour pickers, and hides or shows the menu.
+// A small round tick that shows which art card is picked.
+function makeTick() {
+  const tick = document.createElement('span');
+  tick.className = 'card-tick';
+  tick.setAttribute('aria-hidden', 'true');
+  tick.textContent = '✓';
+  return tick;
+}
+
+// An art canvas for a card.
+function makeArt(w, h) {
+  const art = document.createElement('canvas');
+  art.className = 'card-art';
+  art.width = w;
+  art.height = h;
+  art.setAttribute('aria-hidden', 'true');
+  return art;
+}
+
+// Builds the title, race type, course and car / colour screens, and hides or
+// shows the menu.
 export function createMenu({ state, car, onStart, onLayout }) {
   const menuEl = document.getElementById('menu');
+  const screenEls = [...menuEl.querySelectorAll('.screen')];
   const modesEl = document.getElementById('modes');
   const coursesEl = document.getElementById('courses');
   const typesEl = document.getElementById('types');
@@ -84,10 +108,20 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const nextGoalEl = document.getElementById('next-goal');
   const slotGroups = [...document.querySelectorAll('#medal-slots .medal-group')];
   const slotNames = ['Score run', 'Sprint', 'GT Race'];
-  const menuNoteEl = document.getElementById('menu-note');
+  const noteEls = {};
+  for (const el of menuEl.querySelectorAll('[data-note]')) noteEls[el.dataset.note] = el;
+  const runSummaryEl = document.getElementById('run-summary');
+  const titleStartBtn = document.getElementById('title-start');
+  const modeNextBtn = document.getElementById('mode-next');
+  const courseNextBtn = document.getElementById('course-next');
+  const backBtns = [...menuEl.querySelectorAll('[data-back]')];
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
   const shell = setupShell();
+  let screen = 'title';
+
+  const titleCanvas = document.getElementById('title-canvas');
+  if (titleCanvas) paintTitle(titleCanvas);
 
   const todayKey = dayKey();
   const todayRide = dailyRide(todayKey);
@@ -103,6 +137,56 @@ export function createMenu({ state, car, onStart, onLayout }) {
     return i >= 0 ? i : 0;
   };
 
+  const metaFor = {};
+  const artFor = {};
+  const typeBtns = [];
+  const colorBtns = [];
+  const courseBtns = [];
+
+  function setNote(which, text) {
+    const el = noteEls[which];
+    if (el) el.textContent = text;
+  }
+
+  // Show one screen and hide the others. The garage camera refits because
+  // the card changes height between screens.
+  function setScreen(name, moveFocus) {
+    if (!STEPS.includes(name)) name = 'title';
+    screen = name;
+    menuEl.dataset.step = name;
+    for (const s of screenEls) s.hidden = s.dataset.screen !== name;
+    if (moveFocus) {
+      const active = screenEls.find((s) => s.dataset.screen === name);
+      const head = active ? active.querySelector('h1, h2') : null;
+      if (head) {
+        head.setAttribute('tabindex', '-1');
+        head.focus({ preventScroll: true });
+      }
+    }
+    if (onLayout) onLayout();
+  }
+
+  function advance() {
+    if (screen === 'title') setScreen('mode', true);
+    else if (screen === 'mode') setScreen('course', true);
+    else if (screen === 'course') setScreen('car', true);
+    else if (screen === 'car') onStart();
+  }
+
+  function goBack() {
+    if (screen === 'car') setScreen('course', true);
+    else if (screen === 'course') setScreen('mode', true);
+    else if (screen === 'mode') setScreen('title', true);
+  }
+
+  function panelOpen() {
+    for (const id of ['driver', 'options']) {
+      const el = document.getElementById(id);
+      if (el && el.getClientRects().length > 0) return true;
+    }
+    return false;
+  }
+
   // The chosen car and colour must be open in the normal modes.
   function fixPick() {
     if (!CAR_TYPES.some((t) => carOpen(garage, t.id))) return;
@@ -111,11 +195,6 @@ export function createMenu({ state, car, onStart, onLayout }) {
     }
     if (!colorOpen(garage, state.type, state.color)) state.color = openColor(state.type);
   }
-
-  const metaFor = {};
-  const typeBtns = [];
-  const colorBtns = [];
-  const courseBtns = [];
 
   const modeNote = () => {
     if (locked) {
@@ -126,13 +205,27 @@ export function createMenu({ state, car, onStart, onLayout }) {
     return mode.line;
   };
 
-  // Put the chosen course, car and colour on the garage model and the buttons.
+  // Put the chosen course, car and colour on the garage model, the car art
+  // and the buttons.
   function syncPickers() {
-    car.setStyle(state.type, CAR_COLORS[state.color].hex);
+    const hex = CAR_COLORS[state.color].hex;
+    car.setStyle(state.type, hex);
     colorNameEl.textContent = CAR_COLORS[state.color].name;
-    for (const btn of typeBtns) btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
+    for (const btn of typeBtns) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
+      paintCarArt(artFor[btn.dataset.type], btn.dataset.type, hex);
+    }
     for (const btn of courseBtns) btn.setAttribute('aria-pressed', String(btn.dataset.course === state.course));
     colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
+  }
+
+  // The note line on each screen follows the chosen mode, course and daily
+  // lock state.
+  function syncNotes() {
+    const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
+    setNote('mode', modeNote());
+    setNote('course', locked ? `Daily: today's course is fixed to ${course.name}. ${course.note}.` : `${course.name}: ${course.note}.`);
+    setNote('car', modeNote());
   }
 
   // Nine medal slots for the chosen car on the chosen course, plus the next
@@ -239,15 +332,17 @@ export function createMenu({ state, car, onStart, onLayout }) {
     syncPickers();
     paintGarage();
     savePick(state, chosenCourse);
-    menuNoteEl.textContent = modeNote();
+    syncNotes();
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
+    const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
+    if (runSummaryEl) runSummaryEl.textContent = `${mode.name} · ${course.name}`;
     if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : daily ? 'Start daily' : 'Start drive';
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
     // Driver level, rank, XP bar and badges follow the saved bests.
     shell.refresh();
-    // The menu sheet changes height with the note, so the garage view refits.
+    // The card changes height with the note, so the garage view refits.
     if (onLayout) onLayout();
   }
 
@@ -272,7 +367,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     garage = readGarage();
     if (!carOpen(garage, id)) {
       const need = carNeeds(id);
-      menuNoteEl.textContent = `The ${type.name} opens at ${need} medals. You have ${totalMedals(garage)}.`;
+      setNote('car', `The ${type.name} opens at ${need} medals. You have ${totalMedals(garage)}.`);
       return;
     }
     state.type = id;
@@ -287,20 +382,26 @@ export function createMenu({ state, car, onStart, onLayout }) {
       const name = CAR_COLORS[index].name;
       const need = colorNeeds(index);
       const have = carTotalMedals(state.type);
-      menuNoteEl.textContent = `${name} for the ${carName(state.type)} opens at ${need} ${need === 1 ? 'medal' : 'medals'}. You have ${have}.`;
+      setNote('car', `${name} for the ${carName(state.type)} opens at ${need} ${need === 1 ? 'medal' : 'medals'}. You have ${have}.`);
       return;
     }
     state.color = index;
     syncAll();
   }
 
+  // Race type cards.
   for (const mode of MODES) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'type';
+    btn.className = 'art-card type';
     btn.dataset.mode = mode.id;
     btn.setAttribute('aria-pressed', 'false');
 
+    const art = makeArt(128, 72);
+    paintModeArt(art, mode.id);
+
+    const body = document.createElement('span');
+    body.className = 'card-body';
     const name = document.createElement('span');
     name.className = 'type-name';
     name.textContent = mode.name;
@@ -308,32 +409,55 @@ export function createMenu({ state, car, onStart, onLayout }) {
     note.className = 'type-note';
     note.textContent = mode.note;
 
-    btn.append(name, note);
+    body.append(name, note);
+    btn.append(art, makeTick(), body);
     btn.addEventListener('click', () => pickMode(mode.id));
     modesEl.appendChild(btn);
   }
 
+  // Course cards.
   for (const course of COURSES) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'course-btn';
+    btn.className = 'art-card course-btn';
     btn.dataset.course = course.id;
     btn.title = course.note;
     btn.setAttribute('aria-label', `${course.name}: ${course.note}`);
     btn.setAttribute('aria-pressed', 'false');
-    btn.textContent = course.name;
+
+    const art = makeArt(160, 90);
+    paintCourseArt(art, course.id);
+
+    const body = document.createElement('span');
+    body.className = 'card-body';
+    const name = document.createElement('span');
+    name.className = 'type-name';
+    name.textContent = course.name;
+    const note = document.createElement('span');
+    note.className = 'type-note';
+    note.textContent = course.note;
+
+    body.append(name, note);
+    btn.append(art, makeTick(), body);
     btn.addEventListener('click', () => pickCourse(course.id));
     coursesEl.appendChild(btn);
     courseBtns.push(btn);
   }
 
+  // Car cards.
   for (const type of CAR_TYPES) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'type';
+    btn.className = 'art-card type';
     btn.dataset.type = type.id;
     btn.setAttribute('aria-pressed', 'false');
 
+    const art = makeArt(128, 64);
+    paintCarArt(art, type.id, CAR_COLORS[state.color].hex);
+    artFor[type.id] = art;
+
+    const body = document.createElement('span');
+    body.className = 'card-body';
     const name = document.createElement('span');
     name.className = 'type-name';
     name.textContent = type.name;
@@ -344,7 +468,8 @@ export function createMenu({ state, car, onStart, onLayout }) {
     meta.className = 'type-meta';
     meta.textContent = '';
 
-    btn.append(name, note, meta);
+    body.append(name, note, meta);
+    btn.append(art, makeTick(), body);
     btn.addEventListener('click', () => pickType(type.id));
     typesEl.appendChild(btn);
     typeBtns.push(btn);
@@ -364,7 +489,40 @@ export function createMenu({ state, car, onStart, onLayout }) {
     colorBtns.push(btn);
   });
 
+  // Screen flow buttons.
+  titleStartBtn.addEventListener('click', () => setScreen('mode', true));
+  modeNextBtn.addEventListener('click', () => setScreen('course', true));
+  courseNextBtn.addEventListener('click', () => setScreen('car', true));
+  for (const btn of backBtns) btn.addEventListener('click', goBack);
   startBtn.addEventListener('click', onStart);
+
+  // Keyboard: Enter moves to the next screen or starts the drive on the last
+  // screen, and Escape or Backspace goes back one screen. This runs before
+  // the game key handler so Enter does not skip the menus.
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.defaultPrevented) return;
+      if (menuEl.classList.contains('hide') || panelOpen()) return;
+      if (e.code === 'Enter') {
+        // A focused button gets its own Enter press from the browser.
+        if (e.target instanceof Element && e.target.closest('button')) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        advance();
+        return;
+      }
+      if (e.code === 'Escape' || e.code === 'Backspace') {
+        if (screen === 'title') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        goBack();
+      }
+    },
+    true
+  );
+
+  setScreen('title', false);
   syncAll();
 
   return {
