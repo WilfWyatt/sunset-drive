@@ -21,14 +21,14 @@ There are four courses: **Sunset Hills**, **Desert Dusk**, **Forest Road** and *
 
 Open **https://wilfwyatt.github.io/sunset-drive/**
 
-It works on desktop and on a phone. To add it to your home screen, use your browser menu or tap **Install app** in the start menu when it shows. After the first visit, it plays offline.
+It works on desktop and phone. To install it, use the browser menu or tap **Install app** in the start menu when it shows. After the first visit, it plays offline.
 
 ## Controls
 
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
 - **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
-- **Start:** from the title screen, step through to the car and start the drive.
+- **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
@@ -118,7 +118,7 @@ The garage shows medals for the chosen course (for example **Medals 1/9**), plus
 - **Muscle:** opens at 5 medals in total.
 - **Colours:** the first four colours are open on every car. Lagoon opens at 1 medal with that car, Midnight at 3 and Pearl at 5.
 
-A locked car or colour is dimmed and shows what it needs. Tap it in the garage to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if locked for you.
+A locked car or colour is dimmed and shows what it needs. Tap it to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if locked.
 
 ## Driver level and badges
 
@@ -130,7 +130,7 @@ The menu bar shows level, rank and XP. Tap it to open the driver card with your 
 
 The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses still load; the new courses start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
-The game remembers your last mode, course, car and colour for the next start menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
+The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
 
 ## Pause and options
 
@@ -139,12 +139,12 @@ The game remembers your last mode, course, car and colour for the next start men
   - **Reduce screen shake:** when on, camera shake on grass, crashes and barrier hits is softer. Off by default.
   - **Vibration and rumble:** when on, crashes and barrier hits vibrate a phone and rumble a gamepad.
   - **Rival pace:** sets how fast the GT Race rivals drive: **Easy**, **Normal** (the default) or **Fast**. A change works on a paused race too.
-  - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% turns mute off.
+  - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** sets how loud the music is, 0% to 100%; it starts at 50%.
   - **Progress:** **Backup code** shows a code with your bests, medals, unlocks and daily result; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts too. Ghosts, options and mute are not in the code; level and badges come from bests and medals. The game reloads after a load or reset.
 
-The game saves the options in the browser (local storage) and loads them next time.
+Options are saved in the browser (local storage) and loaded next time.
 
 ## Camera views and postcards
 
@@ -199,7 +199,7 @@ The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and l
 
 ## Sound
 
-The game makes its own sounds with the Web Audio API; there are no sound files. Cards and screens give soft blips.
+The game makes its own sounds with the Web Audio API; there are no sound files. Cards and screens give soft blips; the count ticks 3, 2, 1, GO!!.
 
 - **Engine:** a low note that rises in pitch with speed. The GT note is higher and smoother; the Muscle is lower and deeper.
 - **Tyre squeal:** a hiss that rises when the car slides on the road.
