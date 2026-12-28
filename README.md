@@ -142,6 +142,7 @@ The game remembers your last mode, course, car and colour for the next menu. In 
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, camera shake on grass, crashes and barrier hits is softer. Off by default.
   - **Vibration and rumble:** when on, crashes and barrier hits vibrate a phone and rumble a gamepad.
+  - **Weather grip:** when on (the default), snow and heavy rain cut tyre grip, dust cuts it a little, and a wet road makes slides start sooner. Turn it off for full grip in all weather; the weather still looks the same.
   - **Touch steering:** sets how steering works on a touch screen: **Wheel** (drag the knob behind the steering wheel, the default), **Half screen** (touch anywhere on the steering half of the screen and slide left or right; where you touch is the centre, and about a third of that half gives full lock) or **Tilt** (lean the phone left and right). With Tilt, the angle you hold the phone at when a run starts is straight ahead; tap **Tilt** again to set the angle you hold now as straight ahead. A phone browser may ask for motion access when you pick Tilt. If access is off or no sensor answers, a note says so and the wheel still steers.
   - **Left-handed layout:** swaps the touch controls: the steering wheel sits on the right and **BRAKE** and **GAS** sit on the left. In Half screen steering, the steering half moves to the right side too.
   - **Rival pace:** sets how fast the GT Race rivals drive: **Easy**, **Normal** (the default) or **Fast**. A change works on a paused race too.
@@ -193,6 +194,7 @@ Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Du
 - **Snow:** slower, larger flakes drift sideways with the wind on Frozen Tundra, and the road picks up a light icy sheen.
 - **Dust:** on Desert Dusk, pale sand streaks gust sideways and low clouds of grit roll over the road. At full strength the haze closes in about half as far as on a clear road: read each bend early and brake sooner. The road stays dry, with no glossy sheen and no tail light streaks.
 - **Wet road:** in rain the road turns dark and glossy. Each traffic car leaves two red streaks behind it, your own rear lamps leave a red glow under the car, and the far road picks up the sky colour near the horizon. In a lull the road dries a little; in snow the sheen is lighter; in dust it stays dry.
+- **Tyres:** the weather acts on your car. Snow cuts tyre grip the most, heavy rain cuts some, and dust cuts a little, so bends and quick steering slide more. Wet road feeds a slide: it starts sooner and lasts longer. The **Weather grip** option in Options turns these tyre effects off and keeps the weather as looks only.
 - **Lights:** headlights and brake lights come on as the sun sinks. Headlight pools glow brighter in rain and dust and softer on snow, and traffic cars switch their lights on too.
 
 ## Pixel art

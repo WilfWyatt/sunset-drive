@@ -32,6 +32,7 @@ import { createSmoke } from './smoke.js';
 import { createHeadlights } from './headlights.js';
 import { createRain, rainLevel } from './rain.js';
 import { createWetRoad } from './wetroad.js';
+import { weatherNow, weatherGrip, weatherSlide } from './weather.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driving constants                                                  */
@@ -1363,14 +1364,23 @@ function updateDrive(dt) {
 
   // Tyres hold less at high speed, on grass and under braking. The car keeps
   // some of its sideways speed, so it slides a little before it takes the line.
-  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1);
+  // Weather cuts grip too: snow the most, heavy rain some and dust a little.
+  // A wet road feeds a slide, so it starts sooner and grows stronger. The
+  // Weather grip option turns these tyre effects off and leaves the looks.
+  const w = weatherNow();
+  const weatherOn = settings.weatherGrip;
+  const gripW = weatherOn ? weatherGrip(w.kind, w.strength) : 1;
+  const slideW = weatherSlide(weatherOn ? w.wet : 0);
+  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1) * gripW;
   state.vx += (want - state.vx) * Math.min(1, dt * hold);
 
   // Sliding: the gap between the sideways speed the tyres want and the one
   // the car has. It drives the tyre squeal, the smoke and a small speed loss.
   const over = want - state.vx;
   const gap = Math.abs(over);
-  const slipTarget = clamp((gap - SLIP_START) / (SLIP_FULL - SLIP_START), 0, 1) * grip * (1 - off);
+  const slipStart = SLIP_START * slideW.start;
+  const slipFull = Math.max(slipStart + 0.05, SLIP_FULL * slideW.full);
+  const slipTarget = clamp(((gap - slipStart) / (slipFull - slipStart)) * slideW.boost, 0, 1) * grip * (1 - off);
   state.slip += (slipTarget - state.slip) * Math.min(1, dt * 14);
   state.slipYaw += (clamp(over, -1.8, 1.8) - state.slipYaw) * Math.min(1, dt * 10);
   state.speed = Math.max(0, state.speed - h.slideDrag * state.slip * dt);
@@ -1676,4 +1686,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound, goal };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound, goal, weather: weatherNow() };
