@@ -6,6 +6,7 @@ import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { paintTitle, paintModeArt, paintCourseArt, paintCarArt } from './menuart.js';
+import { playMenuSound } from './sound.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
@@ -152,7 +153,9 @@ export function createMenu({ state, car, onStart, onLayout }) {
   // the card changes height between screens.
   function setScreen(name, moveFocus) {
     if (!STEPS.includes(name)) name = 'title';
+    const prev = screen;
     screen = name;
+    if (prev !== name) playMenuSound('move');
     menuEl.dataset.step = name;
     for (const s of screenEls) s.hidden = s.dataset.screen !== name;
     if (moveFocus) {
@@ -166,11 +169,16 @@ export function createMenu({ state, car, onStart, onLayout }) {
     if (onLayout) onLayout();
   }
 
+  function startDrive() {
+    playMenuSound('start');
+    onStart();
+  }
+
   function advance() {
     if (screen === 'title') setScreen('mode', true);
     else if (screen === 'mode') setScreen('course', true);
     else if (screen === 'course') setScreen('car', true);
-    else if (screen === 'car') onStart();
+    else if (screen === 'car') startDrive();
   }
 
   function goBack() {
@@ -347,11 +355,13 @@ export function createMenu({ state, car, onStart, onLayout }) {
   }
 
   function pickMode(id) {
+    playMenuSound('pick');
     state.mode = (MODES.find((m) => m.id === id) || MODES[0]).id;
     syncAll();
   }
 
   function pickCourse(id) {
+    playMenuSound('pick');
     if (locked) return;
     const course = COURSES.find((c) => c.id === id);
     if (!course) return;
@@ -361,6 +371,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   }
 
   function pickType(id) {
+    playMenuSound('pick');
     if (locked) return;
     const type = CAR_TYPES.find((t) => t.id === id);
     if (!type) return;
@@ -376,6 +387,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   }
 
   function pickColor(index) {
+    playMenuSound('pick');
     if (locked) return;
     garage = readGarage();
     if (!colorOpen(garage, state.type, index)) {
@@ -494,7 +506,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   modeNextBtn.addEventListener('click', () => setScreen('course', true));
   courseNextBtn.addEventListener('click', () => setScreen('car', true));
   for (const btn of backBtns) btn.addEventListener('click', goBack);
-  startBtn.addEventListener('click', onStart);
+  startBtn.addEventListener('click', startDrive);
 
   // Keyboard: Enter moves to the next screen or starts the drive on the last
   // screen, and Escape or Backspace goes back one screen. This runs before
