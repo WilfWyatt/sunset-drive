@@ -10,6 +10,9 @@ on:
       - .github/scripts/patch-traffic.mjs
       - .github/scripts/patch-traffic-b.mjs
       - .github/workflows/patch-traffic.yml
+      - .github/scripts/patch-music.mjs
+      - .github/scripts/patch-music-b.mjs
+      - .github/workflows/patch-music.yml
   workflow_dispatch:
 
 permissions:
