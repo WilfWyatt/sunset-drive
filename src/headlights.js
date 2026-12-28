@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { ROAD_Y, elevationAt } from './track.js';
+import { weatherNow } from './weather.js';
 
 /* ------------------------------------------------------------------ */
 /*  Headlights: two pools of light on the road ahead of the player car.  */
@@ -33,11 +34,11 @@ export function createHeadlights(scene) {
     for (let i = 0; i < STATIONS.length; i++) {
       const f = falloff(STATIONS[i]);
       const v = base + i * 3;
-      for (let k = 1; k < 3; k++) {
-        col[(v + k) * 3] = WARM[0] * f;
-        col[(v + k) * 3 + 1] = WARM[1] * f;
-        col[(v + k) * 3 + 2] = WARM[2] * f;
-      }
+      // Only the centre line is bright; both edges fade to zero, so each
+      // pool has a soft edge on both sides.
+      col[(v + 1) * 3] = WARM[0] * f;
+      col[(v + 1) * 3 + 1] = WARM[1] * f;
+      col[(v + 1) * 3 + 2] = WARM[2] * f;
       if (i < STATIONS.length - 1) {
         const a = v;
         const c = v + 3;
@@ -71,13 +72,15 @@ export function createHeadlights(scene) {
   let lastOpacity = -1;
 
   // pos is the car's place on the track, px its sideways offset in road
-  // units, level runs 0 .. 1 with the night, and wet runs 0 .. 1 with the
-  // rain. The pools shine brighter on the wet road.
+  // units, level runs 0 .. 1 with the night. Live weather sets how much
+  // the beams glow: bright in rain and dust, softer on snow.
   function update(posOnTrack, px, level, wet = 0) {
     const on = level > 0.01;
     mesh.visible = on;
     if (!on) return;
-    const opacity = 0.55 * level * (1 + 0.3 * wet);
+    const w = weatherNow();
+    const glow = w.kind === 'dust' ? 0.5 * w.strength : w.kind === 'snow' ? 0.42 * w.strength : 0.3 * w.wet;
+    const opacity = 0.46 * level * (1 + glow);
     if (opacity !== lastOpacity) {
       mat.opacity = opacity;
       lastOpacity = opacity;
@@ -89,7 +92,7 @@ export function createHeadlights(scene) {
       const side = b === 0 ? -1 : 1;
       for (const d of STATIONS) {
         const cx = px + side * (0.62 + 0.03 * d);
-        const hw = 0.25 + 0.115 * d;
+        const hw = 0.2 + 0.062 * d;
         const y = elevationAt(posOnTrack + d) - baseY + ROAD_Y + 0.03;
         const z = -d;
         pos[o++] = cx - hw;
