@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - .github/scripts/patch-countdown.mjs
-      - .github/workflows/patch-countdown.yml
+      - .github/scripts/patch-fixes.mjs
+      - .github/workflows/patch-fixes.yml
   workflow_dispatch:
 
 permissions:
