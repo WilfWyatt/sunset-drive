@@ -5,8 +5,9 @@ import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
 import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
-import { paintTitle, paintModeArt, paintCourseArt, paintCarArt } from './menuart.js';
+import { paintTitle, paintModeArt, paintCourseArt } from './menuart.js';
 import { playMenuSound } from './sound.js';
+import { initCountdown } from './countdown.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
@@ -139,7 +140,6 @@ export function createMenu({ state, car, onStart, onLayout }) {
   };
 
   const metaFor = {};
-  const artFor = {};
   const typeBtns = [];
   const colorBtns = [];
   const courseBtns = [];
@@ -157,6 +157,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     screen = name;
     if (prev !== name) playMenuSound('move');
     menuEl.dataset.step = name;
+    document.body.dataset.menu = name;
     for (const s of screenEls) s.hidden = s.dataset.screen !== name;
     if (moveFocus) {
       const active = screenEls.find((s) => s.dataset.screen === name);
@@ -221,7 +222,6 @@ export function createMenu({ state, car, onStart, onLayout }) {
     colorNameEl.textContent = CAR_COLORS[state.color].name;
     for (const btn of typeBtns) {
       btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
-      paintCarArt(artFor[btn.dataset.type], btn.dataset.type, hex);
     }
     for (const btn of courseBtns) btn.setAttribute('aria-pressed', String(btn.dataset.course === state.course));
     colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
@@ -464,10 +464,6 @@ export function createMenu({ state, car, onStart, onLayout }) {
     btn.dataset.type = type.id;
     btn.setAttribute('aria-pressed', 'false');
 
-    const art = makeArt(128, 64);
-    paintCarArt(art, type.id, CAR_COLORS[state.color].hex);
-    artFor[type.id] = art;
-
     const body = document.createElement('span');
     body.className = 'card-body';
     const name = document.createElement('span');
@@ -481,7 +477,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     meta.textContent = '';
 
     body.append(name, note, meta);
-    btn.append(art, makeTick(), body);
+    btn.append(makeTick(), body);
     btn.addEventListener('click', () => pickType(type.id));
     typesEl.appendChild(btn);
     typeBtns.push(btn);
@@ -536,6 +532,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
   setScreen('title', false);
   syncAll();
+  initCountdown();
 
   return {
     hide() {
