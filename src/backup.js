@@ -2,16 +2,16 @@ import { CAR_TYPES } from './car.js';
 import { COURSES } from './track.js';
 import { CAR_BEST_KEY } from './medals.js';
 import { RACE_KEY } from './racebest.js';
-import { DAILY_KEY, dayKey } from './daily.js';
+import { DAILY_KEY, DAILY_LOG_KEY, DAILY_KEEP, dayKey, dayNumber, readDailyLog, restoreDailyLog } from './daily.js';
 
 /* ------------------------------------------------------------------ */
 /*  Progress: backup code and reset                                    */
 /* ------------------------------------------------------------------ */
 
 // Progress lives in browser storage: garage records (bests and medals),
-// GT Race bests and today's Daily best. A backup code packs those values
-// into a short text code with a checksum. Ghost replays, options and the
-// last pick stay on the device.
+// GT Race bests, today's Daily best, and the Daily streak and past results.
+// A backup code packs those values into a short text code with a checksum.
+// Ghost replays, options and the last pick stay on the device.
 
 const PREFIX = 'SD1';
 const GHOST_KEY = 'sunset-drive-ghost-v1';
@@ -21,15 +21,16 @@ const LEGACY_KEYS = [
   'sunset-drive-sprint-best-v1',
   'sunset-drive-race-best-v1',
 ];
-const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, GHOST_KEY, ...LEGACY_KEYS];
+const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, DAILY_LOG_KEY, GHOST_KEY, ...LEGACY_KEYS];
 const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
-const VERSION = 2; // version 2 packs all courses; version 1 had two
+const VERSION = 3; // version 3 adds the Daily streak and last seven Daily results
 const LEGACY_COURSES = ['hills', 'desert'];
 const LEGACY_COUNT = 1 + CAR_TYPES.length * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
-const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
+const V2_COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
+const COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
 
@@ -46,15 +47,7 @@ function readJSON(key) {
   }
 }
 
-// Days since 1970 for a YYYY-MM-DD day key, so the code can be sent to a
-// device in another time zone.
-function dayNumber(key) {
-  const p = String(key).split('-');
-  if (p.length !== 3) return 0;
-  const ms = Date.UTC(Number(p[0]) || 1970, (Number(p[1]) || 1) - 1, Number(p[2]) || 1);
-  return Number.isFinite(ms) && ms >= 0 ? Math.round(ms / DAY_MS) : 0;
-}
-
+// Calendar day key for a day number in a code.
 function dayText(num) {
   const d = new Date(num * DAY_MS);
   const y = d.getUTCFullYear();
@@ -106,12 +99,15 @@ function readProgress() {
     score: savedD ? whole(savedD.score) : 0,
     dist: savedD ? whole(savedD.dist) : 0,
   };
-  return { garage, race, daily };
+  const dailyLog = readDailyLog(dayKey());
+  return { garage, race, daily, dailyLog };
 }
 
 // One code: SD1-<checksum>-<values>. Values are base36 numbers joined by
-// dots, in a fixed order: version, garage records, race bests, daily best.
-// Version 2 packs every course; version 1 codes with two courses still load.
+// dots, in a fixed order: version, garage records, race bests, daily best,
+// Daily streak and best, then seven Daily result slots (day number, score,
+// distance, goal reached) from oldest to newest. Version 3 adds the Daily
+// streak and results; version 1 and 2 codes still load.
 export function encodeProgress() {
   const p = readProgress();
   const out = [String(VERSION)];
@@ -127,12 +123,22 @@ export function encodeProgress() {
   out.push(p.daily.day ? dayNumber(p.daily.day).toString(36) : '0');
   out.push(p.daily.score.toString(36));
   out.push(p.daily.dist.toString(36));
+  out.push(Math.min(MAX_DAY, p.dailyLog.streak).toString(36));
+  out.push(Math.min(MAX_DAY, p.dailyLog.best).toString(36));
+  const days = p.dailyLog.days;
+  for (let slot = 0; slot < DAILY_KEEP; slot++) {
+    const e = days[slot - (DAILY_KEEP - days.length)];
+    out.push(e ? dayNumber(e.day).toString(36) : '0');
+    out.push(e ? e.score.toString(36) : '0');
+    out.push(e ? e.dist.toString(36) : '0');
+    out.push(e && e.goal ? '1' : '0');
+  }
   const payload = out.join('.');
   return `${PREFIX}-${checksum(payload)}-${payload}`;
 }
 
-// Check and unpack a pasted code. Returns { ok, garage, race, daily } or
-// { ok: false, reason } with a short note for the player.
+// Check and unpack a pasted code. Returns { ok, garage, race, daily, dailyLog }
+// or { ok: false, reason } with a short note for the player.
 export function decodeProgress(text) {
   const clean = String(text == null ? '' : text).toLowerCase().split('').filter((ch) => ch.trim() !== '').join('');
   if (!clean) return { ok: false, reason: 'Paste a backup code first.' };
@@ -143,7 +149,9 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (tokens.length !== COUNT && tokens.length !== LEGACY_COUNT) return { ok: false, reason: BAD_CODE };
+  if (tokens.length !== COUNT && tokens.length !== V2_COUNT && tokens.length !== LEGACY_COUNT) {
+    return { ok: false, reason: BAD_CODE };
+  }
   const nums = [];
   for (const tok of tokens) {
     if (!tok.length || tok.length > 8) return { ok: false, reason: BAD_CODE };
@@ -156,9 +164,12 @@ export function decodeProgress(text) {
     nums.push(n);
   }
   const version = nums[0];
-  if (version !== 1 && version !== VERSION) return { ok: false, reason: 'This code comes from a newer version of the game.' };
+  if (version !== 1 && version !== 2 && version !== VERSION) {
+    return { ok: false, reason: 'This code comes from a newer version of the game.' };
+  }
   const legacy = version === 1;
-  if (legacy ? tokens.length !== LEGACY_COUNT : tokens.length !== COUNT) return { ok: false, reason: BAD_CODE };
+  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : COUNT;
+  if (tokens.length !== expected) return { ok: false, reason: BAD_CODE };
   const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
   let i = 1;
   const garage = {};
@@ -188,11 +199,32 @@ export function decodeProgress(text) {
   const dist = nums[i++];
   if (dayNum > MAX_DAY) return { ok: false, reason: BAD_CODE };
   const daily = { day: dayNum > 0 ? dayText(dayNum) : '', score, dist };
-  return { ok: true, garage, race, daily };
+  let dailyLog = { streak: 0, best: 0, days: [] };
+  if (version === VERSION) {
+    const streak = nums[i++];
+    const best = nums[i++];
+    if (streak > MAX_DAY || best > MAX_DAY) return { ok: false, reason: BAD_CODE };
+    const days = [];
+    for (let slot = 0; slot < DAILY_KEEP; slot++) {
+      const dn = nums[i++];
+      const ds = nums[i++];
+      const dd = nums[i++];
+      const dg = nums[i++];
+      if (dn > MAX_DAY || dg > 1) return { ok: false, reason: BAD_CODE };
+      if (dn > 0) days.push({ day: dayText(dn), score: ds, dist: dd, goal: dg === 1 });
+    }
+    for (let k = 1; k < days.length; k++) {
+      if (dayNumber(days[k].day) <= dayNumber(days[k - 1].day)) return { ok: false, reason: BAD_CODE };
+    }
+    dailyLog = { streak, best, days };
+  }
+  if (i !== tokens.length) return { ok: false, reason: BAD_CODE };
+  return { ok: true, garage, race, daily, dailyLog };
 }
 
 // Write a decoded code over the saved progress. Today's Daily best counts
 // only when the code was made today; a code from another day clears it.
+// The Daily streak and past results are restored from the code as they were.
 function writeProgress(data) {
   try {
     localStorage.setItem(CAR_BEST_KEY, JSON.stringify(data.garage));
@@ -203,14 +235,16 @@ function writeProgress(data) {
     } else {
       localStorage.removeItem(DAILY_KEY);
     }
+    restoreDailyLog(data.dailyLog || { streak: 0, best: 0, days: [] });
     return true;
   } catch {
     return false;
   }
 }
 
-// Clear progress: bests, medals and unlocks, race bests, daily best, ghosts
-// and older saved records. Options, mute and the last pick stay.
+// Clear progress: bests, medals and unlocks, race bests, daily best, Daily
+// streak and history, ghosts and older saved records. Options, mute and the
+// last pick stay.
 export function resetProgress() {
   try {
     for (const k of RESET_KEYS) localStorage.removeItem(k);
