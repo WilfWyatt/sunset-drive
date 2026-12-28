@@ -10,6 +10,7 @@ import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal,
 
 export const RUN_TIME = 90; // seconds in one Score run
 export const GOAL_POINTS = 1000; // score to reach before the timer runs out
+export const MAX_COMBO = 5; // highest combo multiplier from chained overtakes and near misses
 export const SPRINT_TIME = 20; // seconds on the clock at the start of a Sprint
 export const SPRINT_GAP = 167; // road units from one checkpoint gate to the next
 export const SPRINT_BONUS = 3; // seconds added at each gate
@@ -105,6 +106,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const hintTailEl = document.getElementById('hint-tail');
   const goalFillEl = document.getElementById('goal-fill');
   const standingsEl = document.getElementById('standings');
+  const comboEl = document.getElementById('combo');
+  const comboValEl = document.getElementById('combo-val');
   const bestScoreValEl = document.getElementById('best-score-val');
   const bestDistValEl = document.getElementById('best-dist-val');
   const scoreLabelEl = document.querySelector('#score .score-label');
@@ -144,6 +147,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   let lastGoal = -1;
   let lastGoalDone = false;
   let lastFill = -1;
+  let lastCombo = -1;
   let lastLow = false;
   let lastBestScore = -1;
   let lastBestDist = -1;
@@ -246,6 +250,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       const daily = isDaily(state);
       state.goalHit = false;
       state.gates = 0;
+      state.combo = 0;
       state.raceTime = 0;
       state.racePlace = 0;
       state.raceWinner = '';
@@ -264,6 +269,11 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       lastGoal = -1;
       lastGoalDone = false;
       lastFill = -1;
+      lastCombo = -1;
+      if (comboEl) {
+        comboEl.hidden = true;
+        comboEl.classList.remove('pop');
+      }
       lastLow = false;
       lastBestScore = -1;
       lastBestDist = -1;
@@ -295,18 +305,30 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       }
     },
 
-    // Add points and show the toast. In a Score run, the first time the goal is reached, it says so.
-    // A GT Race gives no score points, so it skips this.
+    // Add points and show the toast. Each overtake or near miss in a row raises
+    // the combo by one step, up to x5, and scores at that multiplier. In a
+    // Score run, the first time the goal is reached, it says so. A GT Race
+    // gives no score points, so it skips this.
     award(state, points, label, kind, showToast) {
       if (state.mode === 'race') return;
-      state.score += points;
-      let text = `${label} +${points}`;
+      state.combo = Math.min(MAX_COMBO, (state.combo || 0) + 1);
+      const mult = state.combo;
+      const gained = points * mult;
+      state.score += gained;
+      let text = mult > 1 ? label + ' +' + gained + ' ×' + mult : label + ' +' + gained;
       if (!isSprint(state) && !state.goalHit && state.score >= GOAL_POINTS) {
         state.goalHit = true;
         text += ' · Goal reached!';
         if (onGoal) onGoal();
       }
       showToast(text, kind);
+    },
+
+    // A crash breaks the combo chain. Returns true when the combo badge was on.
+    breakCombo(state) {
+      const shown = (state.combo || 0) >= 2;
+      state.combo = 0;
+      return shown;
     },
 
     // Run the clock, the gates and the saved bests while driving. Returns true when the run is over.
@@ -388,6 +410,22 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
     // Draw the goal card: timer, progress (points, next gate or race place) and bests.
     update(state, driving) {
+      const combo = state.mode === 'race' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
+      if (combo !== lastCombo) {
+        const grew = combo > lastCombo;
+        lastCombo = combo;
+        if (comboEl) {
+          comboEl.hidden = combo < 2;
+          if (combo >= 2) {
+            if (comboValEl) comboValEl.textContent = '×' + combo;
+            if (grew) {
+              comboEl.classList.remove('pop');
+              void comboEl.offsetWidth;
+              comboEl.classList.add('pop');
+            }
+          }
+        }
+      }
       if (state.mode === 'race') {
         const time = formatRaceTime(state.raceTime);
         if (time !== lastTime) {

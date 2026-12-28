@@ -47,7 +47,8 @@ Slow cars, vans and pickups drive in all three lanes. They are slower than you, 
 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.
-- **Crash:** you lose most of your speed. The view shakes, the screen flashes red, and the car wobbles. You get no points for that car until it pulls ahead and you pass it again.
+- **Combo multiplier:** each overtake or near miss in a row raises the multiplier by one step, up to ×5. The first pass scores ×1, the second scores ×2, and the fifth and later passes score ×5. A badge in the score pill shows the combo from ×2 up. A crash resets the multiplier to ×1, and so does a new run. Sprint and the Daily challenge use the same combo; GT Race gives no score points.
+- **Crash:** you lose most of your speed. The view shakes, the screen flashes red, and the car wobbles. You get no points for that car until it pulls ahead and you pass it again. A crash also resets your combo.
 
 ## Modes
 

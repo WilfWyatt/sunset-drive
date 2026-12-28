@@ -253,6 +253,7 @@ const state = {
   type: pick.type,
   color: pick.color,
   score: 0,
+  combo: 0,
   dist: 0,
   timeLeft: RUN_TIME,
   gates: 0,
@@ -1222,9 +1223,11 @@ function crashInto(t) {
   t.jolt = 1;
   t.laneKick = -dir * 0.36;
 
+  // A crash breaks the combo chain.
+  const lostCombo = goal.breakCombo(state);
   sound.crash();
   buzz(80, 0.8);
-  showToast('Crash!', 'crash');
+  showToast(lostCombo ? 'Crash! Combo lost' : 'Crash!', 'crash');
   flashEl.classList.remove('on');
   void flashEl.offsetWidth;
   flashEl.classList.add('on');
@@ -1236,6 +1239,8 @@ function onRivalHit() {
   state.crashT = state.crashDur;
   state.shake = 0.75;
   state.crashCooldown = 1.0;
+  // A rival hit is a crash too, so it breaks the combo.
+  goal.breakCombo(state);
   sound.crash();
   buzz(80, 0.8);
   showToast('Crash!', 'crash');
@@ -1462,4 +1467,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound, goal };
