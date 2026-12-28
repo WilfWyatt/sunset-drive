@@ -1,27 +1,62 @@
 /* ------------------------------------------------------------------ */
-/*  Start menu screens: title, race type, course and car / colour      */
+/*  Start menu: full-screen title, race type and course screens, plus  */
+/*  the car / colour panel over the garage scene and the race count.   */
 /* ------------------------------------------------------------------ */
 
-/* The .menu[data-step] prefix outranks the old single-card rules in
-   style.css, course.css and shell.css without editing those files. */
+/* The .menu[data-step] prefix outranks the old rules in style.css,
+   course.css and shell.css without editing those files. */
 
+/* The menu fills the screen on every step. On the title, race type and
+   course steps the card is an opaque full-screen page, so the garage
+   scene stays hidden. The car step shows the garage behind a panel. */
 .menu[data-step] .menu-card {
-  width: min(436px, 40vw);
-  gap: 11px;
-  padding: 17px 20px;
-  border-radius: 28px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  transform: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    max(18px, env(safe-area-inset-right))
+    max(16px, env(safe-area-inset-bottom))
+    max(18px, env(safe-area-inset-left));
+  overflow-y: auto;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(950px 460px at 88% -8%, rgba(255, 196, 110, 0.42), transparent 65%),
+    radial-gradient(760px 420px at 4% 106%, rgba(232, 69, 42, 0.14), transparent 62%),
+    linear-gradient(180deg, #fdf8ee 0%, #f5ecda 100%);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  pointer-events: auto;
 }
 
 .menu[data-step] .menu-card > * {
   flex-shrink: 0;
 }
 
-/* Top bar: small brand mark, driver chip and Options. */
+/* Top bar: small brand mark, driver chip and Options. Space is kept on
+   the right for the round mute button that floats over the menu. */
 .menu .menu-bar {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.menu[data-step] .menu-bar {
+  width: 100%;
+  max-width: 820px;
+  margin-inline: auto;
+  padding-right: 56px;
 }
 
 .menu .menu-mini {
@@ -61,22 +96,35 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  width: 100%;
+  max-width: 660px;
   min-width: 0;
+  margin-inline: auto;
 }
 
 .menu[data-step] .screen[hidden] {
   display: none;
 }
 
-/* Title screen. */
+/* Title screen: centred hero art, tag line and start button. */
+.menu[data-step='title'] .screen[data-screen='title'] {
+  flex: 1 1 auto;
+  justify-content: center;
+  max-width: 660px;
+  gap: 14px;
+}
+
 .menu[data-step] .title-art {
   position: relative;
   overflow: hidden;
-  border-radius: 20px;
+  width: 100%;
+  max-width: 640px;
+  margin-inline: auto;
+  border-radius: 24px;
   background: #241d52;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.16),
-    0 10px 24px rgba(22, 46, 82, 0.22);
+    0 16px 36px rgba(22, 46, 82, 0.24);
 }
 
 .menu[data-step] .title-art::after {
@@ -98,17 +146,17 @@
 
 .menu[data-step] .title-lockup {
   position: absolute;
-  left: 15px;
-  right: 14px;
-  bottom: 11px;
+  left: 22px;
+  right: 22px;
+  bottom: 16px;
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .menu[data-step] .title-lockup .kicker {
-  font-size: 10px;
+  font-size: 12px;
   letter-spacing: 0.16em;
   color: #ffd479;
   text-shadow: 0 1px 0 rgba(20, 16, 48, 0.7);
@@ -118,8 +166,8 @@
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  font-size: clamp(30px, 3vw, 40px);
+  gap: 9px;
+  font-size: clamp(42px, 5.4vw, 62px);
   font-style: italic;
   font-weight: 900;
   line-height: 0.95;
@@ -140,33 +188,37 @@
 }
 
 .menu[data-step] .title-tag {
-  margin: 0;
-  font-size: 13px;
+  max-width: 520px;
+  margin: 0 auto;
+  font-size: 15px;
   font-weight: 650;
-  line-height: 1.38;
+  line-height: 1.4;
+  text-align: center;
   color: var(--ink-soft);
 }
 
 .menu[data-step] .title-foot {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
+  width: 100%;
+  max-width: 400px;
   min-height: 28px;
-  margin-top: -2px;
-}
-
-.menu[data-step] .title-hint {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: var(--ink-soft);
+  margin: 0 auto;
 }
 
 .menu[data-step] .title-foot .menu-opt {
-  margin-left: auto;
+  margin-left: 0;
 }
 
 /* Step screens: Back button, step tag, title and sub line. */
+.menu[data-step='mode'] .screen[data-screen='mode'],
+.menu[data-step='course'] .screen[data-screen='course'] {
+  margin-top: auto;
+  margin-bottom: auto;
+}
+
 .menu[data-step] .screen-head {
   display: flex;
   align-items: center;
@@ -226,13 +278,13 @@
 .menu[data-step] .screen-title {
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  margin-top: -3px;
+  gap: 2px;
+  margin-top: -2px;
 }
 
 .menu[data-step] .screen-title h2 {
   margin: 0;
-  font-size: clamp(22px, 2vw, 27px);
+  font-size: clamp(24px, 2.6vw, 32px);
   font-weight: 900;
   line-height: 1.04;
   letter-spacing: -0.025em;
@@ -244,18 +296,18 @@
 
 .menu[data-step] .screen-sub {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
   color: var(--ink-soft);
 }
 
-/* Art cards for race type, course and car. */
+/* Art cards for race type and course. */
 .menu[data-step] .modes,
 .menu[data-step] .courses {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 9px;
+  gap: 11px;
 }
 
 .menu[data-step] .types {
@@ -272,7 +324,7 @@
   padding: 0;
   overflow: hidden;
   border: 1px solid rgba(31, 42, 58, 0.13);
-  border-radius: 16px;
+  border-radius: 18px;
   background: rgba(255, 255, 255, 0.62);
   color: var(--ink);
   font: inherit;
@@ -301,38 +353,30 @@
   background: #241d52;
 }
 
-.menu[data-step] .types .card-art {
-  aspect-ratio: 2 / 1;
-}
-
 .menu[data-step] .art-card .card-body {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 6px 9px 8px;
+  padding: 8px 11px 10px;
 }
 
 .menu[data-step] .art-card .type-name {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 900;
   line-height: 1.1;
   letter-spacing: -0.01em;
 }
 
-.menu[data-step] .types .type-name {
-  font-size: 13px;
-}
-
 .menu[data-step] .art-card .type-note {
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 650;
   line-height: 1.3;
   color: var(--ink-soft);
 }
 
 .menu[data-step] .art-card .type-meta {
-  font-size: 10px;
+  font-size: 10.5px;
 }
 
 .menu[data-step] .art-card:hover {
@@ -349,7 +393,7 @@
   background: var(--ink);
   border-color: var(--ink);
   color: #fff9ef;
-  box-shadow: 0 8px 18px rgba(31, 42, 58, 0.24);
+  box-shadow: 0 10px 22px rgba(31, 42, 58, 0.24);
 }
 
 .menu[data-step] .art-card[aria-pressed='true']:hover {
@@ -373,6 +417,7 @@
   position: absolute;
   top: 6px;
   right: 6px;
+  z-index: 1;
   display: grid;
   place-items: center;
   width: 20px;
@@ -415,6 +460,67 @@
   opacity: 0.62;
 }
 
+/* Car cards: no pixel art. The 3D car in the garage shows the body and
+   colour, so the cards are clean text tiles with name, note and medals. */
+.menu[data-step] .types .art-card .card-body {
+  gap: 3px;
+  min-height: 88px;
+  padding: 11px 10px 11px;
+}
+
+.menu[data-step] .types .art-card .type-name {
+  padding-right: 18px;
+  font-size: 15px;
+}
+
+.menu[data-step] .types .art-card .type-note {
+  font-size: 11px;
+  line-height: 1.25;
+}
+
+.menu[data-step] .types .art-card .type-meta {
+  margin-top: auto;
+  padding-top: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+/* Car step: full-height panel on the left over the garage scene on wide
+   screens, and a sheet at the bottom on tall phones. The panel is flush
+   with the screen edges. */
+.menu[data-step='car'] .menu-card {
+  inset: 0 auto 0 0;
+  width: min(460px, 44vw);
+  height: 100%;
+  gap: 11px;
+  padding:
+    max(16px, env(safe-area-inset-top))
+    20px
+    max(16px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background:
+    radial-gradient(420px 280px at 80% -8%, rgba(255, 196, 110, 0.34), transparent 70%),
+    linear-gradient(180deg, #fdf8ee 0%, #f4ead6 100%);
+  border-right: 1px solid rgba(31, 42, 58, 0.1);
+  box-shadow: 10px 0 34px rgba(22, 46, 82, 0.18);
+}
+
+.menu[data-step='car'] .menu-card > .menu-bar {
+  max-width: none;
+  margin-top: auto;
+  padding-right: 0;
+}
+
+.menu[data-step='car'] .screen {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.menu[data-step='car'] .screen[data-screen='car'] {
+  margin-bottom: auto;
+}
+
 /* Car screen: pickers, medals, colour row and note. */
 .menu[data-step] .pick {
   gap: 6px;
@@ -434,6 +540,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 10px;
+}
+
+.menu[data-step='car'] .menu-note {
+  font-size: 12.5px;
 }
 
 .menu[data-step] .colour-pick .pick-label {
@@ -462,7 +572,11 @@
 }
 
 .menu[data-step] .start {
-  margin-top: 0;
+  width: 100%;
+  max-width: 400px;
+  height: 52px;
+  margin: 0 auto;
+  font-size: 16.5px;
 }
 
 .menu[data-step] .start-key {
@@ -477,52 +591,183 @@
   letter-spacing: 0.04em;
 }
 
-/* Tall, narrow screens: the card is a sheet at the bottom. */
+/* Only show the garage scene when the car menu is open. The title, race
+   type and course steps hide the canvas and show the full-screen page. */
+body.menu-open:not([data-menu='car']) #app {
+  visibility: hidden;
+}
+
+body.menu-open:not([data-menu='car']) #app canvas {
+  cursor: default;
+}
+
+body.menu-open:not([data-menu='car']) #snap-btn {
+  display: none;
+}
+
+/* Race start countdown: 3, 2, 1, GO!! over the frozen road scene. */
+#countdown {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: auto;
+  text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#countdown::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 46%, rgba(20, 16, 48, 0.4) 0%, rgba(20, 16, 48, 0.14) 40%, rgba(20, 16, 48, 0) 68%);
+}
+
+body.counting #countdown {
+  display: flex;
+}
+
+#countdown .cd-label,
+#countdown .cd-num {
+  position: relative;
+  z-index: 1;
+}
+
+#countdown .cd-label {
+  min-height: 1.2em;
+  font-size: clamp(12px, 1.5vw, 16px);
+  font-weight: 900;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #fff7e8;
+  text-shadow: 0 2px 8px rgba(20, 16, 48, 0.8);
+}
+
+#countdown .cd-label:empty {
+  display: none;
+}
+
+#countdown .cd-num {
+  display: block;
+  font-size: clamp(104px, 18vw, 210px);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  color: #fff7e8;
+  text-shadow:
+    0 7px 0 rgba(20, 16, 48, 0.55),
+    0 0 46px rgba(232, 69, 42, 0.7);
+  animation: cd-pop 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+#countdown[data-step='go'] .cd-num {
+  color: #ffb347;
+  text-shadow:
+    0 7px 0 rgba(20, 16, 48, 0.55),
+    0 0 54px rgba(255, 179, 71, 0.8);
+}
+
+@keyframes cd-pop {
+  0% {
+    transform: scale(1.7);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(0.94);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+body.counting #pause {
+  display: none !important;
+}
+
+/* Tall, narrow screens: full-screen pages with tight spacing, and the
+   car panel becomes a sheet at the bottom with the garage above it. */
 @media (max-width: 760px) and (orientation: portrait) {
   .menu[data-step] .menu-card {
-    top: auto;
-    left: 10px;
-    right: 10px;
-    bottom: max(10px, env(safe-area-inset-bottom));
-    width: auto;
-    max-height: 62vh;
-    overflow-y: auto;
-    transform: none;
-    gap: 8px;
-    padding: 11px 14px;
-    border-radius: 24px;
+    gap: 10px;
+    padding:
+      max(12px, env(safe-area-inset-top))
+      14px
+      max(12px, env(safe-area-inset-bottom))
+      14px;
+  }
+
+  .menu[data-step] .menu-bar {
+    padding-right: 52px;
   }
 
   .menu[data-step] .screen {
+    max-width: 100%;
     gap: 8px;
   }
 
-  .menu[data-step] .title-tag {
-    font-size: 12px;
+  .menu[data-step='title'] .screen[data-screen='title'] {
+    gap: 12px;
   }
 
-  .menu[data-step] .screen-title h2 {
-    font-size: 21px;
+  .menu[data-step] .title-art {
+    border-radius: 20px;
   }
 
-  .menu[data-step] .screen-sub {
-    font-size: 11.5px;
+  .menu[data-step] .title-lockup {
+    left: 16px;
+    right: 16px;
+    bottom: 12px;
+    gap: 4px;
   }
 
-  .menu[data-step] .art-card .card-body {
-    padding: 5px 8px 7px;
-  }
-
-  .menu[data-step] .art-card .type-name {
-    font-size: 13px;
-  }
-
-  .menu[data-step] .art-card .type-note {
+  .menu[data-step] .title-lockup .kicker {
     font-size: 10px;
   }
 
-  .menu[data-step] .types .type-note {
-    display: none;
+  .menu[data-step] .title-lockup h1 {
+    gap: 7px;
+    font-size: clamp(34px, 9.6vw, 42px);
+  }
+
+  .menu[data-step] .title-tag {
+    font-size: 12.5px;
+  }
+
+  .menu[data-step] .screen-title h2 {
+    font-size: 24px;
+  }
+
+  .menu[data-step] .screen-sub {
+    font-size: 12px;
+  }
+
+  .menu[data-step] .modes,
+  .menu[data-step] .courses {
+    gap: 8px;
+  }
+
+  .menu[data-step] .art-card {
+    border-radius: 16px;
+  }
+
+  .menu[data-step] .art-card .card-body {
+    padding: 6px 9px 8px;
+  }
+
+  .menu[data-step] .art-card .type-name {
+    font-size: 14px;
+  }
+
+  .menu[data-step] .art-card .type-note {
+    font-size: 10.5px;
   }
 
   .menu[data-step] .swatch {
@@ -536,14 +781,53 @@
 
   .menu[data-step] .start {
     height: 46px;
-    font-size: 15px;
-  }
-
-  .menu[data-step] .title-hint {
-    display: none;
+    font-size: 15.5px;
   }
 
   .menu[data-step] .step-tag {
+    font-size: 10px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    inset: auto 0 0 0;
+    width: auto;
+    height: auto;
+    max-height: 74vh;
+    gap: 8px;
+    padding:
+      10px
+      14px
+      max(10px, env(safe-area-inset-bottom))
+      14px;
+    border-right: 0;
+    border-top: 1px solid rgba(31, 42, 58, 0.1);
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 34px rgba(22, 46, 82, 0.2);
+  }
+
+  .menu[data-step='car'] .menu-card > .menu-bar {
+    margin-top: 0;
+    padding-right: 0;
+  }
+
+  .menu[data-step='car'] .screen[data-screen='car'] {
+    margin-bottom: 0;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    min-height: 78px;
+    padding: 9px 8px 9px;
+  }
+
+  .menu[data-step] .types .art-card .type-name {
+    font-size: 14px;
+  }
+
+  .menu[data-step] .types .art-card .type-note {
+    font-size: 10px;
+  }
+
+  .menu[data-step] .types .art-card .type-meta {
     font-size: 10px;
   }
 }
@@ -555,20 +839,35 @@
   }
 }
 
-/* Small portrait phones: tighter sheet, shorter art. */
+/* Small portrait phones: tighter pages and a shorter car sheet. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   .menu[data-step] .menu-card {
-    max-height: 72vh;
+    gap: 7px;
+    padding:
+      max(8px, env(safe-area-inset-top))
+      12px
+      max(8px, env(safe-area-inset-bottom))
+      12px;
+  }
+
+  .menu[data-step] .screen {
     gap: 6px;
-    padding: 10px 13px;
   }
 
-  .menu[data-step] .art-card .card-art {
-    aspect-ratio: 16 / 7;
+  .menu[data-step='title'] .screen[data-screen='title'] {
+    gap: 9px;
   }
 
-  .menu[data-step] .types .card-art {
-    aspect-ratio: 2 / 1;
+  .menu[data-step] .title-art {
+    max-width: 430px;
+  }
+
+  .menu[data-step] .title-tag {
+    font-size: 12px;
+  }
+
+  .menu[data-step] .screen-title h2 {
+    font-size: 21px;
   }
 
   .menu[data-step] .modes .type-note,
@@ -576,41 +875,125 @@
     display: none;
   }
 
+  .menu[data-step] .art-card .card-art {
+    aspect-ratio: 16 / 7;
+  }
+
   .menu[data-step] .start {
     height: 42px;
+    font-size: 15px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    gap: 6px;
+    padding:
+      8px
+      12px
+      max(8px, env(safe-area-inset-bottom))
+      12px;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    min-height: 70px;
+    padding: 7px 7px 8px;
+  }
+
+  .menu[data-step] .types .art-card .type-note {
+    display: none;
+  }
+
+  .menu[data-step='car'] .menu-note {
+    display: none;
   }
 }
 
-/* Shorter desktop windows: tighten gaps so every screen fits. */
+/* Shorter desktop windows: tighten gaps so every full-screen page fits. */
 @media (min-width: 761px) and (max-height: 800px) {
   .menu[data-step] .menu-card {
-    gap: 9px;
-    padding: 15px 18px;
+    gap: 10px;
+    padding: 12px 18px;
   }
 
   .menu[data-step] .screen {
     gap: 8px;
   }
 
+  .menu[data-step='title'] .screen[data-screen='title'] {
+    gap: 11px;
+  }
+
+  .menu[data-step] .title-art {
+    max-width: 560px;
+  }
+
+  .menu[data-step] .title-lockup h1 {
+    font-size: clamp(36px, 4.6vw, 50px);
+  }
+
+  .menu[data-step='mode'] .screen,
+  .menu[data-step='course'] .screen {
+    max-width: 620px;
+  }
+
   .menu[data-step] .art-card .card-body {
-    padding: 5px 9px 7px;
+    padding: 6px 10px 8px;
+  }
+
+  .menu[data-step] .start {
+    height: 46px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    gap: 9px;
+    padding: 12px 18px;
   }
 }
 
 /* Short, wide screens: phones on their side and short desktop windows. */
 @media (max-height: 600px) and (orientation: landscape) {
   .menu[data-step] .menu-card {
-    top: 50%;
-    left: max(10px, 3vw);
-    width: min(440px, 50vw);
-    max-height: calc(100% - 14px);
-    overflow-y: auto;
-    gap: 4px;
-    padding: 7px 15px;
+    gap: 6px;
+    padding: 8px 14px;
+  }
+
+  .menu[data-step] .menu-bar {
+    padding-right: 50px;
   }
 
   .menu[data-step] .screen {
-    gap: 4px;
+    gap: 5px;
+  }
+
+  .menu[data-step='title'] .screen[data-screen='title'] {
+    gap: 7px;
+  }
+
+  .menu[data-step] .title-art {
+    max-width: 430px;
+    border-radius: 18px;
+  }
+
+  .menu[data-step] .title-lockup {
+    left: 16px;
+    right: 16px;
+    bottom: 10px;
+  }
+
+  .menu[data-step] .title-lockup .kicker {
+    font-size: 9.5px;
+  }
+
+  .menu[data-step] .title-lockup h1 {
+    font-size: clamp(28px, 7vh, 38px);
+  }
+
+  .menu[data-step] .title-tag {
+    font-size: 11.5px;
+  }
+
+  .menu[data-step='mode'] .screen,
+  .menu[data-step='course'] .screen {
+    max-width: 580px;
   }
 
   .menu[data-step] .screen-sub {
@@ -621,16 +1004,22 @@
     display: block;
   }
 
-  .menu[data-step] .title-tag {
-    font-size: 11.5px;
+  .menu[data-step] .screen-title h2 {
+    font-size: 20px;
+  }
+
+  .menu[data-step] .modes,
+  .menu[data-step] .courses {
+    gap: 6px;
+  }
+
+  .menu[data-step] .art-card {
+    border-radius: 14px;
   }
 
   .menu[data-step] .art-card .card-art {
-    aspect-ratio: 16 / 5;
-  }
-
-  .menu[data-step] .types .card-art {
-    aspect-ratio: 16 / 5;
+    aspect-ratio: auto;
+    height: clamp(46px, 15vh, 68px);
   }
 
   .menu[data-step] .art-card .type-note {
@@ -641,12 +1030,21 @@
     padding: 4px 8px 5px;
   }
 
-  .menu[data-step] .screen-title {
-    margin-top: -1px;
+  .menu[data-step] .art-card .type-name {
+    font-size: 13px;
   }
 
-  .menu[data-step] .screen-title h2 {
-    font-size: 19px;
+  .menu[data-step] .start {
+    height: 38px;
+    font-size: 14.5px;
+  }
+
+  .menu[data-step] .back-btn {
+    padding: 4px 10px 5px 6px;
+  }
+
+  .menu[data-step] .screen-title {
+    margin-top: -1px;
   }
 
   .menu[data-step] .pick {
@@ -686,12 +1084,43 @@
     display: none;
   }
 
-  .menu[data-step] .start {
-    height: 38px;
-    font-size: 14.5px;
+  /* Car step: full-height panel on the left, garage on the right. */
+  .menu[data-step='car'] .menu-card {
+    inset: 0 auto 0 0;
+    width: min(430px, 48vw);
+    height: 100%;
+    max-height: none;
+    gap: 4px;
+    padding:
+      8px
+      max(14px, env(safe-area-inset-right))
+      8px
+      max(12px, env(safe-area-inset-left));
+    border-top: 0;
+    border-right: 1px solid rgba(31, 42, 58, 0.1);
+    border-radius: 0;
+    box-shadow: 8px 0 28px rgba(22, 46, 82, 0.18);
   }
 
-  .menu[data-step] .back-btn {
-    padding: 4px 10px 5px 6px;
+  .menu[data-step='car'] .menu-card > .menu-bar {
+    margin-top: auto;
+    padding-right: 0;
+  }
+
+  .menu[data-step='car'] .screen[data-screen='car'] {
+    margin-bottom: auto;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    min-height: 0;
+    padding: 6px 7px 7px;
+  }
+
+  .menu[data-step] .types .art-card .type-name {
+    font-size: 13px;
+  }
+
+  .menu[data-step] .types .art-card .type-note {
+    display: none;
   }
 }
