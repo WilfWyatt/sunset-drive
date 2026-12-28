@@ -1,3 +1,4 @@
+// Runs once from the patch workflow, then removes itself.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 function patch(file, pairs) {
