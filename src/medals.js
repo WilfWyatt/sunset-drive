@@ -26,10 +26,11 @@ export const CAR_TARGETS = {
   coupe: { score: [500, 750, 1000], gates: [8, 12, 16] },
   gt: { score: [550, 800, 1000], gates: [8, 12, 16] },
   muscle: { score: [450, 700, 950], gates: [7, 11, 15] },
+  roadster: { score: [500, 760, 1000], gates: [8, 12, 16] },
 };
 
 // Cars open at a number of medals won in total. The Coupe is open from the start.
-export const CAR_UNLOCK = { coupe: 0, gt: 2, muscle: 5 };
+export const CAR_UNLOCK = { coupe: 0, gt: 2, muscle: 5, roadster: 20 };
 
 // Colours open at a number of medals won with that car. The first four are open.
 export const COLOR_UNLOCK = [0, 0, 0, 0, 1, 3, 5];

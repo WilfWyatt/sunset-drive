@@ -18,11 +18,13 @@ const ENGINE_TRIM = 0.6; // holds the engine hum under the music
 
 // Each body has its own engine voice: a saw and a sub through a low-pass
 // filter. The Coupe keeps the base note. The GT is a bit higher and smoother,
-// and the Muscle is lower with a deeper sub. Loudness stays close across cars.
+// the Muscle is lower with a deeper sub, and the Roadster is light and bright.
+// Loudness stays close across cars.
 const ENGINES = {
   coupe: { base: 46, span: 152, gasHz: 9, sub: 0.4, cut: 300, cutSpan: 1500, gasCut: 450, q: 1.1, wave: 'sawtooth', subWave: 'square', trim: 1 },
   gt: { base: 55, span: 166, gasHz: 7, sub: 0.24, cut: 360, cutSpan: 1700, gasCut: 380, q: 0.8, wave: 'sawtooth', subWave: 'sine', trim: 0.94 },
   muscle: { base: 37, span: 136, gasHz: 12, sub: 0.56, cut: 250, cutSpan: 1240, gasCut: 520, q: 1.5, wave: 'sawtooth', subWave: 'square', trim: 1.07 },
+  roadster: { base: 51, span: 160, gasHz: 8, sub: 0.3, cut: 330, cutSpan: 1620, gasCut: 410, q: 0.95, wave: 'sawtooth', subWave: 'triangle', trim: 0.97 },
 };
 
 function engineVoice(type) {

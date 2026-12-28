@@ -26,11 +26,13 @@ const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
-const VERSION = 3; // version 3 adds the Daily streak and last seven Daily results
+const VERSION = 4; // version 4 adds the Roadster records; older codes still load
 const LEGACY_COURSES = ['hills', 'desert'];
-const LEGACY_COUNT = 1 + CAR_TYPES.length * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
-const V2_COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
-const COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
+const OLD_CARS = 3; // car bodies in codes before version 4
+const LEGACY_COUNT = 1 + OLD_CARS * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
+const V2_COUNT = 1 + OLD_CARS * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
+const V3_COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
+const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4; // 122 tokens in version 4
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
 
@@ -107,7 +109,8 @@ function readProgress() {
 // dots, in a fixed order: version, garage records, race bests, daily best,
 // Daily streak and best, then seven Daily result slots (day number, score,
 // distance, goal reached) from oldest to newest. Version 3 adds the Daily
-// streak and results; version 1 and 2 codes still load.
+// streak and results, and version 4 adds the Roadster records; version 1, 2
+// and 3 codes still load and leave the Roadster empty.
 export function encodeProgress() {
   const p = readProgress();
   const out = [String(VERSION)];
@@ -149,7 +152,7 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (tokens.length !== COUNT && tokens.length !== V2_COUNT && tokens.length !== LEGACY_COUNT) {
+  if (![COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
     return { ok: false, reason: BAD_CODE };
   }
   const nums = [];
@@ -164,20 +167,21 @@ export function decodeProgress(text) {
     nums.push(n);
   }
   const version = nums[0];
-  if (version !== 1 && version !== 2 && version !== VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== VERSION) {
     return { ok: false, reason: 'This code comes from a newer version of the game.' };
   }
   const legacy = version === 1;
-  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : COUNT;
+  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : version === 3 ? V3_COUNT : COUNT;
   if (tokens.length !== expected) return { ok: false, reason: BAD_CODE };
   const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
+  const cars = version === VERSION ? CAR_TYPES : CAR_TYPES.slice(0, OLD_CARS);
   let i = 1;
   const garage = {};
   for (const t of CAR_TYPES) {
     garage[t.id] = {};
     for (const c of COURSES) {
       const rec = { score: 0, dist: 0, gates: 0, sdist: 0, rplace: 0 };
-      if (courseIds.includes(c.id)) {
+      if (cars.includes(t) && courseIds.includes(c.id)) {
         for (const f of FIELDS) rec[f] = nums[i++];
         rec.rplace = Math.min(4, rec.rplace);
       }
@@ -200,7 +204,7 @@ export function decodeProgress(text) {
   if (dayNum > MAX_DAY) return { ok: false, reason: BAD_CODE };
   const daily = { day: dayNum > 0 ? dayText(dayNum) : '', score, dist };
   let dailyLog = { streak: 0, best: 0, days: [] };
-  if (version === VERSION) {
+  if (version >= 3) {
     const streak = nums[i++];
     const best = nums[i++];
     if (streak > MAX_DAY || best > MAX_DAY) return { ok: false, reason: BAD_CODE };

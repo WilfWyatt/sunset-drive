@@ -454,7 +454,27 @@ export function paintCarArt(canvas, id, hex) {
   const glass = '#2b3550';
   const glint = '#7fa9d8';
 
-  if (id === 'gt') {
+  if (id === 'roadster') {
+    // Low open-top roadster with a chrome windscreen and roll hoops.
+    poly(g, [[10, 47], [10, 42], [16, 40], [42, 39], [58, 34], [80, 34], [98, 39], [112, 40], [116, 43], [116, 47]], ink);
+    poly(g, [[13, 45], [13, 43], [17, 41], [43, 41], [59, 36], [79, 36], [97, 41], [111, 41], [113, 44], [113, 45]], hex);
+    P(g, 18, 41, 22, 2, light);
+    P(g, 62, 36, 16, 2, light);
+    P(g, 14, 44, 96, 2, dark);
+    // Windscreen, chrome frame and roll hoops.
+    poly(g, [[49, 40], [55, 31], [61, 31], [62, 40]], glass);
+    P(g, 54, 31, 8, 1, '#d6dde6');
+    P(g, 57, 32, 2, 8, '#d6dde6');
+    P(g, 68, 31, 2, 5, '#d6dde6');
+    P(g, 76, 31, 2, 5, '#d6dde6');
+    // Round lights and chrome bumpers.
+    P(g, 111, 40, 3, 2, '#ffe6a8');
+    P(g, 12, 40, 2, 3, '#e8452a');
+    P(g, 108, 44, 5, 2, '#d6dde6');
+    P(g, 12, 44, 4, 2, '#d6dde6');
+    wheel(g, 36, 48);
+    wheel(g, 98, 48);
+  } else if (id === 'gt') {
     // Low, wide GT car with a rear wing.
     poly(g, [[8, 47], [8, 42], [18, 40], [40, 40], [46, 34], [52, 29], [80, 29], [90, 34], [104, 36], [116, 39], [120, 43], [120, 47]], ink);
     poly(g, [[11, 45], [11, 43], [19, 41], [41, 41], [47, 35], [53, 31], [79, 31], [88, 35], [103, 38], [114, 40], [117, 44], [117, 45]], hex);

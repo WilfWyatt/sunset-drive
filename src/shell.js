@@ -43,7 +43,7 @@ const BADGES = [
   { id: 'desert', name: 'Desert Explorer', note: 'Set a best on Desert Dusk', test: (s) => s.desertBest },
   { id: 'forest', name: 'Forest Ranger', note: 'Set a best on Forest Road', test: (s) => s.forestBest },
   { id: 'tundra', name: 'Tundra Trekker', note: 'Set a best on Frozen Tundra', test: (s) => s.tundraBest },
-  { id: 'garage', name: 'Full Garage', note: 'Open all three cars', test: (s) => s.carsOpen >= CAR_TYPES.length },
+  { id: 'garage', name: 'Full Garage', note: 'Open all four cars', test: (s) => s.carsOpen >= CAR_TYPES.length },
   { id: 'medals', name: 'Medal Collector', note: 'Win 20 medals in total', test: (s) => s.medals >= 20 },
 ];
 
@@ -258,9 +258,9 @@ export function setupShell() {
     }
     if (panelDailyNote) {
       const best = p.dailyBestStreak;
-      let tip = "Play today's Daily to start a streak.";
-      if (p.dailyPlayed) tip = "Today's Daily is done.";
-      else if (p.dailyStreak > 0) tip = "Play today's Daily to keep the streak.";
+      let tip = `Play today's Daily to start a streak.`;
+      if (p.dailyPlayed) tip = `Today's Daily is done.`;
+      else if (p.dailyStreak > 0) tip = `Play today's Daily to keep the streak.`;
       const bestText = best > 0 ? `Best streak: ${best} ${best === 1 ? 'day' : 'days'}` : '';
       panelDailyNote.textContent = bestText ? `${bestText} · ${tip}` : tip;
     }

@@ -310,9 +310,10 @@
   gap: 11px;
 }
 
+/* Four car bodies: a two-by-two grid of text tiles. */
 .menu[data-step] .types {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -842,16 +843,16 @@ body.counting #pause {
 /* Small portrait phones: tighter pages and a shorter car sheet. */
 @media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
   .menu[data-step] .menu-card {
-    gap: 7px;
+    gap: 6px;
     padding:
-      max(8px, env(safe-area-inset-top))
+      7px
       12px
-      max(8px, env(safe-area-inset-bottom))
+      max(7px, env(safe-area-inset-bottom))
       12px;
   }
 
   .menu[data-step] .screen {
-    gap: 6px;
+    gap: 5px;
   }
 
   .menu[data-step='title'] .screen[data-screen='title'] {
@@ -885,17 +886,21 @@ body.counting #pause {
   }
 
   .menu[data-step='car'] .menu-card {
-    gap: 6px;
+    gap: 4px;
     padding:
-      8px
+      6px
       12px
-      max(8px, env(safe-area-inset-bottom))
+      max(6px, env(safe-area-inset-bottom))
       12px;
   }
 
+  .menu[data-step] .types {
+    gap: 5px 8px;
+  }
+
   .menu[data-step] .types .art-card .card-body {
-    min-height: 70px;
-    padding: 7px 7px 8px;
+    min-height: 50px;
+    padding: 5px 7px 6px;
   }
 
   .menu[data-step] .types .art-card .type-note {
@@ -961,7 +966,7 @@ body.counting #pause {
   }
 
   .menu[data-step] .screen {
-    gap: 5px;
+    gap: 4px;
   }
 
   .menu[data-step='title'] .screen[data-screen='title'] {
@@ -1090,16 +1095,30 @@ body.counting #pause {
     width: min(430px, 48vw);
     height: 100%;
     max-height: none;
-    gap: 4px;
+    gap: 3px;
     padding:
-      8px
-      max(14px, env(safe-area-inset-right))
-      8px
-      max(12px, env(safe-area-inset-left));
+      6px
+      max(12px, env(safe-area-inset-right))
+      6px
+      max(10px, env(safe-area-inset-left));
     border-top: 0;
     border-right: 1px solid rgba(31, 42, 58, 0.1);
     border-radius: 0;
     box-shadow: 8px 0 28px rgba(22, 46, 82, 0.18);
+  }
+
+  /* Narrow side panels: let the medal groups wrap under the count. */
+  .menu[data-step] .medal-row {
+    flex-wrap: wrap;
+    gap: 2px 6px;
+  }
+
+  .menu[data-step] .medal-groups {
+    gap: 5px;
+  }
+
+  .menu[data-step] .medal-kind {
+    font-size: 9px;
   }
 
   .menu[data-step='car'] .menu-card > .menu-bar {
@@ -1111,9 +1130,13 @@ body.counting #pause {
     margin-bottom: auto;
   }
 
+  .menu[data-step] .types {
+    gap: 5px 7px;
+  }
+
   .menu[data-step] .types .art-card .card-body {
     min-height: 0;
-    padding: 6px 7px 7px;
+    padding: 4px 7px 5px;
   }
 
   .menu[data-step] .types .art-card .type-name {

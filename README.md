@@ -39,7 +39,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code, with pixel-art paint in shade bands. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe, a two-tone roof and their own rim design; the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
+There are four bodies: **Coupe**, **GT**, **Muscle** and **Roadster**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. The Roadster has an open top, the lightest and quickest steering and a brisk launch, with a lower top speed than the Coupe. Every car is a 3D model built in code, with pixel-art paint in shade bands, a lower cabin, wider mudguards with painted arch lips and a sharper spoiler or wing. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe, a darker roof or top section and their own rim design; the Muscle has a hood scoop, and the Roadster has an open cabin with two seats, chrome roll hoops, a chrome windscreen frame and wire wheels. The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
 
 ## Traffic and score
 
@@ -108,8 +108,8 @@ Each car keeps its own ghost for each mode and course. When a run sets a new bes
 
 Each car can win nine medals on each course: three in Score run, three in Sprint and three in GT Race. Each set has **Bronze**, **Silver** and **Gold**; targets are per car:
 
-- **Score run (points):** Coupe 500 / 750 / 1,000 · GT 550 / 800 / 1,000 · Muscle 450 / 700 / 950.
-- **Sprint (gates):** Coupe 8 / 12 / 16 · GT 8 / 12 / 16 · Muscle 7 / 11 / 15.
+- **Score run (points):** Coupe 500 / 750 / 1,000 · GT 550 / 800 / 1,000 · Muscle 450 / 700 / 950 · Roadster 500 / 760 / 1,000.
+- **Sprint (gates):** Coupe 8 / 12 / 16 · GT 8 / 12 / 16 · Muscle 7 / 11 / 15 · Roadster 8 / 12 / 16.
 - **GT Race (finish place in that car):** 3rd / 2nd / 1st. A 4th place wins no medal.
 
 When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. The Daily challenge gives no medals.
@@ -119,6 +119,7 @@ The garage shows medals for the chosen course (for example **Medals 1/9**), plus
 - **Coupe:** open from the start.
 - **GT:** opens at 2 medals in total.
 - **Muscle:** opens at 5 medals in total.
+- **Roadster:** opens at 20 medals in total.
 - **Colours:** the first four colours are open on every car. Lagoon opens at 1 medal with that car, Midnight at 3 and Pearl at 5.
 
 A locked car or colour is dimmed and shows what it needs. Tap it to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if locked.
@@ -127,11 +128,11 @@ A locked car or colour is dimmed and shows what it needs. Tap it to see how many
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
 
-The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, ten badges and a medal total out of 108, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
+The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, ten badges and a medal total out of 144, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, and from before the Daily streak, still load; the new courses and the Daily history start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
 The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
 
@@ -172,7 +173,7 @@ Options are saved in the browser (local storage) and loaded next time.
 
 ## Handling
 
-- **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h (Coupe), 192 km/h (GT) and 176 km/h (Muscle); the menu note under each body sums up how it drives.
+- **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h (Coupe), 192 km/h (GT), 176 km/h (Muscle) and 180 km/h (Roadster); the menu note under each body sums up how it drives.
 - **Steering:** the wheel is analogue: a small push turns gently, full width gives full lock, and arrow keys are always full lock. The car keeps some sideways speed, so it slides a little before taking the line you ask for.
 - **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
 - **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
@@ -210,7 +211,7 @@ The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and l
 
 The game makes its own sounds with the Web Audio API; there are no sound files. Cards and screens give soft blips; the count ticks 3, 2, 1, GO!!.
 
-- **Engine:** a low note that rises in pitch with speed. The GT note is higher and smoother; the Muscle is lower and deeper.
+- **Engine:** a low note that rises in pitch with speed. The GT note is higher and smoother; the Muscle is lower and deeper, and the Roadster is light and bright.
 - **Tyre squeal:** a hiss that rises when the car slides on the road.
 - **Overtake:** a short, soft whoosh as a traffic car goes by.
 - **Near miss:** a longer, brighter whoosh.
