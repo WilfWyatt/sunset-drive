@@ -199,7 +199,7 @@ The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and l
 
 ## Sound
 
-The game makes its own sounds in your browser with the Web Audio API. There are no sound files.
+The game makes its own sounds with the Web Audio API; there are no sound files. Cards and screens give soft blips.
 
 - **Engine:** a low note that rises in pitch with speed. The GT note is higher and smoother; the Muscle is lower and deeper.
 - **Tyre squeal:** a hiss that rises when the car slides on the road.
@@ -210,7 +210,7 @@ The game makes its own sounds in your browser with the Web Audio API. There are 
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
 - **Music:** one synthwave loop with kick, snare, hi-hat, bass, arpeggio and pad. It plays in the garage and on the road.
 
-Sound starts after your first tap or key press. M or the speaker button mutes; **Sound level**, **Music** and **Music level** set the mix. The game remembers them.
+Sound starts on the first tap or key press. M or the speaker button mutes; **Sound level**, **Music** and **Music level** set the mix and are saved.
 
 ## Run locally
 
