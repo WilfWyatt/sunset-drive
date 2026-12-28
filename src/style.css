@@ -1422,7 +1422,8 @@ body.run-over #pad-hint {
 }
 
 .pause-actions .start,
-#pause-options {
+#pause-options,
+#quit-end {
   grid-column: 1 / -1;
 }
 

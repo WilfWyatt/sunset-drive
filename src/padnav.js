@@ -18,6 +18,8 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     const drvEl = document.getElementById('driver');
     if (shown(drvEl)) return drvEl;
     if (isOptionsOpen()) return document.getElementById('options');
+    const quitEl = document.getElementById('quit');
+    if (shown(quitEl)) return quitEl;
     const pauseEl = document.getElementById('pause');
     if (shown(pauseEl)) return pauseEl;
     const endEl = document.getElementById('end');
@@ -214,6 +216,13 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
       }
       if (isOptionsOpen()) {
         closeOptions();
+        return;
+      }
+      // B keeps the run on the End this run? card.
+      const quitEl = document.getElementById('quit');
+      if (shown(quitEl)) {
+        const stay = document.getElementById('quit-stay');
+        if (stay) stay.click();
         return;
       }
       // B steps back one menu screen while the menu is open.

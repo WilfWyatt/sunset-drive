@@ -339,10 +339,12 @@ function onKey(e, down) {
     if (down && !e.repeat) snapshot();
     return;
   }
-  // Esc closes the options panel, or pauses and resumes a run.
+  // Esc closes the options panel or the End this run? card, or pauses and
+  // resumes a run.
   if (e.code === 'Escape') {
     if (down && !e.repeat) {
       if (opts.isOpen()) opts.close();
+      else if (quitAsk) closeQuitAsk();
       else if (running && !ended) togglePause();
     }
     return;
@@ -356,7 +358,7 @@ function onKey(e, down) {
     }
     return;
   }
-  if (paused) return;
+  if (paused || quitAsk) return;
   // C swaps the driving camera between chase, hood and far chase.
   if (e.code === 'KeyC') {
     if (down && !e.repeat && !starting) setView(viewIdx + 1);
@@ -712,7 +714,7 @@ function pollGamepad(raw = 0) {
 
   // Menu cursor: on in the menu, the end card, the pause card and the options
   // panel. It is off while driving, where the same stick steers.
-  const navOn = !running || paused || ended || opts.isOpen();
+  const navOn = !running || paused || ended || opts.isOpen() || quitAsk;
   let dir = '';
   if (navOn && gp) {
     const ax = axis(0);
@@ -733,6 +735,7 @@ function pollGamepad(raw = 0) {
   const startHit = start && !padStart;
   if (startHit && gp) {
     if (opts.isOpen()) opts.close();
+    else if (quitAsk) closeQuitAsk();
     else if (paused) resumeDrive();
     else if (!starting) {
       if (running && !ended) pauseDrive();
@@ -746,7 +749,7 @@ function pollGamepad(raw = 0) {
   }
   const view = held(3);
   const viewHit = view && !padView;
-  if (viewHit && running && !ended && !paused && !starting) setView(viewIdx + 1);
+  if (viewHit && running && !ended && !paused && !starting && !quitAsk) setView(viewIdx + 1);
   padView = view;
 
   // Any pad use asks for sound and hides the hints.
@@ -793,10 +796,13 @@ const menu = createMenu({ state, car, onStart: startDrive, onLayout: fitCamera }
 const countdown = createCountdown();
 
 // The garage button ends the run and goes back to the car and colour pick.
-// Bests are kept: they are saved while you drive.
+// A wrong tap is easy on a phone, so it asks first. Bests are kept: they
+// are saved while you drive.
 const garageBtn = document.getElementById('garage-btn');
 garageBtn.addEventListener('click', () => {
-  if (running) showMenu();
+  if (!running) return;
+  if (ended) showMenu();
+  else openQuitAsk();
 });
 
 // Options panel: opened from the start menu or from the pause card.
@@ -828,6 +834,62 @@ const goal = createGoal({
 /* ------------------------------------------------------------------ */
 /*  Run flow: start, end, back to the menu                             */
 /* ------------------------------------------------------------------ */
+
+let quitAsk = false; // true while the End this run? card is open
+
+// Ask the browser to keep the phone screen on while a run is on the road,
+// so the phone does not lock in the middle of a run. The lock is freed while
+// paused, in the garage and when the page goes to the back. Browsers with
+// no screen lock skip this; the game still runs.
+const wakeApi = typeof navigator !== 'undefined' && navigator.wakeLock && typeof navigator.wakeLock.request === 'function';
+let wakeWanted = false; // true while the run wants the screen kept on
+let wakeLock = null; // the screen lock held now, if any
+let wakeAsking = false; // true while a lock request waits for an answer
+
+function releaseLock(lock) {
+  if (!lock) return;
+  try {
+    const p = lock.release();
+    if (p && typeof p.catch === 'function') p.catch(() => {});
+  } catch {
+    /* The browser already freed the lock. */
+  }
+}
+
+function dropWake() {
+  const lock = wakeLock;
+  wakeLock = null;
+  releaseLock(lock);
+}
+
+function holdScreen(on) {
+  wakeWanted = Boolean(on);
+  if (!on) {
+    dropWake();
+    return;
+  }
+  if (!wakeApi || wakeLock || wakeAsking) return;
+  wakeAsking = true;
+  navigator.wakeLock
+    .request('screen')
+    .then((lock) => {
+      wakeAsking = false;
+      if (!wakeWanted || wakeLock) {
+        releaseLock(lock);
+        return;
+      }
+      wakeLock = lock;
+      // The browser frees the lock by itself when the page hides.
+      if (typeof lock.addEventListener === 'function') {
+        lock.addEventListener('release', () => {
+          if (wakeLock === lock) wakeLock = null;
+        });
+      }
+    })
+    .catch(() => {
+      wakeAsking = false;
+    });
+}
 
 function clearInput() {
   for (const act of Object.keys(input)) {
@@ -888,11 +950,14 @@ function resetRun() {
 
 function beginDrive() {
   paused = false;
+  quitAsk = false;
   pauseEl.hidden = true;
+  quitEl.hidden = true;
   opts.close();
   resetRun();
   ended = false;
   running = true;
+  holdScreen(true);
   if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
   else if (state.mode === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
   goal.hide();
@@ -921,9 +986,10 @@ function restartRun() {
 
 // Pause puts the run on hold: the road, the clock and the rivals stop.
 function pauseDrive() {
-  if (!running || ended || paused || starting || opts.isOpen()) return;
+  if (!running || ended || paused || starting || opts.isOpen() || quitAsk) return;
   paused = true;
   clearInput();
+  holdScreen(false);
   pauseEl.hidden = false;
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
@@ -932,12 +998,41 @@ function resumeDrive() {
   if (!paused) return;
   paused = false;
   pauseEl.hidden = true;
+  holdScreen(running && !ended);
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
 function togglePause() {
   if (paused) resumeDrive();
   else pauseDrive();
+}
+
+// The End this run? card. Keeping the run goes back to the road, or to the
+// pause card if the run was paused. Ending it goes back to the garage.
+function openQuitAsk() {
+  if (!running || ended || starting || quitAsk) return;
+  quitAsk = true;
+  clearInput();
+  holdScreen(false);
+  pauseEl.hidden = true;
+  quitEl.hidden = false;
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function closeQuitAsk() {
+  if (!quitAsk) return;
+  quitAsk = false;
+  quitEl.hidden = true;
+  if (paused) pauseEl.hidden = false;
+  else holdScreen(running && !ended);
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+}
+
+function endFromQuitAsk() {
+  if (!quitAsk) return;
+  quitAsk = false;
+  quitEl.hidden = true;
+  showMenu();
 }
 
 function endRun() {
@@ -952,6 +1047,7 @@ function endRun() {
   state.slipYaw = 0;
   smoke.clear();
   clearInput();
+  holdScreen(false);
   flashEl.classList.remove('on');
   toastT = 0;
   toastEl.classList.remove('show');
@@ -972,7 +1068,10 @@ function showMenu() {
   running = false;
   ended = false;
   paused = false;
+  quitAsk = false;
   pauseEl.hidden = true;
+  quitEl.hidden = true;
+  holdScreen(false);
   opts.close();
   spinYaw = 0;
   spinVel = 0;
@@ -990,9 +1089,28 @@ function showMenu() {
 document.getElementById('pause-btn').addEventListener('click', togglePause);
 document.getElementById('resume').addEventListener('click', resumeDrive);
 document.getElementById('restart').addEventListener('click', restartRun);
-document.getElementById('pause-garage').addEventListener('click', showMenu);
+document.getElementById('pause-garage').addEventListener('click', openQuitAsk);
 document.getElementById('pause-options').addEventListener('click', () => {
   if (!starting) opts.open();
+});
+
+// End this run? card buttons. Keep driving goes back to the road (or to the
+// pause card); End run goes back to the garage.
+const quitEl = document.getElementById('quit');
+document.getElementById('quit-stay').addEventListener('click', closeQuitAsk);
+document.getElementById('quit-end').addEventListener('click', endFromQuitAsk);
+
+// When the page goes to the back (a call, a notification or an app switch),
+// pause the run so the car is safe when the player comes back. The countdown
+// holds itself, so pauseDrive() leaves it alone. On return, ask again for
+// the screen lock if the run still wants it.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    pauseDrive();
+    dropWake();
+  } else if (wakeWanted) {
+    holdScreen(true);
+  }
 });
 
 /* ------------------------------------------------------------------ */
@@ -1309,9 +1427,10 @@ function animate() {
     countdown.tick(Math.min(delta, 0.25));
     if (!countdown.active) starting = false;
   }
-  // While paused, time stops: no driving, no clock, no rivals, no rain or smoke.
-  const dt = paused || starting ? 0 : raw;
-  const driving = running && !ended && !paused && !starting;
+  // While paused or on the End this run? card, time stops: no driving, no
+  // clock, no rivals, no rain or smoke.
+  const dt = paused || starting || quitAsk ? 0 : raw;
+  const driving = running && !ended && !paused && !starting && !quitAsk;
   if (driving) {
     updateDrive(dt);
     updateTrafficPlay(dt);

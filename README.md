@@ -33,7 +33,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
-- **Garage:** tap the garage button while driving to end the run and go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
+- **Garage:** tap the garage button while driving. The game asks **End this run?** first, so a wrong tap does not end the run. Tap **Keep driving** to stay on the road, or **End run** to go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
 - **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
 
@@ -134,7 +134,8 @@ The game remembers your last mode, course, car and colour for the next menu. In 
 
 ## Pause and options
 
-- **Pause:** press ESC, press Start on a gamepad, or tap the pause button. The road, clock, rivals and weather hold still. The pause card has **Resume**, **Restart run** (same car and mode from the start line), **Garage** (end the run and return to the start menu) and **Options**.
+- **Pause:** press ESC, press Start on a gamepad, or tap the pause button. The road, clock, rivals and weather hold still. The pause card has **Resume**, **Restart run** (same car and mode from the start line), **Garage** (asks before it ends the run and returns to the start menu) and **Options**.
+- **Auto pause:** the run pauses by itself when the page goes to the back, for example on a call, a notification or an app switch. Tap **Resume** to carry on.
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, camera shake on grass, crashes and barrier hits is softer. Off by default.
   - **Vibration and rumble:** when on, crashes and barrier hits vibrate a phone and rumble a gamepad.
@@ -157,7 +158,8 @@ Options are saved in the browser (local storage) and loaded next time.
 
 - **Gamepad:** the game reads any standard gamepad the browser reports. Controls work in the garage and while driving, so Start can begin a run from the menu or end card. While a pad holds gas or brake, the matching touch button lights up.
 - **Pad hint:** a short hint lists the pad controls when a gamepad connects. It goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Pad menu:** when no run is active, the D-pad or stick moves an orange ring between buttons in the menus and cards. A selects, Start drives or pauses, and B goes back a step or closes a panel. Locked pickers are skipped.
+- **Pad menu:** when no run is active, the D-pad or stick moves an orange ring between buttons in the menus and cards. A selects, Start drives or pauses, and B goes back a step or closes a panel. Locked pickers are skipped. On the **End this run?** card, Start or B keeps driving.
+- **Screen stay-awake:** while a run is on the road, the game asks the browser to keep the phone screen on, so it does not lock in the middle of a run. The screen can sleep again while paused or in the garage. Browsers without a screen lock work as before.
 - **Sound with a pad:** any pad press asks to start sound. Chrome allows audio from the pad alone; if a browser still blocks it until a tap or key, a note says so and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration and a bend barrier brush a lighter one. Browsers without vibration skip it; **Vibration and rumble** turns it off.
 - **Gamepad rumble:** on a supported gamepad, a crash or barrier hit gives a short rumble; **Vibration and rumble** turns it off.
