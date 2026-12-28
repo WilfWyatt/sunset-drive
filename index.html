@@ -38,62 +38,114 @@
 
     <div id='sound-hint' role='status' aria-live='polite' hidden>Sound is waiting: tap or press any key once</div>
 
-    <div id='menu' class='menu'>
-      <section class='menu-card' aria-labelledby='menu-title'>
-        <div class='menu-head'>
-          <div class='menu-brand'>
-            <span class='kicker'>Arcade road racing</span>
-            <h1 id='menu-title'><span>Sunset</span> <span class='h1-accent'>Drive</span></h1>
-          </div>
+    <div id='menu' class='menu' data-step='title'>
+      <section class='menu-card' aria-label='Main menu'>
+        <div class='menu-bar'>
+          <span class='menu-mini' aria-hidden='true'><i></i>Sunset Drive</span>
           <button type='button' id='driver-chip' class='driver-chip' aria-label='Driver card'>
             <span class='driver-chip-lv' id='menu-level'>Lv 1</span>
             <span class='driver-chip-info'><b id='menu-rank'>Rookie</b><span class='driver-chip-bar' aria-hidden='true'><i id='menu-xp-fill'></i></span></span>
           </button>
-        </div>
-        <p class='menu-note' id='menu-note'>Choose your ride and hit the road.</p>
-
-        <div class='pick' role='group' aria-labelledby='mode-label'>
-          <span class='pick-label' id='mode-label'>Mode</span>
-          <div class='modes' id='modes'></div>
+          <button type='button' id='menu-opt' class='menu-opt' aria-label='Options'>Options</button>
         </div>
 
-        <div class='pick course-pick' role='group' aria-labelledby='course-label'>
-          <span class='pick-label' id='course-label'>Course</span>
-          <div class='courses' id='courses'></div>
-        </div>
-
-        <div class='pick' role='group' aria-labelledby='type-label'>
-          <span class='pick-label' id='type-label'>Car type <b id='car-best'></b></span>
-          <div class='types' id='types'></div>
-          <div class='medal-box' id='medal-box'>
-            <div class='medal-row'>
-              <span class='pick-label medal-title' id='medal-label'>Medals <b id='medal-count'>0/9</b></span>
-              <div class='medal-groups' id='medal-slots' role='group' aria-labelledby='medal-label'>
-                <span class='medal-group' role='img'><span class='medal-kind'>Score</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
-                <span class='medal-group' role='img'><span class='medal-kind'>Sprint</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
-                <span class='medal-group' role='img'><span class='medal-kind'>GT Race</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
-              </div>
+        <section class='screen' data-screen='title' aria-labelledby='menu-title'>
+          <div class='title-art'>
+            <canvas id='title-canvas' class='title-canvas' width='320' height='150' aria-hidden='true'></canvas>
+            <div class='title-lockup'>
+              <span class='kicker'>Arcade road racing</span>
+              <h1 id='menu-title'><span>Sunset</span> <span class='h1-accent'>Drive</span></h1>
             </div>
-            <p class='next-goal' id='next-goal'>Next: Lagoon at 1 medal</p>
           </div>
-        </div>
+          <p class='title-tag'>Bends, traffic and a sunset road. Pick your race, course and car, then chase the horizon.</p>
+          <button type='button' id='title-start' class='start'>
+            <span>Press start</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+            <kbd class='start-key' aria-hidden='true'>Enter</kbd>
+          </button>
+          <div class='title-foot'>
+            <span class='title-hint'>Drag the car to spin it</span>
+            <button type='button' id='install-btn' class='menu-opt' hidden>Install app</button>
+          </div>
+        </section>
 
-        <div class='pick' role='group' aria-labelledby='color-label'>
-          <span class='pick-label' id='color-label'>Colour <b id='color-name'>Sunset Red</b></span>
-          <div class='colors' id='colors'></div>
-        </div>
+        <section class='screen' data-screen='mode' aria-labelledby='mode-title' hidden>
+          <header class='screen-head'>
+            <button type='button' class='back-btn' data-back aria-label='Back to title'>
+              <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M19 12H6M12 6l-6 6 6 6' /></svg>Back
+            </button>
+            <span class='step-tag'>Race type · 1 / 3</span>
+          </header>
+          <div class='screen-title'>
+            <h2 id='mode-title'>Race type</h2>
+            <p class='screen-sub'>Pick how you want to drive.</p>
+          </div>
+          <div class='modes' id='modes' role='group' aria-label='Race type'></div>
+          <p class='menu-note' data-note='mode'></p>
+          <button type='button' id='mode-next' class='start'>
+            <span>Next: course</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+            <kbd class='start-key' aria-hidden='true'>Enter</kbd>
+          </button>
+        </section>
 
-        <button type='button' id='start' class='start'>
-          <span id='start-label'>Start drive</span>
-          <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
-          <kbd class='start-key' aria-hidden='true'>Enter</kbd>
-        </button>
-        <div class='menu-foot'>
-          <p class='menu-tip'>Drag the car to spin it</p>
-          <button type='button' id='install-btn' class='menu-opt' hidden>Install app</button>
-          <button type='button' id='menu-driver' class='menu-opt'>Driver</button>
-          <button type='button' id='menu-opt' class='menu-opt'>Options</button>
-        </div>
+        <section class='screen' data-screen='course' aria-labelledby='course-title' hidden>
+          <header class='screen-head'>
+            <button type='button' class='back-btn' data-back aria-label='Back to race type'>
+              <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M19 12H6M12 6l-6 6 6 6' /></svg>Back
+            </button>
+            <span class='step-tag'>Course · 2 / 3</span>
+          </header>
+          <div class='screen-title'>
+            <h2 id='course-title'>Course</h2>
+            <p class='screen-sub'>Pick the road for this run.</p>
+          </div>
+          <div class='courses' id='courses' role='group' aria-label='Course'></div>
+          <p class='menu-note' data-note='course'></p>
+          <button type='button' id='course-next' class='start'>
+            <span>Next: car &amp; colour</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+            <kbd class='start-key' aria-hidden='true'>Enter</kbd>
+          </button>
+        </section>
+
+        <section class='screen' data-screen='car' aria-labelledby='car-title' hidden>
+          <header class='screen-head'>
+            <button type='button' class='back-btn' data-back aria-label='Back to course'>
+              <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M19 12H6M12 6l-6 6 6 6' /></svg>Back
+            </button>
+            <span class='step-tag'>Car &amp; colour · 3 / 3</span>
+          </header>
+          <div class='screen-title'>
+            <h2 id='car-title'>Car &amp; colour</h2>
+            <p class='screen-sub' id='run-summary'>Sprint · Sunset Hills</p>
+          </div>
+          <div class='pick' role='group' aria-labelledby='type-label'>
+            <span class='pick-label' id='type-label'>Car <b id='car-best'></b></span>
+            <div class='types' id='types'></div>
+            <div class='medal-box' id='medal-box'>
+              <div class='medal-row'>
+                <span class='pick-label medal-title' id='medal-label'>Medals <b id='medal-count'>0/9</b></span>
+                <div class='medal-groups' id='medal-slots' role='group' aria-labelledby='medal-label'>
+                  <span class='medal-group' role='img'><span class='medal-kind'>Score</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
+                  <span class='medal-group' role='img'><span class='medal-kind'>Sprint</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
+                  <span class='medal-group' role='img'><span class='medal-kind'>GT Race</span><span class='medal-pips' aria-hidden='true'><i class='medal-pip'></i><i class='medal-pip'></i><i class='medal-pip'></i></span></span>
+                </div>
+              </div>
+              <p class='next-goal' id='next-goal'>Next: Lagoon at 1 medal</p>
+            </div>
+          </div>
+          <div class='pick colour-pick' role='group' aria-labelledby='color-label'>
+            <span class='pick-label' id='color-label'>Colour <b id='color-name'>Sunset Red</b></span>
+            <div class='colors' id='colors'></div>
+          </div>
+          <p class='menu-note' data-note='car'></p>
+          <button type='button' id='start' class='start'>
+            <span id='start-label'>Start drive</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+            <kbd class='start-key' aria-hidden='true'>Enter</kbd>
+          </button>
+        </section>
       </section>
     </div>
 
