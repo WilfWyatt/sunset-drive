@@ -2,11 +2,11 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a mode, a course, a car type and a colour at the start menu, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills and Forest Road, a dust storm on Desert Dusk and snow on Frozen Tundra. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a race type, course, car and colour in the start steps, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills and Forest Road, a dust storm on Desert Dusk and snow on Frozen Tundra. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
 
 ## Courses
 
-There are four courses: **Sunset Hills**, **Desert Dusk**, **Forest Road** and **Frozen Tundra**. Pick one in the **Course** row of the start menu. The game remembers your last course. All four courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
+There are four courses: **Sunset Hills**, **Desert Dusk**, **Forest Road** and **Frozen Tundra**. Pick one on the **Course** step of the start menu. The game remembers your last course. All four courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
 
 - **Sunset Hills:** the green course. Six bends, five hills, five **60** speed signs and three junctions.
 - **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. Eight bends, six hills, four **60** speed signs and three junctions. The sky turns deep rose and amber.
@@ -28,7 +28,7 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
 - **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
-- **Start:** click **Start drive** or press ENTER.
+- **Start:** from the title screen, step through to the car and start the drive.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
 - **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
@@ -124,13 +124,13 @@ A locked car or colour is dimmed and shows what it needs. Tap it in the garage t
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
 
-The start menu shows your level, rank and XP bar. Tap it or **Driver** to open the driver card with your stats, ten badges and a medal total out of 108, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
+The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, ten badges and a medal total out of 108, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
 
 ## Best results
 
 The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses still load; the new courses start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
-The game remembers your last mode, course, car and colour for the next start menu. In Daily, the Course row shows the daily course; your own pick is kept for other modes.
+The game remembers your last mode, course, car and colour for the next start menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
 
 ## Pause and options
 
@@ -157,7 +157,7 @@ The game saves the options in the browser (local storage) and loads them next ti
 
 - **Gamepad:** the game reads any standard gamepad the browser reports. Controls work in the garage and while driving, so Start can begin a run from the menu or end card. While a pad holds gas or brake, the matching touch button lights up.
 - **Pad hint:** a short hint lists the pad controls when a gamepad connects. It goes away after the first pad use, after nine seconds, or when the pad is unplugged.
-- **Pad menu:** when no run is active, the D-pad or stick moves an orange ring between buttons in the menus and cards. A selects, Start drives or pauses, and B closes the options panel or driver card. Locked pickers are skipped.
+- **Pad menu:** when no run is active, the D-pad or stick moves an orange ring between buttons in the menus and cards. A selects, Start drives or pauses, and B goes back a step or closes a panel. Locked pickers are skipped.
 - **Sound with a pad:** any pad press asks to start sound. Chrome allows audio from the pad alone; if a browser still blocks it until a tap or key, a note says so and the next tap or key turns sound on.
 - **Phone vibration:** on a phone, a crash gives a short vibration and a bend barrier brush a lighter one. Browsers without vibration skip it; **Vibration and rumble** turns it off.
 - **Gamepad rumble:** on a supported gamepad, a crash or barrier hit gives a short rumble; **Vibration and rumble** turns it off.
