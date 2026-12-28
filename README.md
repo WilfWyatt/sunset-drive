@@ -12,7 +12,7 @@ There are four courses: **Sunset Hills**, **Desert Dusk**, **Forest Road** and *
 - **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. Eight bends, six hills, four **60** speed signs and three junctions. The sky turns deep rose and amber.
 - **Forest Road:** a forestry road through dense pines. Nine bends, six hills, three **60** speed signs, log piles, stumps, ferns, low mist and three junctions. The skyline is a wall of dark pines.
 - **Frozen Tundra:** a cold snow course. Seven bends, six hills, three **60** speed signs, snow-capped rocks, dwarf trees, marker posts and three junctions. Snow peaks line the skyline.
-- **Junctions:** each course has three junctions: two T junctions and one crossroads. Each side road has tarmac, edge lines, centre dashes and give-way marks, with a yellow warning sign before it. The roadside is kept clear around each mouth. Side roads are scenery only: the race line stays on the main road.
+- **Junctions:** each course has three junctions: two T junctions and one crossroads. Each side road is a full road like the main road: same tarmac, red and white kerbs and centre dashes, with rounded corners at the mouth, a double broken give-way line and a yellow warning sign before it. Side roads are scenery only: the race line stays on the main road.
 - **Signs and barriers:** each course has its own bend warning signs, chevron boards, speed signs and red and white barriers, placed to match its own bends and junctions.
 - **Weather:** Sunset Hills gets rain, Desert Dusk a dust storm, Forest Road rain and mist, and Frozen Tundra snow. Weather changes through each run (see Weather below).
 - **Daily:** the Daily challenge picks the course for the day and locks the Course row.
@@ -39,7 +39,7 @@ It works on desktop and on a phone. To add it to your home screen, use your brow
 
 ## Cars
 
-There are three bodies: **Coupe**, **GT** and **Muscle**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code, with pixel-art palette paint in shade bands. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe, a two-tone roof and their own rim design; the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
+There are three bodies: **Coupe**, **GT** and **Muscle**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. Every car is a 3D model built in code, with pixel-art paint in shade bands. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe, a two-tone roof and their own rim design; the Muscle has a hood scoop. The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
 
 ## Traffic and score
 
@@ -83,7 +83,7 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 ### Daily challenge
 
-One fixed run for everyone each day. The game uses your device date to pick the daily run: everyone on the same date gets the same car, course and traffic. No server is needed.
+One fixed run for everyone each day. The game uses your device date to pick it: everyone on the same date gets the same car, course and traffic. No server is needed.
 
 - **Today's car:** the start menu picks the daily body and colour, and locks the car type and colour pickers. The menu note shows today's car, colour, course and date.
 - **Today's course:** the daily seed picks the course for the day and locks the Course row to it.
@@ -175,16 +175,16 @@ The game saves the options in the browser (local storage) and loads them next ti
 
 Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills; dusty rose and amber on Desert Dusk, with flat red mesas on its skyline; misty green and blue on Forest Road, with pine ridges; cold white and blue on Frozen Tundra, with snow peaks. Live weather sets the haze, dims the light and adds lightning flashes.
 
-- **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they reach across the edge of the road. Traffic cars switch on their lights too.
+- **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they reach past the road edge. Traffic cars switch on their lights too.
 - **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
 
 ## Weather
 
-Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Dusk, rain and low mist on Forest Road, and snow on Frozen Tundra. Weather still starts a little after the run begins and builds as the sun sinks, but every run gets a new plan. It swings between lulls and squalls, the wind shifts across the road and gusts with the squalls, and road wetness rises and falls with the showers. Pause holds the weather still. Weather is random each run, including the Daily challenge.
+Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Dusk, rain and low mist on Forest Road, and snow on Frozen Tundra. Weather starts a little after the run begins and builds as the sun sinks, but every run gets a new plan. It swings between lulls and squalls, the wind shifts across the road and gusts with the squalls, and road wetness rises and falls with the showers. Pause holds the weather still. Weather is random each run, Daily too.
 
 - **Rain:** pale streaks fall around the view on Sunset Hills and Forest Road, tilting with the wind. On the rain courses, heavy squalls bring lightning: a flash lights the sky and a jagged bolt shows over the horizon. Forest Road also has a low mist before the rain gets heavy.
 - **Snow:** slower, larger flakes drift sideways with the wind on Frozen Tundra, and the road picks up a light icy sheen.
-- **Dust:** on Desert Dusk, pale sand streaks gust sideways and low clouds of grit roll over the road. At full strength the haze closes in about half as far as on a clear road, so read each bend early and brake sooner. The road stays dry, with no glossy sheen and no tail light streaks.
+- **Dust:** on Desert Dusk, pale sand streaks gust sideways and low clouds of grit roll over the road. At full strength the haze closes in about half as far as on a clear road: read each bend early and brake sooner. The road stays dry, with no glossy sheen and no tail light streaks.
 - **Wet road:** in rain the road turns dark and glossy. Each traffic car leaves two red streaks behind it, your own rear lamps leave a red glow under the car, and the far road picks up the sky colour near the horizon. In a lull the road dries a little; in snow the sheen is lighter; in dust it stays dry.
 - **Lights:** headlights and brake lights come on as the sun sinks. Headlight pools glow brighter in rain and dust and softer on snow, and traffic cars switch their lights on too.
 
