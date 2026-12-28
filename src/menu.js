@@ -7,7 +7,6 @@ import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './g
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { paintTitle, paintModeArt, paintCourseArt } from './menuart.js';
 import { playMenuSound } from './sound.js';
-import { initCountdown } from './countdown.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
@@ -532,7 +531,6 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
   setScreen('title', false);
   syncAll();
-  initCountdown();
 
   return {
     hide() {

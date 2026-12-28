@@ -21,6 +21,7 @@ import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUS
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
 import { createPadNav } from './padnav.js';
+import { createCountdown } from './countdown.js';
 import { dayKey, dayName, dailyRide, dailyTraffic } from './daily.js';
 import { buildGates } from './gates.js';
 import { buildGarage } from './garage.js';
@@ -271,6 +272,7 @@ const state = {
 
 let running = false;
 let paused = false;
+let starting = false; // race-start state: the countdown runs in the game loop
 
 // Signed distance on the loop, in the range -TRACK_LEN/2 .. TRACK_LEN/2.
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
@@ -357,7 +359,7 @@ function onKey(e, down) {
   if (paused) return;
   // C swaps the driving camera between chase, hood and far chase.
   if (e.code === 'KeyC') {
-    if (down && !e.repeat) setView(viewIdx + 1);
+    if (down && !e.repeat && !starting) setView(viewIdx + 1);
     return;
   }
   const act = KEYMAP[e.code];
@@ -730,8 +732,10 @@ function pollGamepad(raw = 0) {
   if (startHit && gp) {
     if (opts.isOpen()) opts.close();
     else if (paused) resumeDrive();
-    else if (running && !ended) pauseDrive();
-    else startDrive();
+    else if (!starting) {
+      if (running && !ended) pauseDrive();
+      else startDrive();
+    }
   }
   padStart = start;
   if (navOn && gp) {
@@ -740,7 +744,7 @@ function pollGamepad(raw = 0) {
   }
   const view = held(3);
   const viewHit = view && !padView;
-  if (viewHit && running && !ended && !paused) setView(viewIdx + 1);
+  if (viewHit && running && !ended && !paused && !starting) setView(viewIdx + 1);
   padView = view;
 
   // Any pad use asks for sound and hides the hints.
@@ -783,6 +787,8 @@ function buzz(ms, strength = 0.6) {
 /* ------------------------------------------------------------------ */
 
 const menu = createMenu({ state, car, onStart: startDrive, onLayout: fitCamera });
+// The start countdown shows 3, 2, 1, GO!! and is stepped by the game loop.
+const countdown = createCountdown();
 
 // The garage button ends the run and goes back to the car and colour pick.
 // Bests are kept: they are saved while you drive.
@@ -892,6 +898,9 @@ function beginDrive() {
   hintEl.classList.remove('hide');
   document.body.classList.remove('menu-open');
   menu.hide();
+  // Every run start goes through the countdown race-start state.
+  starting = true;
+  countdown.start();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }
 
@@ -903,14 +912,14 @@ function startDrive() {
 
 // Restart run starts the same car and mode again from the start line.
 function restartRun() {
-  if (!running) return;
+  if (!running || starting) return;
   sound.unlock();
   beginDrive();
 }
 
 // Pause puts the run on hold: the road, the clock and the rivals stop.
 function pauseDrive() {
-  if (!running || ended || paused || opts.isOpen()) return;
+  if (!running || ended || paused || starting || opts.isOpen()) return;
   paused = true;
   clearInput();
   pauseEl.hidden = false;
@@ -957,6 +966,7 @@ function endRun() {
 }
 
 function showMenu() {
+  if (starting) return;
   running = false;
   ended = false;
   paused = false;
@@ -979,7 +989,9 @@ document.getElementById('pause-btn').addEventListener('click', togglePause);
 document.getElementById('resume').addEventListener('click', resumeDrive);
 document.getElementById('restart').addEventListener('click', restartRun);
 document.getElementById('pause-garage').addEventListener('click', showMenu);
-document.getElementById('pause-options').addEventListener('click', () => opts.open());
+document.getElementById('pause-options').addEventListener('click', () => {
+  if (!starting) opts.open();
+});
 
 /* ------------------------------------------------------------------ */
 /*  Driving                                                            */
@@ -1286,11 +1298,18 @@ const clock = new THREE.Clock();
 let simT = 0; // scene time; it stops while the run is paused
 
 function animate() {
-  const raw = Math.min(clock.getDelta(), 0.05);
+  const delta = clock.getDelta();
+  const raw = Math.min(delta, 0.05);
   pollGamepad(raw);
+  // Race-start state: the loop steps the countdown. While it counts, the
+  // race clock, rivals, traffic and car stay on the start line.
+  if (starting) {
+    countdown.tick(Math.min(delta, 0.25));
+    if (!countdown.active) starting = false;
+  }
   // While paused, time stops: no driving, no clock, no rivals, no rain or smoke.
-  const dt = paused ? 0 : raw;
-  const driving = running && !ended && !paused;
+  const dt = paused || starting ? 0 : raw;
+  const driving = running && !ended && !paused && !starting;
   if (driving) {
     updateDrive(dt);
     updateTrafficPlay(dt);
