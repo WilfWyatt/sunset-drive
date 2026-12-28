@@ -13,6 +13,7 @@ import {
 } from './track.js';
 import { makePixelPaint, shadeModel } from './pixelpaint.js';
 import { LANES, LANE_SPEEDS, createLaneFlow } from './laneflow.js';
+import { weatherNow } from './weather.js';
 
 /* ------------------------------------------------------------------ */
 /*  Slow traffic                                                       */
@@ -402,13 +403,15 @@ export function buildTraffic(scene, env) {
     },
 
     // Night runs 0 .. 1: lamps brighten and the headlight pools come on.
-    // Wet runs 0 .. 1 with the rain: the pools shine brighter on the wet road.
+    // Live weather sets how much the beams glow in rain, dust or snow.
     setNight(v, wet = 0) {
       const n = Math.min(1, Math.max(0, v));
       M.head.emissiveIntensity = 0.55 + 2.65 * n;
       const tail = 1.5 + 1.9 * n;
       for (const t of cars) t.tailMat.emissiveIntensity = tail * (t.braking ? 1.9 : 1);
-      beamMat.opacity = 0.4 * n * (1 + 0.35 * wet);
+      const w = weatherNow();
+      const glow = w.kind === 'dust' ? 0.45 * w.strength : w.kind === 'snow' ? 0.4 * w.strength : 0.35 * w.wet;
+      beamMat.opacity = 0.4 * n * (1 + glow);
       const on = n > 0.01;
       if (on !== beamsOn) {
         beamsOn = on;
