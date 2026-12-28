@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - .github/scripts/patch-touch.mjs
-      - .github/workflows/patch-touch.yml
+      - .github/scripts/patch-streak.mjs
+      - .github/workflows/patch-streak.yml
   workflow_dispatch:
 
 permissions:

@@ -315,6 +315,117 @@
   color: var(--ink-soft);
 }
 
+/* Daily streak line on the end card. */
+.end-streak {
+  align-self: center;
+  margin: -3px 0 0;
+  padding: 5px 11px 6px;
+  border-radius: 999px;
+  background: rgba(255, 122, 61, 0.16);
+  color: #a8471a;
+  font-size: 11.5px;
+  font-weight: 900;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.end-streak[hidden] {
+  display: none;
+}
+
+/* Daily streak and week row on the driver card. */
+.driver-daily {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 9px 8px;
+  border: 1px solid rgba(31, 42, 58, 0.09);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.58);
+}
+
+.driver-daily-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.driver-daily-head b {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.1;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.driver-daily-head b[data-hot='true'] {
+  color: #b5341f;
+}
+
+.driver-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.dweek-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 3px 0 4px;
+  border-radius: 8px;
+  background: rgba(31, 42, 58, 0.06);
+}
+
+.dweek-day b {
+  font-size: 8px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.dweek-day span {
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 1.15;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.dweek-day[data-state='none'] span {
+  color: rgba(31, 42, 58, 0.32);
+}
+
+.dweek-day[data-state='done'] {
+  background: rgba(255, 122, 61, 0.2);
+}
+
+.dweek-day[data-state='goal'] {
+  background: rgba(28, 138, 79, 0.16);
+}
+
+.dweek-day[data-state='goal'] span {
+  color: #1c8a4f;
+}
+
+.dweek-day[data-today='true'] {
+  box-shadow: inset 0 0 0 1.5px #e8452a;
+}
+
+.driver-daily-note {
+  margin: 0;
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+
 /* Driver card panel. */
 #driver {
   z-index: 9;
@@ -621,6 +732,44 @@
   }
 }
 
+/* Short phones: keep the whole driver card, including Done, on screen. */
+@media (max-height: 700px) {
+  .driver-card {
+    gap: 6px;
+    padding: 14px 16px 10px;
+  }
+
+  .driver-card > .kicker {
+    display: none;
+  }
+
+  .driver-hero-text h2 {
+    font-size: 21px;
+  }
+
+  .driver-badge {
+    width: 48px;
+    height: 48px;
+  }
+
+  .driver-badge b {
+    font-size: 20px;
+  }
+
+  .badge {
+    padding: 5px 7px;
+  }
+
+  .driver-daily {
+    gap: 4px;
+    padding: 5px 7px 6px;
+  }
+
+  .dweek-day {
+    padding: 2px 0 3px;
+  }
+}
+
 /* Short screens: keep the driver card compact and scrollable. */
 @media (max-height: 600px) {
   .driver-card {
@@ -647,6 +796,15 @@
 
   .badge {
     padding: 5px 7px;
+  }
+
+  .driver-daily {
+    gap: 4px;
+    padding: 5px 7px 6px;
+  }
+
+  .dweek-day {
+    padding: 2px 0 3px;
   }
 
   .menu .menu-head {
@@ -692,8 +850,13 @@
 
   /* Keep the whole driver card, including Done, on screen. */
   .driver-card {
-    gap: 4px;
-    padding: 8px 14px 7px;
+    gap: 3px;
+    padding: 6px 12px 6px;
+  }
+
+  .driver-card .start {
+    height: 42px;
+    margin-top: 0;
   }
 
   .driver-badges {
@@ -702,13 +865,13 @@
 
   .badge {
     gap: 5px;
-    padding: 2px 6px;
+    padding: 1px 5px;
   }
 
   .badge-star {
-    width: 20px;
-    height: 20px;
-    font-size: 11px;
+    width: 16px;
+    height: 16px;
+    font-size: 9.5px;
   }
 
   .badge-text b {
@@ -729,8 +892,8 @@
   }
 
   .driver-badge {
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
   }
 
   .driver-hero-text h2 {
@@ -739,6 +902,53 @@
 
   .driver-next {
     margin-top: -2px;
+  }
+
+  .driver-daily {
+    flex-direction: row;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 6px 4px;
+  }
+
+  .driver-daily-head {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .driver-daily-head .opt-head {
+    font-size: 8.5px;
+  }
+
+  .driver-daily-head b {
+    font-size: 10.5px;
+  }
+
+  .driver-daily-note {
+    display: none;
+  }
+
+  .driver-week {
+    flex: 1;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .dweek-day {
+    gap: 0;
+    padding: 1px 0 2px;
+  }
+
+  .dweek-day b {
+    font-size: 7px;
+  }
+
+  .dweek-day span {
+    font-size: 9px;
   }
 
   .driver-stat {

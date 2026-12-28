@@ -4,7 +4,7 @@ import { COURSES } from './track.js';
 import {
   garageRecords, carMedals, carNeeds, colorNeeds, MEDALS_PER_CAR,
 } from './medals.js';
-import { DAILY_KEY, dayKey } from './daily.js';
+import { DAILY_KEY, dayKey, dayName, dailyWeek, readDailyLog } from './daily.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driver level, badges, driver card and end-card progress            */
@@ -140,6 +140,7 @@ export function readDriverProgress() {
   s.carsOpen = carsOpen;
   const badges = BADGES.map((b) => ({ id: b.id, name: b.name, note: b.note, won: Boolean(b.test(s)) }));
   const info = levelInfo(s.xp);
+  const dailyLog = readDailyLog();
   return {
     xp: s.xp,
     level: info.level,
@@ -155,6 +156,10 @@ export function readDriverProgress() {
     badges,
     badgeCount: badges.filter((b) => b.won).length,
     dailyScore: daily.score,
+    dailyStreak: dailyLog.streak,
+    dailyBestStreak: dailyLog.best,
+    dailyPlayed: dailyLog.playedToday,
+    dailyWeek: dailyWeek(dayKey(), dailyLog.days),
   };
 }
 
@@ -177,6 +182,9 @@ export function setupShell() {
   const panelColors = document.getElementById('driver-colours');
   const panelBadgeCount = document.getElementById('driver-badge-count');
   const panelBadges = document.getElementById('driver-badges');
+  const panelStreak = document.getElementById('driver-streak');
+  const panelWeek = document.getElementById('driver-week');
+  const panelDailyNote = document.getElementById('driver-daily-note');
   const doneBtn = document.getElementById('driver-done');
   const openBtn = document.getElementById('menu-driver');
   const endEl = document.getElementById('end');
@@ -216,6 +224,48 @@ export function setupShell() {
     );
   }
 
+  // Daily streak and week row on the driver card.
+  function paintDaily(p) {
+    if (panelStreak) {
+      panelStreak.textContent = `${p.dailyStreak} ${p.dailyStreak === 1 ? 'day' : 'days'}`;
+      panelStreak.dataset.hot = String(p.dailyStreak > 0);
+    }
+    if (panelWeek) {
+      panelWeek.replaceChildren(
+        ...p.dailyWeek.map((d) => {
+          const cell = document.createElement('div');
+          cell.className = 'dweek-day';
+          cell.dataset.state = d.played ? (d.goal ? 'goal' : 'done') : 'none';
+          cell.dataset.today = String(d.today);
+          cell.setAttribute('role', 'img');
+          const score = d.played ? String(d.score) : '–';
+          const when = `${dayName(d.day)}${d.today ? ' (today)' : ''}`;
+          const label = d.played
+            ? `${when}: ${d.score} points${d.goal ? ', goal reached' : ''}`
+            : `${when}: no Daily run${d.today ? ' yet' : ''}`;
+          cell.setAttribute('aria-label', label);
+          cell.title = label;
+          const name = document.createElement('b');
+          name.textContent = d.short;
+          name.setAttribute('aria-hidden', 'true');
+          const val = document.createElement('span');
+          val.textContent = score;
+          val.setAttribute('aria-hidden', 'true');
+          cell.append(name, val);
+          return cell;
+        })
+      );
+    }
+    if (panelDailyNote) {
+      const best = p.dailyBestStreak;
+      let tip = "Play today's Daily to start a streak.";
+      if (p.dailyPlayed) tip = "Today's Daily is done.";
+      else if (p.dailyStreak > 0) tip = "Play today's Daily to keep the streak.";
+      const bestText = best > 0 ? `Best streak: ${best} ${best === 1 ? 'day' : 'days'}` : '';
+      panelDailyNote.textContent = bestText ? `${bestText} · ${tip}` : tip;
+    }
+  }
+
   function paint() {
     const p = readDriverProgress();
     if (chip) {
@@ -235,6 +285,7 @@ export function setupShell() {
     if (panelColors) panelColors.textContent = `${p.colorsOpen}/${p.maxColors}`;
     if (panelBadgeCount) panelBadgeCount.textContent = `${p.badgeCount}/${p.badges.length}`;
     paintBadges(p.badges);
+    paintDaily(p);
     return p;
   }
 
