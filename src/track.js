@@ -22,16 +22,22 @@ export function mulberry32(seed) {
 /* ------------------------------------------------------------------ */
 
 // One full loop of the course, in world units. The length divides evenly
-// by the road sample step, the dash period and the grass tile size. Both
+// by the road sample step, the dash period and the grass tile size. All
 // courses use the same length, so gates, traffic, rivals and records work
 // the same on each one.
 export const TRACK_LEN = 2004;
 export const SEG_LEN = 3;
 
+// Side roads at T junctions and crossroads. Each junction sits on a
+// straight stretch and adds a flat side road that meets the main road.
+// A T has one arm on `side`; a cross has an arm on both sides.
+export const JUNCTION_LEN = 46; // how far a side road runs from the road edge
+export const JUNCTION_HALF = 3.3; // half the width of a side road
+
 // Curves: each entry bends the road over [start, start + len].
 // amount is the peak curvature. Positive bends right, negative bends left.
-// Hills: elevation bumps. Positive goes up, negative goes down. Both
-// courses keep the stretch around the start line (the loop join) flat and
+// Hills: elevation bumps. Positive goes up, negative goes down. Every
+// course keeps the stretch around the start line (the loop join) flat and
 // straight, so the grid and the finish gantry sit on level ground.
 export const COURSES = [
   {
@@ -53,6 +59,11 @@ export const COURSES = [
       { start: 760, len: 260, amount: 6.5 },
       { start: 1130, len: 280, amount: 10 },
       { start: 1500, len: 260, amount: -5.5 },
+    ],
+    junctions: [
+      { s: 480, kind: 't', side: 1 },
+      { s: 840, kind: 'cross' },
+      { s: 1625, kind: 't', side: -1 },
     ],
   },
   {
@@ -80,6 +91,77 @@ export const COURSES = [
       { start: 1120, len: 240, amount: -6 },
       { start: 1420, len: 300, amount: 11 },
       { start: 1760, len: 180, amount: -5 },
+    ],
+    junctions: [
+      { s: 470, kind: 't', side: -1 },
+      { s: 1185, kind: 'cross' },
+      { s: 1405, kind: 't', side: 1 },
+    ],
+  },
+  {
+    // Forest Road: a tight forestry run with a lot of turns. Two quick
+    // left-right flicks, a mid-course hook and three tighter bends keep
+    // the speed down between tall pines. Logging side roads meet the road
+    // at two T junctions and one crossroads.
+    id: 'forest',
+    name: 'Forest Road',
+    note: 'Forestry road, tall pines and log piles',
+    terrain: 'forest',
+    curves: [
+      { start: 100, len: 220, amount: 0.0036 },
+      { start: 360, len: 120, amount: -0.0048 },
+      { start: 560, len: 140, amount: 0.0048 },
+      { start: 760, len: 220, amount: -0.0034 },
+      { start: 1010, len: 110, amount: 0.0044 },
+      { start: 1160, len: 110, amount: -0.0044 },
+      { start: 1330, len: 260, amount: 0.0032 },
+      { start: 1640, len: 150, amount: -0.0046 },
+      { start: 1830, len: 120, amount: 0.0042 },
+    ],
+    hills: [
+      { start: 70, len: 260, amount: 8 },
+      { start: 380, len: 220, amount: -6.5 },
+      { start: 680, len: 280, amount: 9.5 },
+      { start: 1040, len: 240, amount: -7 },
+      { start: 1360, len: 300, amount: 11 },
+      { start: 1700, len: 200, amount: -6 },
+    ],
+    junctions: [
+      { s: 520, kind: 't', side: 1 },
+      { s: 1300, kind: 'cross' },
+      { s: 1615, kind: 't', side: -1 },
+    ],
+  },
+  {
+    // Frozen Tundra: a fast, open course. Long left and right sweeps,
+    // a pair of linked S bends and a long straight across the open snow
+    // before the run back to the line. Three side roads cross the open
+    // stretches: two T junctions and one crossroads.
+    id: 'tundra',
+    name: 'Frozen Tundra',
+    note: 'Open snow, ice and low hills',
+    terrain: 'tundra',
+    curves: [
+      { start: 110, len: 300, amount: -0.0032 },
+      { start: 500, len: 130, amount: 0.0046 },
+      { start: 720, len: 280, amount: -0.0034 },
+      { start: 1080, len: 130, amount: 0.0042 },
+      { start: 1240, len: 130, amount: -0.0042 },
+      { start: 1450, len: 260, amount: 0.003 },
+      { start: 1760, len: 120, amount: -0.0044 },
+    ],
+    hills: [
+      { start: 90, len: 300, amount: 10 },
+      { start: 480, len: 260, amount: -8 },
+      { start: 820, len: 320, amount: 12 },
+      { start: 1220, len: 240, amount: -9 },
+      { start: 1520, len: 300, amount: 11 },
+      { start: 1820, len: 160, amount: -6 },
+    ],
+    junctions: [
+      { s: 460, kind: 't', side: 1 },
+      { s: 1040, kind: 'cross' },
+      { s: 1395, kind: 't', side: -1 },
     ],
   },
 ];

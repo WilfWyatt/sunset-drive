@@ -150,15 +150,20 @@ export function createDust(scene) {
   const puffSand = new THREE.Color(0xf2d0a0); // warm highlight for the clouds
 
   // level runs 0 .. 1 with the storm and speed is the car speed in road
-  // units. The dust takes its colour from the fog, so it matches the haze at
+  // units. wind is the signed crosswind and gust the live gust strength;
+  // both come from weather.js, so the storm surges and eases through the
+  // run. The dust takes its colour from the fog, so it matches the haze at
   // every point of the dusk, with a little warm sand mixed in.
-  function update(dt, camera, level, speed = 0) {
+  function update(dt, camera, level, speed = 0, wind = 0, gust = 0.8) {
     const on = level > 0.01;
     streaks.visible = on;
     puffs.visible = on;
     if (!on) return;
     time += dt;
-    const gust = 0.85 + 0.3 * Math.sin(time * 1.7) + 0.14 * Math.sin(time * 4.1 + 1.3);
+    const blow = 0.85 + 0.3 * Math.sin(time * 1.7) + 0.14 * Math.sin(time * 4.1 + 1.3);
+    const dir = wind < 0 ? -1 : 1;
+    const mag = 0.55 + 0.55 * Math.abs(wind) + 0.35 * gust;
+    const move = blow * mag;
     sMat.opacity = 0.62 * level;
     pMat.opacity = 0.3 * level;
     if (scene.fog) {
@@ -173,7 +178,7 @@ export function createDust(scene) {
     const span = NEAR - FAR;
     for (let i = 0; i < STREAKS; i++) {
       const o = i * 3;
-      sPos[o] -= sVx[i] * gust * dt;
+      sPos[o] -= dir * sVx[i] * move * dt;
       if (sPos[o] < -HALF_W) sPos[o] += w;
       sPos[o + 1] += sVy[i] * dt;
       if (sPos[o + 1] > TOP) sPos[o + 1] -= h;
@@ -186,7 +191,7 @@ export function createDust(scene) {
     const pSpan = PUFF_NEAR - PUFF_FAR;
     for (let i = 0; i < PUFFS; i++) {
       const o = i * 3;
-      pPos[o] -= pVx[i] * gust * dt;
+      pPos[o] -= dir * pVx[i] * move * dt;
       if (pPos[o] < -HALF_W) pPos[o] += w;
       pPos[o + 2] += (pZ[i] + speed * 0.22) * dt;
       if (pPos[o + 2] > PUFF_NEAR) pPos[o + 2] -= pSpan;
