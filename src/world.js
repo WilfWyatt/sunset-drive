@@ -17,13 +17,8 @@ import {
   ys,
   activeCourse,
   computeSamples,
-  JUNCTION_LEN,
-  JUNCTION_HALF,
-  TRACK_LEN,
-  VISIBLE,
-  sampleX,
-  elevationAt,
 } from './track.js';
+import { buildJunctions } from './junctions.js';
 import { buildScenery } from './scenery.js';
 import { weatherNow } from './weather.js';
 
@@ -532,142 +527,6 @@ function buildRoad(scene, material) {
 }
 
 /* ------------------------------------------------------------------ */
-/*  Junctions: side roads at T junctions and crossroads               */
-/* ------------------------------------------------------------------ */
-
-// Side roads use the same tarmac material and live road colours as the
-// main road. Each arm runs from the road edge out into the scenery, with
-// edge lines, centre dashes and a broken give-way line at the mouth. The
-// main road stays the race line; the side roads are scenery.
-const JUNCTION_MAX_ARMS = 6;
-const JUNCTION_QUADS = 20;
-
-function buildJunctions(scene, material) {
-  const maxQuads = JUNCTION_MAX_ARMS * JUNCTION_QUADS;
-  const posArr = new Float32Array(maxQuads * 6 * 3);
-  const colArr = new Float32Array(maxQuads * 6 * 3);
-  const uvArr = new Float32Array(maxQuads * 6 * 2);
-  const geo = new THREE.BufferGeometry();
-  const posAttr = new THREE.BufferAttribute(posArr, 3).setUsage(THREE.DynamicDrawUsage);
-  const colAttr = new THREE.BufferAttribute(colArr, 3).setUsage(THREE.DynamicDrawUsage);
-  const uvAttr = new THREE.BufferAttribute(uvArr, 2).setUsage(THREE.DynamicDrawUsage);
-  geo.setAttribute('position', posAttr);
-  geo.setAttribute('color', colAttr);
-  geo.setAttribute('uv', uvAttr);
-  geo.setDrawRange(0, 0);
-  const mesh = new THREE.Mesh(geo, material);
-  mesh.frustumCulled = false;
-  scene.add(mesh);
-
-  let p = 0;
-  let c = 0;
-  let q = 0;
-  let quads = 0;
-  let xa = 0;
-  let zc = 0;
-  let yj = 0;
-  let edge = 0;
-  let side = 1;
-  let rx = 1;
-  let rz = 0;
-  let fx = 0;
-  let fz = -1;
-
-  const putV = (u, v, col) => {
-    const lat = side * (edge + u);
-    posArr[p] = xa + lat * rx + v * fx;
-    posArr[p + 1] = yj;
-    posArr[p + 2] = zc + lat * rz + v * fz;
-    p += 3;
-    colArr[c] = col.r + RC.sheen.r * 0.28;
-    colArr[c + 1] = col.g + RC.sheen.g * 0.28;
-    colArr[c + 2] = col.b + RC.sheen.b * 0.28;
-    c += 3;
-    uvArr[q] = v / ROAD_TEX_PERIOD;
-    uvArr[q + 1] = u / ROAD_TEX_PERIOD;
-    q += 2;
-  };
-
-  // Wind the two triangles so the side road faces up and is not culled.
-  const quad = (u0, u1, v0, v1, col) => {
-    if (quads >= maxQuads) return;
-    quads++;
-    // A left arm mirrors the u axis, so swap the winding there too.
-    if (side > 0) {
-      putV(u0, v0, col);
-      putV(u1, v1, col);
-      putV(u0, v1, col);
-      putV(u0, v0, col);
-      putV(u1, v0, col);
-      putV(u1, v1, col);
-    } else {
-      putV(u0, v0, col);
-      putV(u0, v1, col);
-      putV(u1, v1, col);
-      putV(u0, v0, col);
-      putV(u1, v1, col);
-      putV(u1, v0, col);
-    }
-  };
-
-  function arm(s) {
-    side = s;
-    edge = ROAD_HALF + SHOULDER - 0.12;
-    const hw = JUNCTION_HALF;
-    // Tarmac surface and dark shoulders.
-    quad(0, JUNCTION_LEN, -hw - 0.5, hw + 0.5, RC.asphB);
-    quad(0.1, JUNCTION_LEN, -hw, hw, RC.asphA);
-    // Solid edge lines.
-    quad(0.8, JUNCTION_LEN, hw - 0.4, hw - 0.24, RC.white);
-    quad(0.8, JUNCTION_LEN, -hw + 0.24, -hw + 0.4, RC.white);
-    // Centre dashes.
-    for (let u = 5.2; u < JUNCTION_LEN - 1.8; u += 4.2) {
-      quad(u, u + 1.9, -0.15, 0.15, RC.white);
-    }
-    // Broken give-way line across the mouth.
-    const go = 2.5;
-    for (const v of [-2.35, -0.62, 1.11]) {
-      quad(go, go + 0.5, v, v + 1.24, RC.white);
-    }
-  }
-
-  function update(pos) {
-    p = 0;
-    c = 0;
-    q = 0;
-    quads = 0;
-    const list = activeCourse().junctions || [];
-    const baseElev = elevationAt(pos);
-    for (const j of list) {
-      const d = mod(j.s - pos, TRACK_LEN);
-      if (d > VISIBLE + 6 || d < -2) continue;
-      const dd = Math.min(VISIBLE, Math.max(0, d));
-      xa = sampleX(dd);
-      yj = elevationAt(pos + dd) - baseElev + ROAD_Y - 0.012;
-      zc = -dd;
-      const dxdd = (sampleX(Math.min(VISIBLE - 0.5, dd + 1.5)) - sampleX(Math.max(0.5, dd - 1.5))) / 3;
-      const inv = 1 / Math.sqrt(1 + dxdd * dxdd);
-      rx = inv;
-      rz = dxdd * inv;
-      fx = dxdd * inv;
-      fz = -inv;
-      if (j.kind === 'cross') {
-        arm(-1);
-        arm(1);
-      } else {
-        arm(j.side || 1);
-      }
-    }
-    geo.setDrawRange(0, p / 3);
-    posAttr.needsUpdate = true;
-    colAttr.needsUpdate = true;
-    uvAttr.needsUpdate = true;
-  }
-
-  return update;
-}
-
-/* ------------------------------------------------------------------ */
 /*  World                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -677,8 +536,13 @@ function buildJunctions(scene, material) {
 // near the horizon.
 export function buildWorld(scene, renderer) {
   const roadMat = new THREE.MeshBasicMaterial({ vertexColors: true, map: makeRoadTexture() });
+  // The junction overlay sits above the kerb it covers, even far away.
+  const junctionMat = roadMat.clone();
+  junctionMat.polygonOffset = true;
+  junctionMat.polygonOffsetFactor = -2;
+  junctionMat.polygonOffsetUnits = -2;
   const updateRoad = buildRoad(scene, roadMat);
-  const updateJunctions = buildJunctions(scene, roadMat);
+  const updateJunctions = buildJunctions(scene, junctionMat, { RC, SPAN, ROAD_TEX_PERIOD });
   const ground = buildGround(scene, renderer);
   const scenery = buildScenery(scene);
   let courseId = '';
