@@ -34,29 +34,21 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
     );
   }
 
-  // The start menu moves by rows: the driver chip, the two mode rows, the
-  // course row, the car types, the colours, Start and the menu foot.
+  // The start menu moves by rows of the visible buttons on the open screen:
+  // the top bar, the art cards, the colour swatches, Back and Next or Start.
   function menuRows() {
+    const menu = document.getElementById('menu');
+    if (!menu) return [];
+    const items = navButtons()
+      .map((b) => ({ b, r: b.getBoundingClientRect() }))
+      .sort((a, c) => a.r.top - c.r.top);
     const rows = [];
-    const usable = (b) => Boolean(b) && !b.disabled && b.getAttribute('aria-disabled') !== 'true' && b.getClientRects().length > 0;
-    const chip = document.getElementById('driver-chip');
-    if (usable(chip)) rows.push([chip]);
-    const modes = [...document.querySelectorAll('#modes button')];
-    rows.push(modes.slice(0, 2), modes.slice(2, 4));
-    const courses = [...document.querySelectorAll('#courses button')].filter(usable);
-    if (courses.length) rows.push(courses);
-    const types = [...document.querySelectorAll('#types button')].filter(usable);
-    if (types.length) rows.push(types);
-    const colors = [...document.querySelectorAll('#colors button')].filter(usable);
-    if (colors.length) rows.push(colors);
-    rows.push([document.getElementById('start')]);
-    const foot = [
-      document.getElementById('install-btn'),
-      document.getElementById('menu-driver'),
-      document.getElementById('menu-opt'),
-    ].filter(usable);
-    if (foot.length) rows.push(foot);
-    return rows;
+    for (const it of items) {
+      const row = rows[rows.length - 1];
+      if (row && Math.abs(row[0].r.top - it.r.top) <= 14) row.push(it);
+      else rows.push([it]);
+    }
+    return rows.map((row) => row.sort((a, c) => a.r.left - c.r.left).map((it) => it.b));
   }
 
   function markNav(el) {
@@ -220,7 +212,18 @@ export function createPadNav({ isOptionsOpen, closeOptions }) {
         if (done) done.click();
         return;
       }
-      if (isOptionsOpen()) closeOptions();
+      if (isOptionsOpen()) {
+        closeOptions();
+        return;
+      }
+      // B steps back one menu screen while the menu is open.
+      if (document.body.classList.contains('menu-open')) {
+        const back = document.querySelector('#menu .screen:not([hidden]) [data-back]');
+        if (back && back.getClientRects().length > 0) {
+          markNav(null);
+          back.click();
+        }
+      }
     },
   };
 }
