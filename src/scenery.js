@@ -15,6 +15,7 @@ import {
   VISIBLE,
   JUNCTION_LEN,
   JUNCTION_HALF,
+  JUNCTION_FILLET,
   xs,
   ys,
   curveFor,
@@ -43,6 +44,21 @@ const SPEED_SIGNS = {
 
 // Fixed seed for the roadside layout of each course.
 const SET_SEEDS = { hills: 51807, desert: 64921, forest: 73311, tundra: 88247 };
+
+// Half the length of the clear strip at a junction mouth: the rounded
+// corners, the side road and a small verge on each side.
+const MOUTH_CLEAR = JUNCTION_HALF + JUNCTION_FILLET + 1.6;
+
+// Move a sign back if it would sit in a junction mouth.
+function clearMouth(course, s, side) {
+  for (const j of course.junctions || []) {
+    const onArm = j.kind === 'cross' || side === (j.side || 1);
+    if (!onArm) continue;
+    const ds = mod(s - j.s + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
+    if (Math.abs(ds) < MOUTH_CLEAR + 1) s = j.s - MOUTH_CLEAR - 3.5;
+  }
+  return s;
+}
 
 function placeItems(course, r) {
   const edge = ROAD_HALF + SHOULDER;
@@ -144,7 +160,7 @@ function placeItems(course, r) {
   // course reads its own bends here, so the sign layout matches the road.
   for (const c of course.curves) {
     const out = c.amount > 0 ? -1 : 1;
-    add(c.amount > 0 ? 'curveR' : 'curveL', c.start - 34, out * (edge + 1.0), 1);
+    add(c.amount > 0 ? 'curveR' : 'curveL', clearMouth(course, c.start - 34, out), out * (edge + 1.0), 1);
     const chev = c.amount > 0 ? 'chevR' : 'chevL';
     for (let cs = c.start + 4; cs < c.start + c.len - 4; cs += 15) {
       if (Math.abs(curveFor(course, cs + 1.5)) >= 0.0011) {
@@ -153,15 +169,16 @@ function placeItems(course, r) {
     }
   }
 
-  // Keep the side roads clear of plants and props.
+  // Keep the side roads and their rounded mouths clear of plants and props.
   const junctions = course.junctions || [];
+  const clearEnd = JUNCTION_HALF + JUNCTION_LEN + 2.5;
   return items.filter((it) => {
     for (const j of junctions) {
       const ds = mod(it.s - j.s + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
-      if (Math.abs(ds) > JUNCTION_HALF + 1.8) continue;
+      if (Math.abs(ds) > MOUTH_CLEAR) continue;
       const sgn = Math.sign(it.lat);
       if (j.kind === 't' && sgn !== (j.side || 1)) continue;
-      if (Math.abs(it.lat) > edge - 2 && Math.abs(it.lat) < edge + JUNCTION_LEN + 2) return false;
+      if (Math.abs(it.lat) > edge - 2.2 && Math.abs(it.lat) < clearEnd) return false;
     }
     return true;
   });
