@@ -29,10 +29,14 @@ export const TRACK_LEN = 2004;
 export const SEG_LEN = 3;
 
 // Side roads at T junctions and crossroads. Each junction sits on a
-// straight stretch and adds a flat side road that meets the main road.
-// A T has one arm on `side`; a cross has an arm on both sides.
-export const JUNCTION_LEN = 46; // how far a side road runs from the road edge
-export const JUNCTION_HALF = 3.3; // half the width of a side road
+// straight stretch and adds a side road that meets the main road. The
+// side road uses the same cross-section as the main road. A T has one
+// arm on `side`; a cross has an arm on both sides.
+export const ROAD_HALF = 4.6;
+export const SHOULDER = 0.7;
+export const JUNCTION_LEN = 46; // how far a side road runs out from the main road
+export const JUNCTION_HALF = ROAD_HALF + SHOULDER; // half width of a side road
+export const JUNCTION_FILLET = 3.2; // radius of the rounded corners at a junction mouth
 
 // Curves: each entry bends the road over [start, start + len].
 // amount is the peak curvature. Positive bends right, negative bends left.
@@ -219,8 +223,6 @@ export function elevationAt(s) {
 /*  Road profile and look-ahead samples                                */
 /* ------------------------------------------------------------------ */
 
-export const ROAD_HALF = 4.6;
-export const SHOULDER = 0.7;
 export const BARRIER_LAT = ROAD_HALF + SHOULDER + 0.18; // distance from the centre line to the bend barriers
 export const BARRIER_MIN_CURVE = 0.0007; // a bend needs at least this much curve to get barriers
 export const DASH_HALF = 0.17;
