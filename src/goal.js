@@ -1,5 +1,5 @@
 import { TRACK_LEN } from './track.js';
-import { DAILY_KEY, dayKey, dayName } from './daily.js';
+import { DAILY_KEY, dayKey, dayName, recordDailyRun } from './daily.js';
 import { readRaceBest, saveRaceBest } from './racebest.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
@@ -126,6 +126,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const toMenuBtn = document.getElementById('to-menu');
   const copyBtn = document.getElementById('copy-result');
   const endMedalEl = document.getElementById('end-medal');
+  const endStreakEl = document.getElementById('end-streak');
 
   const garage = readGarage();
   const raceBest = readRaceBest();
@@ -265,6 +266,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       runStartRace.time = raceBest.time;
       if (copyBtn) copyBtn.hidden = true;
       if (endMedalEl) endMedalEl.hidden = true;
+      if (endStreakEl) endStreakEl.hidden = true;
       lastTime = '';
       lastGoal = -1;
       lastGoalDone = false;
@@ -517,6 +519,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       rollDay();
       const distM = Math.floor(state.dist * M_PER_UNIT);
       let newBest;
+      if (endStreakEl) endStreakEl.hidden = true;
 
       if (state.mode === 'race') {
         const place = Math.min(4, Math.max(1, Math.round(state.racePlace) || 4));
@@ -570,6 +573,15 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           copyBtn.dataset.line = `Sunset Drive Daily · ${dayName(dailyToday)} · ${state.score} pts · ${formatDist(distM)}${reached ? ' · Goal reached!' : ''}`;
         }
         if (endMedalEl) endMedalEl.hidden = true;
+        // Keep the day's result in the streak and the week row.
+        const log = recordDailyRun(dailyToday, dailyBest.score, dailyBest.dist, reached);
+        if (endStreakEl) {
+          const word = log.streak === 1 ? 'day' : 'days';
+          let line = `Daily streak: ${log.streak} ${word}${log.state === 'extended' ? '!' : ''}`;
+          if (log.best > log.streak) line += ` · Best ${log.best}`;
+          endStreakEl.textContent = line;
+          endStreakEl.hidden = false;
+        }
       } else if (sprint) {
         newBest = record.gates > runStartBest.gates || record.sdist > runStartBest.sdist;
         endTitleEl.textContent = 'Sprint over';

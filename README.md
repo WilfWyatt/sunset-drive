@@ -91,6 +91,8 @@ One fixed run for everyone each day. The game uses your device date to pick it: 
 - **Today's traffic:** traffic cars start at fixed places and follow the same lane changes for the day, so everyone gets the same gaps and passes. Other modes start each run with the plain traffic layout.
 - **The run:** 90 seconds, 1,000 points, the same rules as Score run. The top of the screen shows the clock, your score out of 1,000, and your best score and best distance for today.
 - **Best today:** the game saves your best score and distance for today only. When the date changes, the daily best starts from zero.
+- **Streak and week:** the driver card shows your Daily streak and a week row for the last seven days. A finished Daily run adds a day to the streak, and a second run on the same day keeps it. A missed day starts the streak again at 1. The best streak is kept. Each week cell shows that day's score, or a dash for a day with no Daily run, and today has an orange ring.
+- **Past results:** the game keeps your last seven Daily results, one per day with your best score and distance for that day. The end card shows the streak after a Daily run, for example **Daily streak: 4 days!** or **Daily streak: 2 days · Best 9**. Reset progress clears the streak and past results.
 - **Result line:** the end card has a **Copy result** button. It copies a short line, like `Sunset Drive Daily · 27 Dec 2026 · 734 pts · 1,203 m`. The card also shows **Best today** and **Best today dist**. On a phone, **Share result** shares the same line and a link.
 - **No ghost:** the daily challenge does not record or show a ghost car.
 
@@ -125,11 +127,11 @@ A locked car or colour is dimmed and shows what it needs. Tap it to see how many
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
 
-The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, ten badges and a medal total out of 108, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
+The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, ten badges and a medal total out of 108, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses still load; the new courses start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, and from before the Daily streak, still load; the new courses and the Daily history start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
 The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
 
@@ -146,7 +148,7 @@ The game remembers your last mode, course, car and colour for the next menu. In 
   - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** sets how loud the music is, 0% to 100%; it starts at 50%.
-  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks and daily result; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts too. Ghosts, options and mute are not in the code; level and badges come from bests and medals. The game reloads after a load or reset.
+  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak and last seven Daily results; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts and Daily history too. Ghosts, options and mute are not in the code; level and badges come from bests and medals. The game reloads after a load or reset.
 
 Options are saved in the browser (local storage) and loaded next time.
 

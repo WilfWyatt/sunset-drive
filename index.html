@@ -159,6 +159,7 @@
           <div class='stat'><span>Best score</span><b id='end-best-score'>0</b></div>
           <div class='stat'><span>Best distance</span><b id='end-best-dist'>0 m</b></div>
         </div>
+        <p id='end-streak' class='end-streak' hidden></p>
         <div id='end-driver' class='end-driver' hidden>
           <div class='end-driver-top'>
             <span class='end-driver-lv' id='end-level'>Lv 1</span>
@@ -313,14 +314,14 @@
             <button type='button' id='progress-reset' class='pill danger'>Reset progress</button>
           </div>
           <div id='reset-confirm' class='progress-box' hidden>
-            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, ghosts and daily results on this device. It cannot be undone. The game reloads.</small></p>
+            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, ghosts, daily results and Daily history on this device. It cannot be undone. The game reloads.</small></p>
             <div class='progress-row'>
               <button type='button' id='reset-yes' class='pill danger'>Reset</button>
               <button type='button' id='reset-no' class='pill'>Cancel</button>
             </div>
           </div>
           <div id='backup-box' class='progress-box' hidden>
-            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
+            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. It also holds your Daily streak and last seven Daily results. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
             <textarea id='backup-code' rows='3' spellcheck='false' autocomplete='off' autocapitalize='off' aria-label='Backup code'></textarea>
             <div class='progress-row'>
               <button type='button' id='backup-copy' class='pill'>Copy code</button>
@@ -353,6 +354,14 @@
           <div class='driver-stat'><span>Colours</span><b id='driver-colours'>4/21</b></div>
         </div>
         <p class='driver-how'>Earn XP from medals, best scores, Sprint gates, race places, distance and today's Daily best.</p>
+        <div class='driver-daily'>
+          <div class='driver-daily-head'>
+            <span class='opt-head' id='driver-streak-label'>Daily streak</span>
+            <b id='driver-streak'>0 days</b>
+          </div>
+          <div class='driver-week' id='driver-week' role='group' aria-labelledby='driver-streak-label'></div>
+          <p class='driver-daily-note' id='driver-daily-note'>Play today's Daily to start a streak.</p>
+        </div>
         <div class='driver-badges-head'><span class='opt-head'>Badges</span><b id='driver-badge-count'>0/10</b></div>
         <div class='driver-badges' id='driver-badges'></div>
         <button type='button' id='driver-done' class='start'>
