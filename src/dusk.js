@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TAU, clamp, mulberry32, activeCourse } from './track.js';
+import { weatherNow } from './weather.js';
 
 /* ------------------------------------------------------------------ */
 /*  Dusk: the sun drops from day to night as a run goes on             */
@@ -76,15 +77,75 @@ const DESERT = {
   shade: [[0, '#fffaf0'], [0.3, '#ffeed4'], [0.55, '#d8aa94'], [0.8, '#8c80aa'], [1, '#6c6c9e']],
 };
 
-// Light strength is the same on both courses.
+// Forest Road: cool green heights under a blue-green to gold sky, with
+// dense pine ridges on the skyline and a damp green shade.
+const FOREST = {
+  id: 'forest',
+  ridges: 'pines',
+  sky: {
+    top: [[0, '#1f5a8f'], [0.3, '#264c82'], [0.55, '#2e3565'], [0.8, '#141b3f'], [1, '#0a1128']],
+    mid: [[0, '#4d8fbf'], [0.3, '#7c7fa8'], [0.55, '#a85d70'], [0.8, '#2c3056'], [1, '#131d40']],
+    low: [[0, '#a6cddd'], [0.3, '#f0b97a'], [0.55, '#f4864e'], [0.8, '#754863'], [1, '#28325a']],
+    hz: [[0, '#e2eef0'], [0.3, '#f8d8a4'], [0.55, '#ffa15f'], [0.8, '#9a6266'], [1, '#3f4a70']],
+    sun: [[0, '#fff7e2'], [0.35, '#fff1c4'], [0.6, '#ffc474'], [0.85, '#ff8e54'], [1, '#ff8e54']],
+    far: [[0, '#8fb6b8'], [0.3, '#b98f7f'], [0.55, '#96585f'], [0.8, '#453b63'], [1, '#1c2444']],
+    near: [[0, '#5d8a78'], [0.3, '#846b64'], [0.55, '#6b4350'], [0.8, '#2f2c4b'], [1, '#121a34']],
+    cloud: [[0, '#f4faf4'], [0.3, '#ffe7ce'], [0.55, '#ffc09c'], [0.8, '#a6788f'], [1, '#4f5478']],
+  },
+  glow: [
+    [0, [255, 232, 172]],
+    [0.35, [255, 194, 118]],
+    [0.6, [255, 128, 68]],
+    [0.8, [204, 92, 88]],
+    [1, [118, 78, 112]],
+  ],
+  hemiSky: [[0, '#e7f3f5'], [0.3, '#ffe0c2'], [0.55, '#dfa07c'], [0.8, '#606696'], [1, '#3f4c7c']],
+  hemiGround: [[0, '#587a4d'], [0.3, '#615740'], [0.55, '#574436'], [0.8, '#2d2c3c'], [1, '#1b212f']],
+  sunLight: [[0, '#fff1dc'], [0.3, '#ffd9a6'], [0.55, '#ff9a5e'], [0.78, '#b96a77'], [1, '#7784bd']],
+  shade: [[0, '#ffffff'], [0.3, '#f6edd4'], [0.55, '#c9a6a2'], [0.8, '#7b7a9d'], [1, '#5b6593']],
+};
+
+// Frozen Tundra: cold blue heights fading to pale gold and indigo, low
+// snow peaks on the skyline and a cool blue shade over the snow.
+const TUNDRA = {
+  id: 'tundra',
+  ridges: 'peaks',
+  sky: {
+    top: [[0, '#3a78c4'], [0.3, '#4c5aa4'], [0.55, '#544086'], [0.8, '#222050'], [1, '#0d1230']],
+    mid: [[0, '#82b6e3'], [0.3, '#b98cc2'], [0.55, '#d26882'], [0.8, '#47407a'], [1, '#1c2558']],
+    low: [[0, '#d4e8f6'], [0.3, '#ffd0a0'], [0.55, '#ff8a60'], [0.8, '#9a5d80'], [1, '#323a72']],
+    hz: [[0, '#eef4fa'], [0.3, '#ffe4bc'], [0.55, '#ffac72'], [0.8, '#bd788a'], [1, '#575b8a']],
+    sun: [[0, '#fff8e4'], [0.35, '#fff0c2'], [0.6, '#ffc06a'], [0.85, '#ff8c4e'], [1, '#ff8c4e']],
+    far: [[0, '#c2d9ec'], [0.3, '#e2b6b0'], [0.55, '#c47a86'], [0.8, '#65558a'], [1, '#2b3466']],
+    near: [[0, '#a7c5de'], [0.3, '#c69ea4'], [0.55, '#9a6074'], [0.8, '#473e6c'], [1, '#1e2750']],
+    cloud: [[0, '#ffffff'], [0.3, '#fff0dc'], [0.55, '#ffd0b8'], [0.8, '#c199b4'], [1, '#6e6f9e']],
+  },
+  glow: [
+    [0, [255, 238, 188]],
+    [0.35, [255, 204, 136]],
+    [0.6, [255, 142, 88]],
+    [0.8, [222, 112, 116]],
+    [1, [142, 104, 150]],
+  ],
+  hemiSky: [[0, '#eef6ff'], [0.3, '#ffe8d2'], [0.55, '#eaa88c'], [0.8, '#7276b0'], [1, '#4c5c98']],
+  hemiGround: [[0, '#b9cfdc'], [0.3, '#b7a9a0'], [0.55, '#887082'], [0.8, '#43405c'], [1, '#252b42']],
+  sunLight: [[0, '#fff4e4'], [0.3, '#ffdfb6'], [0.55, '#ffa474'], [0.78, '#c47a90'], [1, '#8796d4']],
+  shade: [[0, '#ffffff'], [0.3, '#fff2de'], [0.55, '#d8b0b2'], [0.8, '#8b88b2'], [1, '#6a73a8']],
+};
+
+// Light strength is the same on every course.
 const HEMI_POWER = [[0, 1.55], [0.3, 1.45], [0.55, 1.15], [0.8, 0.75], [1, 0.5]];
 const SUN_POWER = [[0, 2.1], [0.3, 1.95], [0.55, 1.35], [0.78, 0.8], [1, 0.42]];
 
-const PALETTES = { hills: HILLS, desert: DESERT };
+const PALETTES = { hills: HILLS, desert: DESERT, forest: FOREST, tundra: TUNDRA };
 
 // Dust storm haze, keyed by run progress: pale sand by day, deep rose-brown
 // at night. A dust storm mixes this into the fog and the painted sky.
 const DUST_FOG = [[0, '#ead2ac'], [0.3, '#e8b078'], [0.55, '#d28a62'], [0.8, '#8a5c66'], [1, '#3d3450']];
+
+// Snow squall haze: bright white-blue by day, pink-grey at dusk and deep
+// slate at night. Snow mixes this into the fog and the painted sky.
+const SNOW_FOG = [[0, '#eef4fa'], [0.3, '#f6dfc8'], [0.55, '#d9b2b8'], [0.8, '#837b9c'], [1, '#454a6c']];
 
 // The sun's path across the sky painting, in pixels.
 const SUN_X = 588;
@@ -213,6 +274,77 @@ function drawMesas(g, baseY, amp, color, seed) {
   }
 }
 
+// Jagged pine skyline for Forest Road: overlapping conifers in tiers.
+function drawPines(g, baseY, amp, color, seed) {
+  const r = mulberry32(seed);
+  g.fillStyle = color;
+  g.fillRect(0, baseY, SKY_W, 8);
+  let x = -24;
+  while (x < SKY_W + 20) {
+    const w = 26 + r() * 38;
+    const h = amp * (0.32 + r() * 0.68);
+    const cx = x + w / 2;
+    const tiers = 4;
+    g.beginPath();
+    g.moveTo(cx, baseY - h);
+    for (let t = 1; t <= tiers; t++) {
+      const f = t / tiers;
+      const half = w * 0.5 * f;
+      const yy = baseY - h * (1 - f * 0.86);
+      g.lineTo(cx + half, yy);
+      if (t < tiers) g.lineTo(cx + half * 0.56, yy + 2);
+    }
+    g.lineTo(cx + w * 0.5, baseY + 2);
+    g.lineTo(cx - w * 0.5, baseY + 2);
+    for (let t = tiers; t >= 1; t--) {
+      const f = t / tiers;
+      const half = w * 0.5 * f;
+      const yy = baseY - h * (1 - f * 0.86);
+      if (t < tiers) g.lineTo(cx - half * 0.56, yy + 2);
+      g.lineTo(cx - half, yy);
+    }
+    g.closePath();
+    g.fill();
+    x += w * (0.3 + r() * 0.25);
+  }
+}
+
+// Low snow peaks for Frozen Tundra. capColor paints the lit snow caps.
+function drawPeaks(g, baseY, amp, color, seed, capColor) {
+  const r = mulberry32(seed);
+  let x = -90;
+  while (x < SKY_W + 90) {
+    const w = 110 + r() * 160;
+    const h = amp * (0.34 + r() * 0.66);
+    const peakX = x + w * (0.42 + r() * 0.16);
+    const top = baseY - h;
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(x, baseY + 8);
+    g.lineTo(x + w * 0.24, baseY - h * 0.46);
+    g.lineTo(x + w * 0.37, baseY - h * 0.8);
+    g.lineTo(peakX, top);
+    g.lineTo(x + w * 0.66, baseY - h * 0.72);
+    g.lineTo(x + w * 0.82, baseY - h * 0.38);
+    g.lineTo(x + w, baseY + 8);
+    g.closePath();
+    g.fill();
+    if (capColor) {
+      const cw = w * 0.17;
+      g.fillStyle = capColor;
+      g.beginPath();
+      g.moveTo(peakX, top);
+      g.lineTo(x + w * 0.37 + cw * 0.5, baseY - h * 0.74);
+      g.lineTo(peakX - cw * 0.3, baseY - h * 0.68);
+      g.lineTo(peakX + cw * 0.25, baseY - h * 0.62);
+      g.lineTo(x + w * 0.66 - cw * 0.5, baseY - h * 0.68);
+      g.closePath();
+      g.fill();
+    }
+    x += w * (0.42 + r() * 0.34);
+  }
+}
+
 function drawStars(g, alpha) {
   if (alpha <= 0) return;
   const r = mulberry32(90210);
@@ -277,19 +409,27 @@ function makeSkyTexture(t, pal) {
   }
   g.restore();
 
-  const cloudRgb = hexToRgb(cssHex(SKY.cloud, t));
+  const cloudHex = cssHex(SKY.cloud, t);
+  const cloudRgb = hexToRgb(cloudHex);
   drawCloud(g, 360, 122, 0.9, cloudRgb);
   drawCloud(g, 512, 78, 1.05, cloudRgb);
   drawCloud(g, 692, 166, 0.72, cloudRgb);
   drawCloud(g, 470, 206, 0.5, cloudRgb);
 
-  // The far skyline: rolling hills or flat red mesas, with a nearer, darker
-  // row in front. Both melt into the haze at their feet.
+  // The far skyline: rolling hills, flat red mesas, dense pine woods or
+  // low snow peaks, with a nearer, darker row in front. All melt into the
+  // haze at their feet.
   const far = cssHex(SKY.far, t);
   const near = cssHex(SKY.near, t);
   if (pal.ridges === 'mesas') {
     drawMesas(g, HORIZON, 56, far, 17);
     drawMesas(g, HORIZON, 28, near, 31);
+  } else if (pal.ridges === 'pines') {
+    drawPines(g, HORIZON, 64, far, 19);
+    drawPines(g, HORIZON, 38, near, 37);
+  } else if (pal.ridges === 'peaks') {
+    drawPeaks(g, HORIZON, 72, far, 23, cloudHex);
+    drawPeaks(g, HORIZON, 38, near, 41, null);
   } else {
     drawRidge(g, HORIZON, 46, 7.2, 0.9, far);
     drawRidge(g, HORIZON, 25, 12.5, 2.4, near);
@@ -372,14 +512,15 @@ export function createDusk(scene, { hemi, sunLight }) {
     lastHex = '';
   }
 
-  // `rain` runs 0 .. 1 with the rain or the dust storm: it dims the light and
-  // closes in the haze. On Desert Dusk the storm pulls the haze in harder
-  // and turns it the colour of blowing sand.
+  // `rain` is kept for the call from the game loop; the live weather state
+  // in weather.js sets the kind, strength, gusts and lightning flash.
   function update(dusk, rain = 0) {
     followCourse();
     const d = clamp(dusk, 0, 1);
-    const r = clamp(rain, 0, 1);
-    const dust = pal.id === 'desert';
+    const w = weatherNow();
+    const r = clamp(w.strength, 0, 1);
+    const fl = clamp(w.flash, 0, 1);
+    const kind = w.kind;
 
     const f = d * SKY_STAGES;
     const i = Math.min(SKY_STAGES - 1, Math.floor(f));
@@ -391,31 +532,48 @@ export function createDusk(scene, { hemi, sunLight }) {
 
     hemi.color.copy(stopColor(pal.hemiSky, d));
     hemi.groundColor.copy(stopColor(pal.hemiGround, d));
-    hemi.intensity = stopNum(HEMI_POWER, d) * (1 - 0.22 * r);
+    hemi.intensity = stopNum(HEMI_POWER, d) * (1 - 0.21 * r) + 0.9 * fl;
     sunLight.color.copy(stopColor(pal.sunLight, d));
-    sunLight.intensity = stopNum(SUN_POWER, d) * (1 - (dust ? 0.64 : 0.5) * r);
+    sunLight.intensity = stopNum(SUN_POWER, d) * (1 - (kind === 'dust' ? 0.64 : kind === 'snow' ? 0.7 : 0.5) * r) + 0.7 * fl;
 
-    // Fog follows the horizon colour so far hills melt into the sky. A dust
-    // storm pushes the fog closer and mixes in the sand colour.
+    // Fog follows the horizon colour so far hills melt into the sky. Bad
+    // weather pulls the haze in and mixes in its own colour: sand on the
+    // desert, pale snow on the tundra, cool low mist in the forest and a
+    // shorter view in heavy rain on the hills.
     if (scene.fog) {
       scene.fog.color.copy(stopColor(pal.sky.hz, d));
-      if (dust && r > 0) {
+      if (kind === 'dust' && r > 0) {
         scene.fog.color.lerp(stopColor(DUST_FOG, d), 0.82 * r);
         scene.fog.near = 45 - 24 * r;
         scene.fog.far = 275 - 140 * r;
+      } else if (kind === 'snow' && r > 0) {
+        scene.fog.color.lerp(stopColor(SNOW_FOG, d), 0.86 * r);
+        scene.fog.near = 45 - 24 * r;
+        scene.fog.far = 275 - 150 * r;
+      } else if (kind === 'rain' && r > 0) {
+        const forest = pal.id === 'forest';
+        scene.fog.color.lerp(_b.setRGB(0.86, 0.9, 0.96), 0.18 * r);
+        scene.fog.near = 45 - (forest ? 22 : 13) * r;
+        scene.fog.far = 275 - (forest ? 115 : 70) * r;
       } else {
         scene.fog.near = 45 - 13 * r;
         scene.fog.far = 275 - 70 * r;
       }
+      if (fl > 0.005) scene.fog.color.lerp(_b.setRGB(0.9, 0.94, 1), 0.35 * fl);
       sheen.copy(scene.fog.color);
     }
 
-    // A dust storm also dims and warms the painted sky, sun and mesas.
-    if (dust && r > 0) backMat.color.copy(_b.setRGB(1, 1, 1)).lerp(stopColor(DUST_FOG, d), 0.6 * r);
+    // Weather also dims and tints the painted sky, sun and ridges; a
+    // lightning flash brightens the sky for a moment.
+    if (kind === 'dust' && r > 0) backMat.color.copy(_b.setRGB(1, 1, 1)).lerp(stopColor(DUST_FOG, d), 0.6 * r);
+    else if (kind === 'snow' && r > 0) backMat.color.copy(_b.setRGB(1, 1, 1)).lerp(stopColor(SNOW_FOG, d), 0.52 * r);
+    else if (kind === 'rain' && r > 0) backMat.color.setRGB(1 - 0.22 * r, 1 - 0.18 * r, 1 - 0.06 * r);
     else backMat.color.setRGB(1, 1, 1);
+    if (fl > 0.005) backMat.color.multiplyScalar(1 + 0.55 * fl);
     frontMat.color.copy(backMat.color);
 
     stopColor(pal.shade, d);
+    if (fl > 0.005) _a.multiplyScalar(1 + 0.35 * fl);
     const hex = _a.getHexString();
     if (hex !== lastHex) {
       tint.copy(_a);
