@@ -10,7 +10,7 @@ const KEY = 'sunset-drive-settings-v1'; // local storage key for the options
 export const PACES = ['easy', 'normal', 'fast']; // rival pace levels for GT Race
 export const STEER_MODES = ['wheel', 'half', 'tilt']; // touch steering: wheel, steering half or tilt
 
-const DEFAULTS = { shake: false, rumble: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5, steer: 'wheel', leftHand: false };
+const DEFAULTS = { shake: false, rumble: true, weatherGrip: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5, steer: 'wheel', leftHand: false };
 
 // One shared settings object. The options panel changes it, and the race
 // reads the rival pace from it every frame, so a change applies at once.
@@ -41,6 +41,7 @@ export function readSettings() {
     if (saved && typeof saved === 'object') {
       if (typeof saved.shake === 'boolean') s.shake = saved.shake;
       if (typeof saved.rumble === 'boolean') s.rumble = saved.rumble;
+      if (typeof saved.weatherGrip === 'boolean') s.weatherGrip = saved.weatherGrip;
       if (Number.isFinite(saved.volume)) s.volume = clamp01(saved.volume);
       if (PACES.includes(saved.pace)) s.pace = saved.pace;
       if (typeof saved.music === 'boolean') s.music = saved.music;
@@ -58,7 +59,7 @@ export function saveSettings(s) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ shake: s.shake, rumble: s.rumble, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume, steer: s.steer, leftHand: s.leftHand })
+      JSON.stringify({ shake: s.shake, rumble: s.rumble, weatherGrip: s.weatherGrip, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume, steer: s.steer, leftHand: s.leftHand })
     );
   } catch {
     /* The options still work without storage. */
@@ -72,6 +73,7 @@ export function createOptions({ settings, onChange }) {
   const optsEl = document.getElementById('options');
   const shakeBtn = document.getElementById('opt-shake');
   const rumbleBtn = document.getElementById('opt-rumble');
+  const weatherBtn = document.getElementById('opt-weather');
   const leftBtn = document.getElementById('opt-left-hand');
   const steerEl = document.getElementById('opt-steer');
   const steerBtns = steerEl ? [...steerEl.querySelectorAll('button[data-steer]')] : [];
@@ -114,6 +116,7 @@ export function createOptions({ settings, onChange }) {
   function show() {
     shakeBtn.setAttribute('aria-checked', String(settings.shake));
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
+    if (weatherBtn) weatherBtn.setAttribute('aria-checked', String(settings.weatherGrip));
     if (leftBtn) leftBtn.setAttribute('aria-checked', String(settings.leftHand));
     musicBtn.setAttribute('aria-checked', String(settings.music));
     showPace();
@@ -138,6 +141,14 @@ export function createOptions({ settings, onChange }) {
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
     changed('rumble');
   });
+
+  if (weatherBtn) {
+    weatherBtn.addEventListener('click', () => {
+      settings.weatherGrip = !settings.weatherGrip;
+      weatherBtn.setAttribute('aria-checked', String(settings.weatherGrip));
+      changed('weatherGrip');
+    });
+  }
 
   if (leftBtn) {
     leftBtn.addEventListener('click', () => {
