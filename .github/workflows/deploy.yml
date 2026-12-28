@@ -4,8 +4,9 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - .github/scripts/patch-weather.mjs
-      - .github/workflows/patch-weather.yml
+      - .github/scripts/patch-car.mjs
+      - .github/scripts/patch-car-b.mjs
+      - .github/workflows/patch-car.yml
   workflow_dispatch:
 
 permissions:
