@@ -257,14 +257,3 @@ patch('README.md', [
 - **Crash:** you lose most of your speed. The view shakes, the screen flashes red, and the car wobbles. You get no points for that car until it pulls ahead and you pass it again. A crash also resets your combo.`,
   ],
 ]);
-
-patch('.github/workflows/deploy.yml', [
-  [
-    `    paths-ignore:
-      - .github/scripts/patch-phone.mjs
-      - .github/workflows/patch-phone.yml`,
-    `    paths-ignore:
-      - .github/scripts/patch-combo.mjs
-      - .github/workflows/patch-combo.yml`,
-  ],
-]);
