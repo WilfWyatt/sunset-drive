@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, activeCourse, clamp, elevationAt, mod, sampleX } from './track.js';
+import { ROAD_Y, ROAD_HALF, TRACK_LEN, VISIBLE, clamp, elevationAt, mod, sampleX } from './track.js';
+import { weatherNow } from './weather.js';
 
 /* ------------------------------------------------------------------ */
 /*  Wet road: smears of red tail-light glow on the rain-soaked tarmac  */
@@ -122,11 +123,13 @@ export function createWetRoad(scene, traffic) {
   // units. wet runs 0 .. 1 with the rain, night 0 .. 1 with the dusk, and
   // brake 0 .. 1 with the brake lamps. `fog` is the scene fog: the streaks
   // fade with the haze at the same rate as the cars they come from. Road
-  // samples must be up to date. Desert Dusk is a dry road, so no streaks
-  // show there whatever wet says.
+  // samples must be up to date. Live wetness comes from weather.js, so the
+  // streaks grow in heavy rain, fade in a lull and stay off on dust. Snow
+  // gives softer, dimmer streaks.
   function update(pos, px, wet, night, brake = 0, fog = null) {
     const base = elevationAt(pos);
-    const soaked = activeCourse().id === 'desert' ? 0 : wet;
+    const w = weatherNow();
+    const soaked = w.kind === 'dust' ? 0 : clamp(w.wet * (w.kind === 'snow' ? 0.6 : 1), 0, 1);
 
     // Your own tail lamps: a soft red pool and two streaks under the rear.
     const pAmp = soaked * Math.min(1, 0.38 * night + brake * (0.45 + 0.55 * night));
