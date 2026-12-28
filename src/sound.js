@@ -366,9 +366,10 @@ export function createSound(initialVolume = 1) {
     else if (key === 'musicVolume') setMusicVolume(s.musicVolume);
   });
 
-  // Start menu blips: a soft tick for a card pick, a two-note blip for a
-  // screen change, and a short rising run when the drive starts. They use
-  // the same master gain, so Mute and Sound level apply to them.
+  // Start menu and countdown blips: a soft tick for a card pick, a two-note
+  // blip for a screen change, a short rising run when the drive starts, a
+  // steady tick for each count and a bright pair for GO!!. They use the same
+  // master gain, so Mute and Sound level apply to them.
   function menuFx(kind) {
     if (!ctx) unlock();
     if (!ctx || muted) return;
@@ -376,6 +377,11 @@ export function createSound(initialVolume = 1) {
     if (kind === 'pick') {
       tone(698.46, now, 0.07, 0.075);
       tone(1046.5, now, 0.045, 0.025);
+    } else if (kind === 'count') {
+      tone(587.33, now, 0.1, 0.075);
+    } else if (kind === 'go') {
+      tone(880, now, 0.2, 0.095);
+      tone(1318.5, now + 0.07, 0.34, 0.085);
     } else if (kind === 'start') {
       tone(523.25, now, 0.12, 0.09);
       tone(659.25, now + 0.07, 0.12, 0.09);
