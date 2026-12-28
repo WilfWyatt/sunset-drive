@@ -26,6 +26,9 @@ const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
+const VERSION = 2; // version 2 packs all courses; version 1 had two
+const LEGACY_COURSES = ['hills', 'desert'];
+const LEGACY_COUNT = 1 + CAR_TYPES.length * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
 const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
@@ -108,9 +111,10 @@ function readProgress() {
 
 // One code: SD1-<checksum>-<values>. Values are base36 numbers joined by
 // dots, in a fixed order: version, garage records, race bests, daily best.
+// Version 2 packs every course; version 1 codes with two courses still load.
 export function encodeProgress() {
   const p = readProgress();
-  const out = ['1'];
+  const out = [String(VERSION)];
   for (const t of CAR_TYPES) {
     for (const c of COURSES) {
       for (const f of FIELDS) out.push(p.garage[t.id][c.id][f].toString(36));
@@ -139,7 +143,7 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (tokens.length !== COUNT) return { ok: false, reason: BAD_CODE };
+  if (tokens.length !== COUNT && tokens.length !== LEGACY_COUNT) return { ok: false, reason: BAD_CODE };
   const nums = [];
   for (const tok of tokens) {
     if (!tok.length || tok.length > 8) return { ok: false, reason: BAD_CODE };
@@ -151,23 +155,33 @@ export function decodeProgress(text) {
     if (!Number.isFinite(n) || n < 0 || n > MAX) return { ok: false, reason: BAD_CODE };
     nums.push(n);
   }
-  if (nums[0] !== 1) return { ok: false, reason: 'This code comes from a newer version of the game.' };
+  const version = nums[0];
+  if (version !== 1 && version !== VERSION) return { ok: false, reason: 'This code comes from a newer version of the game.' };
+  const legacy = version === 1;
+  if (legacy ? tokens.length !== LEGACY_COUNT : tokens.length !== COUNT) return { ok: false, reason: BAD_CODE };
+  const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
   let i = 1;
   const garage = {};
   for (const t of CAR_TYPES) {
     garage[t.id] = {};
     for (const c of COURSES) {
-      const rec = {};
-      for (const f of FIELDS) rec[f] = nums[i++];
-      rec.rplace = Math.min(4, rec.rplace);
+      const rec = { score: 0, dist: 0, gates: 0, sdist: 0, rplace: 0 };
+      if (courseIds.includes(c.id)) {
+        for (const f of FIELDS) rec[f] = nums[i++];
+        rec.rplace = Math.min(4, rec.rplace);
+      }
       garage[t.id][c.id] = rec;
     }
   }
   const race = {};
   for (const c of COURSES) {
-    const place = Math.min(4, nums[i++]);
-    const time = nums[i++] / 10;
-    race[c.id] = { place, time };
+    if (courseIds.includes(c.id)) {
+      const place = Math.min(4, nums[i++]);
+      const time = nums[i++] / 10;
+      race[c.id] = { place, time };
+    } else {
+      race[c.id] = { place: 0, time: 0 };
+    }
   }
   const dayNum = nums[i++];
   const score = nums[i++];
