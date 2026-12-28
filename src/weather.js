@@ -56,6 +56,44 @@ export function weatherMist(courseId = activeCourse().id) {
   return courseId === 'forest' ? 0.22 : 0;
 }
 
+/* ------------------------------------------------------------------ */
+/*  Weather acts on the tyres                                          */
+/* ------------------------------------------------------------------ */
+
+// Snow cuts tyre grip the most, heavy rain cuts some and dust cuts a
+// little. A wet road feeds a slide: it starts sooner and grows stronger.
+// These helpers are pure so the driving loop and checks can call them.
+export const WEATHER_GRIP = {
+  snow: 0.3, // share of grip lost in full snow
+  rain: 0.2, // share of grip lost in the heaviest rain
+  rainStart: 0.25, // rain strength where the grip starts to drop
+  dust: 0.08, // share of grip lost in a full dust storm
+};
+
+export const WET_SLIDE = {
+  start: 0.45, // share of the slide gap removed on a fully wet road
+  full: 0.3, // share of the gap to a full slide removed on a fully wet road
+  boost: 0.45, // share added to the slide strength on a fully wet road
+};
+
+export function weatherGrip(kind = weather.kind, strength = weather.strength) {
+  const s = clamp(strength, 0, 1);
+  if (s <= 0) return 1;
+  if (kind === 'snow') return 1 - WEATHER_GRIP.snow * s;
+  if (kind === 'dust') return 1 - WEATHER_GRIP.dust * s;
+  const heavy = clamp((s - WEATHER_GRIP.rainStart) / (1 - WEATHER_GRIP.rainStart), 0, 1);
+  return 1 - WEATHER_GRIP.rain * heavy * heavy * (3 - 2 * heavy);
+}
+
+export function weatherSlide(wet = weather.wet) {
+  const w = clamp(wet, 0, 1);
+  return {
+    start: 1 - WET_SLIDE.start * w,
+    full: 1 - WET_SLIDE.full * w,
+    boost: 1 + WET_SLIDE.boost * w,
+  };
+}
+
 let plan = null;
 let clock = 0;
 let moving = false;
