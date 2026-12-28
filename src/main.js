@@ -224,7 +224,7 @@ function fitCamera() {
     const card = document.querySelector('.menu-card');
     const sheetTop = card ? card.getBoundingClientRect().top : h * 0.42;
     const free = Math.max(110, Math.min(h * 0.42, sheetTop));
-    aimGarage(camera, cam, h, free);
+    aimGarage(camera, cam, h, free, car);
   }
 }
 
@@ -1686,4 +1686,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, gates, camera, settings, sound, goal, weather: weatherNow() };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, garageScene, car, gates, camera, settings, sound, goal, weather: weatherNow() };

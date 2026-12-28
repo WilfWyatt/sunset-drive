@@ -43,7 +43,7 @@ There are four bodies: **Coupe**, **GT**, **Muscle** and **Roadster**. Each come
 
 ## Traffic and score
 
-Slow cars, vans and pickups drive in all three lanes. They are slower than you, so weave past them. Cars blink an amber indicator, then change lanes slowly. Their brake lights glow when they slow for traffic.
+Slow cars, vans and pickups drive in all three lanes. Each is a rounded 3D model with slanted screens, glass, painted arch lips and bumpers: the hatch has a raked windscreen and hatch screen, the van has a short bonnet, a deeply raked windscreen, a roof rack and split rear doors, and the pickup has an open cargo bed with rails. They are slower than you, so weave past them. Cars blink an amber indicator, then change lanes slowly. Their brake lights glow when they slow for traffic.
 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.

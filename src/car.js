@@ -490,13 +490,13 @@ function buildCoupe(M) {
   for (const s of [-1, 1]) {
     addMesh(g, haunch, paint, s * 0.7, 0.63, 1.22).scale.set(0.34, 0.34, 0.92);
     addMesh(g, haunch, paint, s * 0.7, 0.61, -1.32).scale.set(0.29, 0.31, 0.78);
-    addArch(g, M, s * 1.0, 1.25, 0.43, 0.036);
-    addArch(g, M, s * 0.95, -1.3, 0.43, 0.036);
+    addArch(g, M, s * 1.075, 1.25, 0.43, 0.036);
+    addArch(g, M, s * 1.025, -1.3, 0.43, 0.036);
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.8, 1.25, 0.37, 0.32, s, M);
-    addWheel(g, s * 0.77, -1.3, 0.37, 0.32, s, M);
+    addWheel(g, s * 0.895, 1.25, 0.37, 0.32, s, M);
+    addWheel(g, s * 0.845, -1.3, 0.37, 0.32, s, M);
   }
 
   // Rear fascia with a slim light bar.
@@ -584,13 +584,13 @@ function buildGT(M) {
   for (const s of [-1, 1]) {
     addMesh(g, haunch, paint, s * 0.78, 0.59, 1.24).scale.set(0.37, 0.34, 0.95);
     addMesh(g, haunch, paint, s * 0.78, 0.6, -1.38).scale.set(0.31, 0.36, 0.84);
-    addArch(g, M, s * 1.06, 1.26, 0.46, 0.038);
-    addArch(g, M, s * 0.99, -1.36, 0.45, 0.038);
+    addArch(g, M, s * 1.185, 1.26, 0.46, 0.038);
+    addArch(g, M, s * 1.125, -1.36, 0.45, 0.038);
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.87, 1.26, 0.4, 0.38, s, M, 'gt');
-    addWheel(g, s * 0.83, -1.36, 0.4, 0.38, s, M, 'gt');
+    addWheel(g, s * 0.975, 1.26, 0.4, 0.38, s, M, 'gt');
+    addWheel(g, s * 0.915, -1.36, 0.4, 0.38, s, M, 'gt');
   }
 
   // Rear fascia with four round lamps.
@@ -676,13 +676,13 @@ function buildMuscle(M) {
   for (const s of [-1, 1]) {
     addMesh(g, haunch, paint, s * 0.72, 0.66, 1.24).scale.set(0.38, 0.4, 0.95);
     addMesh(g, haunch, paint, s * 0.72, 0.64, -1.32).scale.set(0.32, 0.36, 0.84);
-    addArch(g, M, s * 1.06, 1.26, 0.46, 0.04);
-    addArch(g, M, s * 0.99, -1.32, 0.46, 0.04);
+    addArch(g, M, s * 1.135, 1.26, 0.46, 0.04);
+    addArch(g, M, s * 1.075, -1.32, 0.46, 0.04);
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.82, 1.26, 0.4, 0.36, s, M, 'muscle');
-    addWheel(g, s * 0.78, -1.32, 0.4, 0.36, s, M, 'muscle');
+    addWheel(g, s * 0.935, 1.26, 0.4, 0.36, s, M, 'muscle');
+    addWheel(g, s * 0.875, -1.32, 0.4, 0.36, s, M, 'muscle');
   }
 
   // Rear panel with three vertical lamps on each side, plus a chrome bumper.
@@ -764,13 +764,13 @@ function buildRoadster(M) {
   for (const s of [-1, 1]) {
     addMesh(g, haunch, paint, s * 0.68, 0.62, 1.22).scale.set(0.33, 0.33, 0.9);
     addMesh(g, haunch, paint, s * 0.68, 0.6, -1.3).scale.set(0.28, 0.3, 0.78);
-    addArch(g, M, s * 0.95, 1.25, 0.43, 0.034);
-    addArch(g, M, s * 0.89, -1.3, 0.43, 0.034);
+    addArch(g, M, s * 1.045, 1.25, 0.43, 0.034);
+    addArch(g, M, s * 0.995, -1.3, 0.43, 0.034);
   }
 
   for (const s of [-1, 1]) {
-    addWheel(g, s * 0.78, 1.25, 0.37, 0.32, s, M, 'roadster');
-    addWheel(g, s * 0.75, -1.3, 0.37, 0.32, s, M, 'roadster');
+    addWheel(g, s * 0.865, 1.25, 0.37, 0.32, s, M, 'roadster');
+    addWheel(g, s * 0.815, -1.3, 0.37, 0.32, s, M, 'roadster');
   }
 
   // Open cockpit: a dark tub, two seats with headrests, a wheel and a dash.
