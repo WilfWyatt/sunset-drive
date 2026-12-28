@@ -84,6 +84,15 @@ export function buildGhost(scene, env) {
     opacity: 0.3,
     depthWrite: false,
   });
+  // The glow card and the soft shadow are flat textured planes, not car
+  // parts. Remove them first so the ghost is only the see-through car.
+  const extras = [];
+  root.traverse((o) => {
+    if (o.isMesh && o.material && o.material.userData && o.material.userData.ghostSkip) extras.push(o);
+  });
+  for (const o of extras) {
+    if (o.parent) o.parent.remove(o);
+  }
   root.traverse((o) => {
     if (!o.isMesh || !o.geometry) return;
     o.material = ghostMat;

@@ -469,7 +469,9 @@ function setView(idx) {
   viewBtn.title = `Camera view: ${name} (C)`;
 }
 
-viewBtn.addEventListener('click', () => setView(viewIdx + 1));
+viewBtn.addEventListener('click', () => {
+  if (!starting) setView(viewIdx + 1);
+});
 
 // Garage drag: drag left or right across the garage view to spin the car,
 // and let it coast a little when you let go.

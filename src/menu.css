@@ -615,7 +615,7 @@ body.menu-open:not([data-menu='car']) #snap-btn {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  pointer-events: auto;
+  pointer-events: none;
   text-align: center;
   user-select: none;
   -webkit-user-select: none;

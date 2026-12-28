@@ -392,12 +392,15 @@ function makeMaterials(env) {
       roughness: 0.25,
       metalness: 0.1,
     }),
+    // The glow card is a flat textured plane, not a car part. The ghost car
+    // skips it (see buildGhost in ghost.js).
     glow: new THREE.MeshBasicMaterial({
       map: makeGlowTexture(),
       transparent: true,
       opacity: 0,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      userData: { ghostSkip: true },
     }),
   };
 }
@@ -752,11 +755,11 @@ export function buildCar(scene, env, opts = {}) {
     root.add(model);
   }
 
-  // Soft shadow under the car.
-  const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(3.7, 5.9),
-    new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false })
-  );
+  // Soft shadow under the car. The ghost car skips it, because its pale
+  // material would turn the flat plane into a block under the ghost.
+  const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false });
+  shadowMat.userData.ghostSkip = true;
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(3.7, 5.9), shadowMat);
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
   shadow.renderOrder = 2;
