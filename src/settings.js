@@ -8,8 +8,9 @@ import { setupProgress } from './backup.js';
 const KEY = 'sunset-drive-settings-v1'; // local storage key for the options
 
 export const PACES = ['easy', 'normal', 'fast']; // rival pace levels for GT Race
+export const STEER_MODES = ['wheel', 'half', 'tilt']; // touch steering: wheel, steering half or tilt
 
-const DEFAULTS = { shake: false, rumble: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5 };
+const DEFAULTS = { shake: false, rumble: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5, steer: 'wheel', leftHand: false };
 
 // One shared settings object. The options panel changes it, and the race
 // reads the rival pace from it every frame, so a change applies at once.
@@ -44,6 +45,8 @@ export function readSettings() {
       if (PACES.includes(saved.pace)) s.pace = saved.pace;
       if (typeof saved.music === 'boolean') s.music = saved.music;
       if (Number.isFinite(saved.musicVolume)) s.musicVolume = clamp01(saved.musicVolume);
+      if (STEER_MODES.includes(saved.steer)) s.steer = saved.steer;
+      if (typeof saved.leftHand === 'boolean') s.leftHand = saved.leftHand;
     }
   } catch {
     /* The game still works without storage. */
@@ -55,20 +58,23 @@ export function saveSettings(s) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ shake: s.shake, rumble: s.rumble, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume })
+      JSON.stringify({ shake: s.shake, rumble: s.rumble, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume, steer: s.steer, leftHand: s.leftHand })
     );
   } catch {
     /* The options still work without storage. */
   }
 }
 
-// Wire the options panel: three switches, a rival pace picker and two
-// level sliders (effects and music). `onChange` runs after each change
-// with the setting key that changed.
+// Wire the options panel: switches, a rival pace picker, a touch steering
+// picker and two level sliders (effects and music). `onChange` runs after
+// each change with the setting key that changed.
 export function createOptions({ settings, onChange }) {
   const optsEl = document.getElementById('options');
   const shakeBtn = document.getElementById('opt-shake');
   const rumbleBtn = document.getElementById('opt-rumble');
+  const leftBtn = document.getElementById('opt-left-hand');
+  const steerEl = document.getElementById('opt-steer');
+  const steerBtns = steerEl ? [...steerEl.querySelectorAll('button[data-steer]')] : [];
   const volEl = document.getElementById('opt-volume');
   const volValEl = document.getElementById('opt-volume-val');
   const musicBtn = document.getElementById('opt-music');
@@ -99,11 +105,19 @@ export function createOptions({ settings, onChange }) {
     }
   }
 
+  function showSteer() {
+    for (const btn of steerBtns) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.steer === settings.steer));
+    }
+  }
+
   function show() {
     shakeBtn.setAttribute('aria-checked', String(settings.shake));
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
+    if (leftBtn) leftBtn.setAttribute('aria-checked', String(settings.leftHand));
     musicBtn.setAttribute('aria-checked', String(settings.music));
     showPace();
+    showSteer();
     showVolume();
     showMusic();
   }
@@ -124,6 +138,22 @@ export function createOptions({ settings, onChange }) {
     rumbleBtn.setAttribute('aria-checked', String(settings.rumble));
     changed('rumble');
   });
+
+  if (leftBtn) {
+    leftBtn.addEventListener('click', () => {
+      settings.leftHand = !settings.leftHand;
+      leftBtn.setAttribute('aria-checked', String(settings.leftHand));
+      changed('leftHand');
+    });
+  }
+
+  for (const btn of steerBtns) {
+    btn.addEventListener('click', () => {
+      settings.steer = btn.dataset.steer;
+      showSteer();
+      changed('steer');
+    });
+  }
 
   for (const btn of paceBtns) {
     btn.addEventListener('click', () => {

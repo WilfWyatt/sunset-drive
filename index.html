@@ -205,6 +205,7 @@
       </div>
       <div id='toast' role='status' aria-live='polite'></div>
       <div id='hint'>Hold <b>↑</b> or <b>W</b> to go · <b>←</b> <b>→</b> to steer · <b>↓</b> or <b>S</b> to brake · <span id='hint-tail'>pass traffic close for points</span></div>
+      <div id='steer-zone' aria-hidden='true'></div>
       <div id='touch'>
         <div class='steer' id='steer' role='slider' aria-label='Steering' aria-valuemin='-100' aria-valuemax='100' aria-valuenow='0'>
           <div class='steer-track'><i class='steer-knob'></i></div>
@@ -266,6 +267,18 @@
         <div class='opt-row'>
           <span class='opt-text'><b>Vibration and rumble</b><small>Phone vibration and gamepad rumble on hits</small></span>
           <button type='button' id='opt-rumble' class='switch' role='switch' aria-checked='true' aria-label='Vibration and rumble'><i></i></button>
+        </div>
+        <div class='opt-row opt-pace opt-steer' role='group' aria-label='Touch steering'>
+          <div class='opt-steer-top'>
+            <span class='opt-text'><b>Touch steering</b><small>Wheel, drag on the steering half, or tilt the phone</small></span>
+            <span class='opt-inline'><b>Left-hand</b><button type='button' id='opt-left-hand' class='switch' role='switch' aria-checked='false' aria-label='Left-handed layout'><i></i></button></span>
+          </div>
+          <div class='pace-pick steer-pick' id='opt-steer'>
+            <button type='button' class='pace-btn' data-steer='wheel' aria-pressed='true'>Wheel</button>
+            <button type='button' class='pace-btn' data-steer='half' aria-pressed='false'>Half screen</button>
+            <button type='button' class='pace-btn' data-steer='tilt' aria-pressed='false'>Tilt</button>
+          </div>
+          <p id='opt-steer-note' class='opt-note' hidden></p>
         </div>
         <div class='opt-row opt-pace' role='group' aria-label='Rival pace'>
           <span class='opt-text'><b>Rival pace</b><small>GT Race rivals: Easy, Normal or Fast</small></span>

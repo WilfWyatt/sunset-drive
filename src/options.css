@@ -107,6 +107,44 @@
   outline-offset: 2px;
 }
 
+/* Touch steering: the heading row holds the title and the Left-hand switch,
+   the picker sits under it, and a note shows when tilt cannot run. */
+.opt-steer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.opt-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.steer-pick .pace-btn {
+  padding: 0 4px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.opt-note {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #b5341f;
+}
+
+.opt-note[hidden] {
+  display: none;
+}
+
 /* Short screens: tighten the pace buttons with the other option rows. */
 @media (max-height: 600px) {
   .pace-btn {
@@ -114,33 +152,45 @@
   }
 }
 
-/* Short screens: drop the helper lines under each option and tighten the
-   card, so every row and Done stay on screen. */
-@media (max-height: 700px) {
+/* Medium and short screens: drop the helper lines under each option and
+   tighten the card, so every row and Done stay on screen. */
+@media (max-height: 900px) {
   .options-card {
-    gap: 6px;
+    gap: 7px;
     padding: 14px 18px 10px;
   }
 
   .options-card .opt-text small {
     display: none;
   }
-}
 
-/* Short landscape phones: keep the whole options card, including Done, on screen. */
-@media (max-height: 480px) {
-  .options-card {
-    gap: 5px;
-    padding: 10px 14px 8px;
+  .options-card .opt-row {
+    padding: 6px 11px 7px;
   }
 
+  .options-card .opt-pace {
+    gap: 6px;
+  }
+
+  .options-card .start {
+    height: 44px;
+  }
+}
+
+@media (max-height: 700px) {
+  .options-card {
+    gap: 5px;
+    padding: 12px 18px 8px;
+  }
+
+  .options-card .opt-text small,
   .options-card .kicker {
     display: none;
   }
 
   .options-card h2 {
     margin: 0;
-    font-size: 20px;
+    font-size: 23px;
   }
 
   .options-card .opt-row {
@@ -153,7 +203,94 @@
   }
 
   .options-card .pace-btn {
+    height: 30px;
+  }
+
+  .options-card .start {
+    height: 42px;
+  }
+}
+
+/* Wide screens: two columns, so every option and Done fit without scrolling. */
+@media (min-width: 720px) and (min-height: 481px) {
+  .options-card {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px 10px;
+    width: min(660px, 100%);
+  }
+
+  .options-card > h2,
+  .options-card > .opt-steer,
+  .options-card > .opt-progress,
+  .options-card > .start {
+    grid-column: 1 / -1;
+  }
+
+  .options-card .opt-row {
+    min-width: 0;
+  }
+}
+
+/* Short landscape phones: keep the whole options card, including Done, on screen. */
+@media (max-height: 480px) {
+  #options.pause {
+    padding: 6px 10px;
+  }
+
+  .options-card {
+    gap: 3px 8px;
+    padding: 8px 12px 6px;
+  }
+
+  .options-card .kicker,
+  .options-card .opt-head {
+    display: none;
+  }
+
+  .options-card h2 {
+    margin: 0;
+    font-size: 17px;
+  }
+
+  .options-card .opt-row {
+    padding: 3px 9px 4px;
+  }
+
+  .options-card .opt-pace,
+  .options-card .opt-volume {
+    gap: 3px;
+  }
+
+  .options-card .pace-btn {
     height: 28px;
+  }
+
+  .options-card .opt-inline .switch {
+    width: 42px;
+    height: 26px;
+  }
+
+  .options-card .opt-inline .switch i {
+    width: 20px;
+    height: 20px;
+  }
+
+  .options-card .opt-inline .switch[aria-checked='true'] i {
+    transform: translateX(16px);
+  }
+
+  .options-card .start {
+    height: 36px;
+  }
+}
+
+/* Very narrow phones: keep the three steering labels on one line. */
+@media (max-width: 340px) {
+  .steer-pick .pace-btn {
+    padding: 0 2px;
+    font-size: 11px;
   }
 }
 
@@ -168,6 +305,8 @@
   }
 
   .options-card > h2,
+  .options-card > .opt-steer,
+  .options-card > .opt-progress,
   .options-card > .start {
     grid-column: 1 / -1;
   }
@@ -277,16 +416,16 @@
 
 @media (max-height: 480px) {
   .options-card .opt-progress {
-    gap: 5px;
-    padding: 6px 10px 7px;
+    gap: 3px;
+    padding: 4px 8px 5px;
   }
 
   .options-card .progress-row .pill {
-    height: 32px;
+    height: 28px;
   }
 
   .options-card #backup-code {
-    min-height: 48px;
+    min-height: 46px;
   }
 }
 

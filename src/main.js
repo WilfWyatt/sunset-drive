@@ -399,14 +399,28 @@ for (const btn of actButtons) {
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
-// Steering slider: the thumb drags the knob behind the wheel. The further
-// from the middle, the sharper the steer; letting go centres it again.
+// Touch steering. The default wheel slider: the thumb drags the knob behind
+// the wheel. The further from the middle, the sharper the steer; letting go
+// centres it again. The Options panel can switch touch steering to drag
+// anywhere on the steering half of the screen, or tilt the phone. The
+// left-handed layout mirrors the wheel and the pedals.
 const steerEl = document.getElementById('steer');
 const knobEl = steerEl.querySelector('.steer-knob');
 const wheelEl = steerEl.querySelector('.steer-wheel');
-let steerPad = 0; // analogue steering from the slider, -1..1
+const zoneEl = document.getElementById('steer-zone');
+const steerNoteEl = document.getElementById('opt-steer-note');
+let steerPad = 0; // analogue steering from the touch controls, -1..1
 let steerDrag = false;
+let zoneId = null; // pointer id of a drag on the steering half, if any
+let zoneX = 0; // where the steering half drag started
+let zoneSpan = 64; // pixels from the touch point to full lock
 let steerShown = -999; // last value written to the wheel and knob
+
+function setSteerNote(text) {
+  if (!steerNoteEl) return;
+  steerNoteEl.textContent = text || '';
+  steerNoteEl.hidden = !text;
+}
 
 function setSteerPad(e) {
   const r = steerEl.getBoundingClientRect();
@@ -417,11 +431,14 @@ function setSteerPad(e) {
 
 function steerRelease() {
   steerDrag = false;
+  zoneId = null;
   steerPad = 0;
   steerEl.classList.remove('on');
 }
 
 steerEl.addEventListener('pointerdown', (e) => {
+  // The wheel steers in Wheel mode and when Tilt falls back to the wheel.
+  if (document.body.dataset.steer !== 'wheel') return;
   e.preventDefault();
   steerDrag = true;
   steerEl.classList.add('on');
@@ -439,6 +456,191 @@ steerEl.addEventListener('pointerup', steerRelease);
 steerEl.addEventListener('pointercancel', steerRelease);
 steerEl.addEventListener('lostpointercapture', steerRelease);
 steerEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Steering half: touch anywhere on the steering side of the screen, then
+// slide left or right. Where the touch starts is the centre; full lock is
+// about a third of the half-screen width from there. Let go to centre.
+function zoneStart(e) {
+  if (settings.steer !== 'half') return;
+  e.preventDefault();
+  zoneId = e.pointerId;
+  zoneX = e.clientX;
+  zoneSpan = clamp(zoneEl.clientWidth * 0.36, 52, 84);
+  steerPad = 0;
+  steerEl.classList.add('on');
+  hintEl.classList.add('hide');
+  try {
+    zoneEl.setPointerCapture(e.pointerId);
+  } catch {
+    /* ignore */
+  }
+}
+
+function zoneMove(e) {
+  if (zoneId === null || e.pointerId !== zoneId) return;
+  steerPad = clamp((e.clientX - zoneX) / zoneSpan, -1, 1);
+}
+
+function zoneEnd(e) {
+  if (zoneId === null || (e && e.pointerId !== undefined && e.pointerId !== zoneId)) return;
+  steerRelease();
+}
+
+zoneEl.addEventListener('pointerdown', zoneStart);
+zoneEl.addEventListener('pointermove', zoneMove);
+zoneEl.addEventListener('pointerup', zoneEnd);
+zoneEl.addEventListener('pointercancel', zoneEnd);
+zoneEl.addEventListener('lostpointercapture', zoneEnd);
+zoneEl.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Tilt steering. One reading is kept: the angle the phone is held at when
+// tilt starts, or when a run starts, is straight ahead. Leaning left or
+// right then steers. Tilt across the screen: in portrait that is gamma, and
+// in landscape it is beta, flipped for the other landscape way up.
+const TILT_FULL = 24; // degrees away from the held angle for full lock
+const TILT_DEAD = 3; // degrees around the held angle that steer straight
+let tiltSteer = 0; // analogue steering from the phone tilt, -1..1
+let tiltZero = null; // side tilt (degrees) taken as straight ahead
+let tiltTurn = 0; // screen turn (degrees) that tiltZero was read at
+let tiltWanted = false; // true while Touch steering is Tilt
+let tiltLive = false; // true once a tilt reading has arrived
+let tiltBlocked = false; // true when tilt cannot run (no access or no sensor)
+let tiltAllowed = false; // true when motion access was granted on this visit
+let tiltWatching = false; // true once the orientation listener is on
+let tiltTimer = 0;
+
+function screenTurn() {
+  let m = 0;
+  if (typeof window.orientation === 'number' && Number.isFinite(window.orientation)) m = window.orientation;
+  else if (window.screen && window.screen.orientation && Number.isFinite(window.screen.orientation.angle)) {
+    m = window.screen.orientation.angle;
+  }
+  return ((Math.round(m / 90) * 90) % 360 + 360) % 360;
+}
+
+function tiltSide(e) {
+  if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return null;
+  const turn = screenTurn();
+  if (turn === 90) return e.beta;
+  if (turn === 270) return -e.beta;
+  if (turn === 180) return -e.gamma;
+  return e.gamma;
+}
+
+function onTilt(e) {
+  if (!tiltWanted) return;
+  const side = tiltSide(e);
+  if (side === null || !Number.isFinite(side)) return;
+  const turn = screenTurn();
+  if (tiltZero === null || turn !== tiltTurn) {
+    tiltZero = side;
+    tiltTurn = turn;
+    tiltSteer = 0;
+  }
+  if (!tiltLive) {
+    tiltLive = true;
+    tiltBlocked = false;
+    clearTimeout(tiltTimer);
+    tiltTimer = 0;
+    setSteerNote('');
+    applyTouchMode();
+  }
+  const away = side - tiltZero;
+  const mag = Math.abs(away) - TILT_DEAD;
+  const want = mag <= 0 ? 0 : Math.sign(away) * Math.min(1, mag / (TILT_FULL - TILT_DEAD));
+  tiltSteer += (want - tiltSteer) * 0.35;
+}
+
+// The layout and steering mode the touch controls use now. Tilt falls back
+// to the wheel when motion access is off or no sensor answers.
+function applyTouchMode() {
+  document.body.classList.toggle('left-hand', Boolean(settings.leftHand));
+  const tiltOn = settings.steer === 'tilt' && tiltLive && !tiltBlocked;
+  const mode = settings.steer === 'half' ? 'half' : tiltOn ? 'tilt' : 'wheel';
+  if (document.body.dataset.steer !== mode) {
+    steerRelease();
+    document.body.dataset.steer = mode;
+  }
+}
+
+function tiltFail(text) {
+  tiltBlocked = true;
+  tiltLive = false;
+  tiltSteer = 0;
+  setSteerNote(text);
+  applyTouchMode();
+}
+
+function watchTilt() {
+  if (!tiltWatching) {
+    window.addEventListener('deviceorientation', onTilt);
+    tiltWatching = true;
+  }
+  if (tiltLive) {
+    applyTouchMode();
+    return;
+  }
+  clearTimeout(tiltTimer);
+  tiltTimer = setTimeout(() => {
+    if (settings.steer === 'tilt' && !tiltLive) {
+      tiltFail('No tilt sensor answered. Using the wheel.');
+    }
+  }, 1500);
+}
+
+// Start or stop tilt for the current Touch steering choice. `ask` is true
+// on the tap that picks Tilt, where browsers may ask for motion access.
+function beginTilt(ask) {
+  tiltWanted = settings.steer === 'tilt';
+  clearTimeout(tiltTimer);
+  tiltTimer = 0;
+  if (!tiltWanted) {
+    tiltLive = false;
+    tiltBlocked = false;
+    tiltZero = null;
+    tiltSteer = 0;
+    setSteerNote('');
+    applyTouchMode();
+    return;
+  }
+  tiltZero = null;
+  tiltSteer = 0;
+  setSteerNote('');
+  if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+    tiltFail('Tilt is not available here. Using the wheel.');
+    return;
+  }
+  const askApi = typeof DeviceOrientationEvent.requestPermission === 'function';
+  if (askApi && ask) {
+    DeviceOrientationEvent.requestPermission()
+      .then((state) => {
+        if (settings.steer !== 'tilt') return;
+        if (state === 'granted') {
+          tiltAllowed = true;
+          tiltBlocked = false;
+          watchTilt();
+        } else {
+          tiltFail('Motion access is off. Allow it, or pick Wheel.');
+        }
+      })
+      .catch(() => {
+        if (settings.steer === 'tilt') tiltFail('Motion access is off. Allow it, or pick Wheel.');
+      });
+    return;
+  }
+  if (askApi && !tiltAllowed) {
+    tiltFail('Tap Tilt in Options to allow motion access.');
+    return;
+  }
+  tiltBlocked = false;
+  watchTilt();
+}
+
+// A new screen turn (portrait or landscape) starts a fresh neutral reading.
+window.addEventListener('orientationchange', () => {
+  tiltZero = null;
+});
+
 window.addEventListener('blur', steerRelease);
 
 // Turn the steering wheel and slide the knob to match the steering value.
@@ -815,9 +1017,14 @@ const opts = createOptions({
       sound.setVolume(s.volume);
       if (s.volume > 0) sound.setMuted(false);
     }
+    if (key === 'steer') beginTilt(true);
+    else if (key === 'leftHand') applyTouchMode();
   },
 });
 document.getElementById('menu-opt').addEventListener('click', () => opts.open());
+// Apply the saved touch layout and steering choice before the first run.
+applyTouchMode();
+beginTilt(false);
 const goal = createGoal({
   onAgain: startDrive,
   onMenu: showMenu,
@@ -904,6 +1111,8 @@ function resetRun() {
   clearInput();
   state.speed = 0;
   state.steer = 0;
+  tiltSteer = 0;
+  tiltZero = null;
   state.gates = 0;
   state.playerX = 0;
   state.vx = 0;
@@ -1122,8 +1331,8 @@ function updateDrive(dt) {
   const h = carHandling(state.type);
   // Keys give full lock; the slider gives anything between the two ends.
   const keyIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-  // A stick gives analogue steering; keys and the slider work as before.
-  const steerIn = pad.steer !== 0 ? pad.steer : clamp(steerPad + keyIn, -1, 1);
+  // A stick gives analogue steering; keys, the touch controls and tilt add up.
+  const steerIn = pad.steer !== 0 ? pad.steer : clamp(steerPad + keyIn + tiltSteer, -1, 1);
   const gas = input.gas || pad.gas;
   const brake = input.brake || pad.brake;
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);

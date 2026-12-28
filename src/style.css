@@ -705,6 +705,40 @@ body.run-over #pad-hint {
   gap: 8px;
 }
 
+/* Left-hand layout mirrors the touch controls: steering on the right,
+   pedals on the left. */
+body.left-hand #touch {
+  flex-direction: row-reverse;
+}
+
+/* Steering half: drag anywhere on the steering side of the screen when the
+   Half screen steering option is on. It sits under the touch controls. */
+#steer-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 50%;
+  pointer-events: none;
+  touch-action: none;
+}
+
+body[data-steer='half'] #steer-zone {
+  pointer-events: auto;
+}
+
+body[data-steer='half'].left-hand #steer-zone {
+  left: auto;
+  right: 0;
+}
+
+/* In Half screen and Tilt steering the wheel is an indicator only. */
+body[data-steer='half'] .steer,
+body[data-steer='tilt'] .steer {
+  pointer-events: none;
+  cursor: default;
+}
+
 /* Steering slider. The track and knob sit behind the steering wheel,
    which covers the middle of the track and turns with the car. */
 .steer {

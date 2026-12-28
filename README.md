@@ -26,7 +26,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 ## Controls
 
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
-- **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel.
+- **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel. In Options, **Touch steering** can change touch steering to drag on the steering half of the screen or tilt the phone, and **Left-handed layout** swaps the wheel and the pedals.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
 - **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
@@ -140,6 +140,8 @@ The game remembers your last mode, course, car and colour for the next menu. In 
 - **Options:** open the options panel from the **Options** button on the start menu or from the pause card. Press ESC or **Done** to close it.
   - **Reduce screen shake:** when on, camera shake on grass, crashes and barrier hits is softer. Off by default.
   - **Vibration and rumble:** when on, crashes and barrier hits vibrate a phone and rumble a gamepad.
+  - **Touch steering:** sets how steering works on a touch screen: **Wheel** (drag the knob behind the steering wheel, the default), **Half screen** (touch anywhere on the steering half of the screen and slide left or right; where you touch is the centre, and about a third of that half gives full lock) or **Tilt** (lean the phone left and right). With Tilt, the angle you hold the phone at when a run starts is straight ahead; tap **Tilt** again to set the angle you hold now as straight ahead. A phone browser may ask for motion access when you pick Tilt. If access is off or no sensor answers, a note says so and the wheel still steers.
+  - **Left-handed layout:** swaps the touch controls: the steering wheel sits on the right and **BRAKE** and **GAS** sit on the left. In Half screen steering, the steering half moves to the right side too.
   - **Rival pace:** sets how fast the GT Race rivals drive: **Easy**, **Normal** (the default) or **Fast**. A change works on a paused race too.
   - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
