@@ -8,7 +8,7 @@
 // Engine and effects share one gain node. The music has a second gain node
 // of its own, so the Music level and the Music switch work apart from them.
 
-import { createMusic } from './music.js';
+import { createMusic, pickTrack } from './music.js';
 import { settings, onSettingsChange } from './settings.js';
 
 const MUTE_KEY = 'sunset-drive-muted-v1'; // local storage key for the mute setting
@@ -82,6 +82,7 @@ export function createSound(initialVolume = 1) {
   let musicOn = settings.music !== false;
   let musicOut = null;
   let music = null;
+  let musicTrack = null; // loop id asked for by the game, or null before the first pick
 
   // Mute wins over both level sliders. The Music switch wins over its slider.
   const gainNow = () => (muted ? 0 : MASTER_LEVEL * level);
@@ -123,6 +124,7 @@ export function createSound(initialVolume = 1) {
       musicOut.connect(ctx.destination);
     }
     music = createMusic(ctx, musicOut);
+    if (musicTrack) music.setTrack(musicTrack);
     music.start();
 
     // Engine: a saw and a sub an octave apart, through a low-pass filter.
@@ -362,6 +364,15 @@ export function createSound(initialVolume = 1) {
     applyGain();
   }
 
+  // Pick the loop that fits the mode, course and time of day. The music
+  // module waits for the next bar line before it swaps loops.
+  function setMusicScene(scene) {
+    const id = pickTrack(scene);
+    if (id === musicTrack) return;
+    musicTrack = id;
+    if (music) music.setTrack(id);
+  }
+
   // The options panel reports each change; keep the music in step with it.
   onSettingsChange((s, key) => {
     if (key === 'music') setMusicOn(s.music);
@@ -421,6 +432,9 @@ export function createSound(initialVolume = 1) {
     getMusicVolume: () => musicLevel,
     setMusicOn,
     isMusicOn: () => musicOn,
+    setMusicScene,
+    getMusicTrack: () => (music ? music.track() : musicTrack),
+    getMusicTarget: () => (music ? music.target() : musicTrack),
     isMuted: () => muted,
     // True when the context exists but the browser still blocks it.
     isBlocked: () => Boolean(ctx) && ctx.state !== 'running',

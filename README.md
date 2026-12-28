@@ -218,7 +218,7 @@ The game makes its own sounds with the Web Audio API; there are no sound files. 
 - **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
-- **Music:** one synthwave loop with kick, snare, hi-hat, bass, arpeggio and pad. It plays in the garage and on the road.
+- **Music:** three synthwave loops with kick, snare, hi-hat, bass, arpeggio and pad, plus a lead line on the faster and slower loops. **Cruise** (96 BPM, A minor) plays in the garage, on Sunset Hills and on Forest Road. **Drive** (124 BPM, E minor) plays in Sprint and GT Race, and on Desert Dusk in the other modes. **Midnight** (84 BPM, D minor) plays on Frozen Tundra, and on every road once night falls (at dusk 0.58 of the run). A new loop starts on the next bar line, so it never cuts into the middle of a beat. In the garage the loop follows the race type and course picked in the menu. The Music switch and Music level apply to all three.
 
 Sound starts on the first tap or key press. M or the speaker button mutes; **Sound level**, **Music** and **Music level** set the mix and are saved.
 

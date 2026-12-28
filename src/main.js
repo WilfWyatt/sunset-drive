@@ -1542,6 +1542,11 @@ function updateScene(t, dt) {
       : state.mode === 'race'
         ? clamp(state.dist / RACE_DIST, 0, 1)
         : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+  // Music follows the mode, course and time of day: the fast loop for Sprint
+  // and GT Race or Desert Dusk, the slow loop for Frozen Tundra or once
+  // night falls, and the original loop elsewhere. In the garage the clock
+  // is ignored, so the loop follows the chosen race type and course.
+  sound.setMusicScene({ mode: state.mode, course: state.course, dusk: running ? state.dusk : 0 });
   const night = nightLevel(state.dusk);
   const wet = rainLevel(state.dusk);
   dusk.update(state.dusk, wet);
