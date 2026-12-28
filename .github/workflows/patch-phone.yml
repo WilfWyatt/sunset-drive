@@ -1,4 +1,4 @@
-name: Phone run safety: stay awake, auto pause, garage confirm
+name: Fix phone screen awake, auto pause and garage confirm
 
 on:
   push:
