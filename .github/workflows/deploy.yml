@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
     paths-ignore:
-      - .github/scripts/patch-fixes.mjs
-      - .github/workflows/patch-fixes.yml
+      - .github/scripts/patch-phone.mjs
+      - .github/workflows/patch-phone.yml
   workflow_dispatch:
 
 permissions:
