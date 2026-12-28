@@ -7,6 +7,9 @@ on:
       - .github/scripts/patch-car.mjs
       - .github/scripts/patch-car-b.mjs
       - .github/workflows/patch-car.yml
+      - .github/scripts/patch-traffic.mjs
+      - .github/scripts/patch-traffic-b.mjs
+      - .github/workflows/patch-traffic.yml
   workflow_dispatch:
 
 permissions:
