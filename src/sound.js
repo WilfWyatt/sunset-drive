@@ -1,5 +1,6 @@
 /* ------------------------------------------------------------------ */
-/*  Sound: engine, tyres, whooshes, crash, goal tones and music       */
+/*  Sound: engine, tyres, whooshes, crash, goal tones, menu blips and */
+/*  music                                                              */
 /* ------------------------------------------------------------------ */
 
 // All sounds are made in the browser with the Web Audio API. There are no
@@ -47,6 +48,13 @@ function readMuted() {
 function clampLevel(v) {
   const n = Number(v);
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 1;
+}
+
+// The menu asks for a blip with a window event, so it does not need the
+// sound object that main.js keeps.
+const MENU_SOUND_EVENT = 'sunset-menu-sound';
+export function playMenuSound(kind) {
+  window.dispatchEvent(new CustomEvent(MENU_SOUND_EVENT, { detail: kind }));
 }
 
 function noiseBuffer(ctx) {
@@ -357,6 +365,28 @@ export function createSound(initialVolume = 1) {
     if (key === 'music') setMusicOn(s.music);
     else if (key === 'musicVolume') setMusicVolume(s.musicVolume);
   });
+
+  // Start menu blips: a soft tick for a card pick, a two-note blip for a
+  // screen change, and a short rising run when the drive starts. They use
+  // the same master gain, so Mute and Sound level apply to them.
+  function menuFx(kind) {
+    if (!ctx) unlock();
+    if (!ctx || muted) return;
+    const now = ctx.currentTime + 0.01;
+    if (kind === 'pick') {
+      tone(698.46, now, 0.07, 0.075);
+      tone(1046.5, now, 0.045, 0.025);
+    } else if (kind === 'start') {
+      tone(523.25, now, 0.12, 0.09);
+      tone(659.25, now + 0.07, 0.12, 0.09);
+      tone(783.99, now + 0.14, 0.22, 0.1);
+      tone(1046.5, now + 0.21, 0.3, 0.07);
+    } else {
+      tone(587.33, now, 0.1, 0.075);
+      tone(880, now + 0.055, 0.14, 0.07);
+    }
+  }
+  window.addEventListener(MENU_SOUND_EVENT, (e) => menuFx(e.detail));
 
   // Phone browsers pause audio in the background. Resume on the next touch or key.
   const wake = () => {
