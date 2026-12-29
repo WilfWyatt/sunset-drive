@@ -27,6 +27,10 @@ on:
       - .github/scripts/patch-drift-b.mjs
       - .github/scripts/patch-drift-c.mjs
       - .github/workflows/patch-drift.yml
+      - .github/scripts/patch-craft.mjs
+      - .github/scripts/patch-craft-b.mjs
+      - .github/scripts/patch-craft-c.mjs
+      - .github/workflows/patch-craft.yml
   workflow_dispatch:
 
 permissions:
