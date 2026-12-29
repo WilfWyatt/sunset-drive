@@ -113,6 +113,9 @@
             <button type='button' class='back-btn' data-back aria-label='Back to course'>
               <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M19 12H6M12 6l-6 6 6 6' /></svg>Back
             </button>
+            <button type='button' id='style-open' class='style-open' aria-label='Personalise the car'>
+              <span class='style-open-label'>Personalise</span>
+            </button>
             <span class='step-tag'>Car &amp; colour · 3 / 3</span>
           </header>
           <div class='screen-title'>
@@ -141,6 +144,26 @@
           <p class='menu-note' data-note='car'></p>
           <button type='button' id='start' class='start'>
             <span id='start-label'>Start drive</span>
+            <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
+            <kbd class='start-key' aria-hidden='true'>Enter</kbd>
+          </button>
+        </section>
+
+        <section class='screen' data-screen='style' aria-labelledby='style-title' hidden>
+          <header class='screen-head'>
+            <button type='button' class='back-btn' data-back aria-label='Back to car'>
+              <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M19 12H6M12 6l-6 6 6 6' /></svg>Back
+            </button>
+            <span class='step-tag'>Your look</span>
+          </header>
+          <div class='screen-title'>
+            <h2 id='style-title'>Personalise</h2>
+            <p class='screen-sub'><span id='style-car'>Coupe · Sunset Red</span> · <span id='style-wallet'>Spare: 0 medals · 0 XP</span></p>
+          </div>
+          <div class='style-rows' id='style-rows' role='group' aria-label='Car parts'></div>
+          <p class='menu-note' id='style-note' role='status' aria-live='polite'></p>
+          <button type='button' id='style-done' class='start'>
+            <span>Done</span>
             <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M5 12h13M12 6l6 6-6 6' /></svg>
             <kbd class='start-key' aria-hidden='true'>Enter</kbd>
           </button>
@@ -318,14 +341,14 @@
             <button type='button' id='progress-reset' class='pill danger'>Reset progress</button>
           </div>
           <div id='reset-confirm' class='progress-box' hidden>
-            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, ghosts, daily results and Daily history on this device. It cannot be undone. The game reloads.</small></p>
+            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, custom parts and spent medals and XP, ghosts, daily results and Daily history on this device. It cannot be undone. The game reloads.</small></p>
             <div class='progress-row'>
               <button type='button' id='reset-yes' class='pill danger'>Reset</button>
               <button type='button' id='reset-no' class='pill'>Cancel</button>
             </div>
           </div>
           <div id='backup-box' class='progress-box' hidden>
-            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. It also holds your Daily streak and last seven Daily results. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
+            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. It also holds your Daily streak, last seven Daily results and custom parts. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
             <textarea id='backup-code' rows='3' spellcheck='false' autocomplete='off' autocapitalize='off' aria-label='Backup code'></textarea>
             <div class='progress-row'>
               <button type='button' id='backup-copy' class='pill'>Copy code</button>

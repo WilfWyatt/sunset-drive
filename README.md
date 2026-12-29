@@ -39,7 +39,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 
 ## Cars
 
-There are four bodies: **Coupe**, **GT**, **Muscle** and **Roadster**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. The Roadster has an open top, the lightest and quickest steering and a brisk launch, with a lower top speed than the Coupe. Every car is a 3D model built in code, with pixel-art paint in shade bands, a lower cabin, wider mudguards with painted arch lips and a sharper spoiler or wing. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars have a side stripe, a darker roof or top section and their own rim design; the Muscle has a hood scoop, and the Roadster has an open cabin with two seats, chrome roll hoops, a chrome windscreen frame and wire wheels. The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
+There are four bodies: **Coupe**, **GT**, **Muscle** and **Roadster**. Each comes in seven colours and has its own handling. The Coupe is open from the start; the other cars and the last three colours open as you win medals (see Medals and unlocks below). The Coupe is balanced. The GT has the highest top speed and most grip, but heavier steering and a slow start. The Muscle launches hardest, but grips less at speed, slides more and has the lowest top speed. The Roadster has an open top, the lightest and quickest steering and a brisk launch, with a lower top speed than the Coupe. Every car is a 3D model built in code, with pixel-art paint in shade bands, a lower cabin, wider mudguards with painted arch lips and a sharper spoiler or wing. Lamps, spoilers, exhausts and rear wings differ on each body. Player cars start with a side stripe, a darker roof or top section and their own rim design; the Muscle has a hood scoop, and the Roadster has an open cabin with two seats, chrome roll hoops, a chrome windscreen frame and wire wheels. Parts in the garage can change the stripes, roof colour, rims and window tint (see Car customisation below). The garage has a pale wall, concrete floor, roller door, lamps, tool chest, tyre stack and paint shelf; drag across the view to spin the car, then let go to coast to a stop.
 
 ## Traffic and score
 
@@ -124,6 +124,28 @@ The garage shows medals for the chosen course (for example **Medals 1/9**), plus
 
 A locked car or colour is dimmed and shows what it needs. Tap it to see how many medals you have now. The Daily challenge always drives the car and colour of the day, even if locked.
 
+## Car customisation
+
+Tap **Personalise** in the header of the **Car & colour** screen to open the **Personalise** screen. It shares the car panel and the garage view, so the car on the right changes as soon as you pick a part. **Done** or **Back** returns to the car screen. Parts are looks only: they do not change handling.
+
+There are four rows: **Stripes**, **Roof**, **Rims** and **Window tint**. Free options are owned from the start. Locked options show their price in a dashed outline; tap one to buy it, and it is picked straight away. Parts stay on the car you bought them for, so each car has its own look and its own wallet.
+
+- **Stripes:** Side stripe and None are free. Twin racing costs 40 XP with that car. Twin racing draws two stripes over the bonnet, roof, boot and spoiler of each body; the side stripe is left plain with them.
+- **Roof:** Dark is free. Body costs 1 medal, Cream costs 2 medals and Black costs 40 XP. The roof colour covers the roof or top section (the fairings on the Roadster); Body leaves it in the normal body shades.
+- **Rims:** Classic is free. Black costs 2 medals, Gold costs 3 medals and White costs 60 XP. Rims recolour the wheel spokes, lips and dishes only; bumpers, badges and exhausts stay chrome.
+- **Window tint:** Smoke is free. Black costs 1 medal, Blue costs 2 medals and Gold costs 50 XP. Blue and Gold are mirror glass.
+
+Stripe colour follows the paint: cream on darker paints, dark on brighter paints. A black roof makes the stripes cream and a cream roof makes them dark, so the twin stripes stand out on the roof too.
+
+There are two wallets, shown on the Personalise screen:
+
+- **Spare medals:** all medals won minus medals spent on parts. Buying a part spends medals from this one wallet.
+- **XP with that car:** XP earned with that car minus XP spent on it. Per-car XP uses the same rules as the driver level (30 per medal, 1 per 50 points of best score, 3 per best Sprint gate, 1 per 100 m of best distance and GT Race places), counted for that car on all four courses. Saved bests only go up, so earned XP only goes up.
+
+Car and colour unlocks still count all medals won, so spending medals on parts never closes a car or colour. The Daily challenge locks the car and colour of the day; personalise parts still apply to the car you drive.
+
+The backup code (version 5) carries your owned parts, looks and spends, and Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
+
 ## Driver level and badges
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
@@ -132,7 +154,7 @@ The menu bar shows level, rank and XP. Tap it to open the driver card with your 
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
 The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
 
@@ -150,7 +172,7 @@ The game remembers your last mode, course, car and colour for the next menu. In 
   - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** sets how loud the music is, 0% to 100%; it starts at 50%.
-  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak and last seven Daily results; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, ghosts and Daily history too. Ghosts, options and mute are not in the code; level and badges come from bests and medals. The game reloads after a load or reset.
+  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak, last seven Daily results, custom parts and spent medals and XP; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, custom parts, ghosts and Daily history too. Ghosts, options and mute are not in the code; level, badges and per-car XP come from bests and medals. The game reloads after a load or reset.
 
 Options are saved in the browser (local storage) and loaded next time.
 

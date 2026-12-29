@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { makePixelPaint, shadeModel } from './pixelpaint.js';
+import { makePixelPaint, shadeModel, stripeHex } from './pixelpaint.js';
 
 /* ------------------------------------------------------------------ */
 /*  Choices shown in the start menu                                    */
@@ -205,7 +205,8 @@ function addGlow(parent, M, y, z) {
 // Tyre and rim. The camera only sees the outer rim face. Each body has its
 // own rim: five slim spokes on the Coupe, six split spokes with a chrome lip
 // on the GT, five wide chrome spokes on the Muscle and eight thin wire spokes
-// on the Roadster.
+// on the Roadster. Spokes, lips and dishes use the wheel-only rim
+// materials, so the garage rim choice leaves bumpers and badges alone.
 function addWheel(parent, x, z, radius, width, side, M, style = 'coupe') {
   addMesh(parent, new THREE.CylinderGeometry(radius, radius, width, 28), M.rubber, x, radius, z, 0, 0, Math.PI / 2);
 
@@ -215,46 +216,46 @@ function addWheel(parent, x, z, radius, width, side, M, style = 'coupe') {
 
   if (style === 'gt') {
     // Deep dish, chrome lip, six split spokes and a chrome centre cap.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.64, radius * 0.68, 0.03, 24), M.trim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.64, radius * 0.68, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
     addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.rim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.05, 8, 28), M.chrome, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.05, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * TAU + 0.26;
       for (const off of [-0.055, 0.055]) {
-        spoke(M.trim, radius * 0.5, 0.034, 0.02, Math.cos(a) * radius * 0.42 - Math.sin(a) * off, Math.sin(a) * radius * 0.42 + Math.cos(a) * off, a);
+        spoke(M.spokeDark, radius * 0.5, 0.034, 0.02, Math.cos(a) * radius * 0.42 - Math.sin(a) * off, Math.sin(a) * radius * 0.42 + Math.cos(a) * off, a);
       }
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, 0.04, 16), M.chrome, faceX + side * 0.02, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, 0.04, 16), M.spoke, faceX + side * 0.02, radius, z, 0, 0, Math.PI / 2);
   } else if (style === 'muscle') {
     // Five wide chrome spokes on a dark dish, with a chrome lip and cap.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.trim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
     addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.dish, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 28), M.chrome, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
-      spoke(M.chrome, radius * 0.62, 0.075, 0.02, Math.cos(a) * radius * 0.3, Math.sin(a) * radius * 0.3, a);
+      spoke(M.spoke, radius * 0.62, 0.075, 0.02, Math.cos(a) * radius * 0.3, Math.sin(a) * radius * 0.3, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.24, radius * 0.26, 0.05, 16), M.chrome, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.06, 14), M.trim, faceX + side * 0.024, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.24, radius * 0.26, 0.05, 16), M.spoke, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.06, 14), M.spokeDark, faceX + side * 0.024, radius, z, 0, 0, Math.PI / 2);
   } else if (style === 'roadster') {
     // Classic wire wheel: eight thin chrome spokes, a chrome rim and hub.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.trim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
     addMesh(parent, new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, 0.02, 24), M.dish, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.045, 8, 28), M.chrome, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.045, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU;
-      spoke(M.chrome, radius * 0.56, 0.028, 0.02, Math.cos(a) * radius * 0.34, Math.sin(a) * radius * 0.34, a);
+      spoke(M.spoke, radius * 0.56, 0.028, 0.02, Math.cos(a) * radius * 0.34, Math.sin(a) * radius * 0.34, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.22, 0.05, 16), M.chrome, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.08, radius * 0.1, 0.065, 12), M.trim, faceX + side * 0.025, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.22, 0.05, 16), M.spoke, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.08, radius * 0.1, 0.065, 12), M.spokeDark, faceX + side * 0.025, radius, z, 0, 0, Math.PI / 2);
   } else {
     // Coupe: five slim dark spokes on a bright dish.
     addMesh(parent, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, radius, z, 0, 0, Math.PI / 2);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU + 0.3;
-      spoke(M.trim, radius * 0.42, 0.07, 0.015, Math.cos(a) * radius * 0.4, Math.sin(a) * radius * 0.4, a);
+      spoke(M.spokeDark, radius * 0.42, 0.07, 0.015, Math.cos(a) * radius * 0.4, Math.sin(a) * radius * 0.4, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.trim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.spokeDark, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
   }
 }
 
@@ -407,6 +408,13 @@ function makeMaterials(env) {
     rubber: new THREE.MeshStandardMaterial({ color: 0x101216, roughness: 0.94, metalness: 0 }),
     rim: standard({ color: 0xd6dae1, roughness: 0.34, metalness: 0.55, envMapIntensity: 0.8 }),
     dish: standard({ color: 0x3c424c, roughness: 0.45, metalness: 0.5, envMapIntensity: 0.5 }),
+    // Wheel-only materials: bright spokes and lips, and dark spokes, hubs
+    // and dishes. Rim choices in the garage recolour these four rims.
+    spoke: standard({ color: 0xe6e9ef, roughness: 0.22, metalness: 0.75, envMapIntensity: 1, side: THREE.DoubleSide }),
+    spokeDark: standard({ color: 0x13161d, roughness: 0.78, metalness: 0.1, envMapIntensity: 0.35 }),
+    // Twin racing stripes. They stay hidden unless chosen; the ghost car
+    // drops them with the other skipped parts.
+    stripe: standard({ color: 0xf3eedc, roughness: 0.62, metalness: 0, envMapIntensity: 0.18, userData: { ghostSkip: true } }),
     chrome: standard({ color: 0xe6e9ef, roughness: 0.22, metalness: 0.75, envMapIntensity: 1, side: THREE.DoubleSide }),
     plate: new THREE.MeshStandardMaterial({ map: makePlateTexture(), roughness: 0.55, metalness: 0 }),
     white: new THREE.MeshStandardMaterial({ color: 0xf3eedc, roughness: 0.5, metalness: 0 }),
@@ -449,6 +457,85 @@ const TAIL_OFF = new THREE.Color(0x5e0f0b);
 const TAIL_ON = new THREE.Color(0xff3b22);
 const BAR_OFF = new THREE.Color(0x2c0705);
 const BAR_ON = new THREE.Color(0xff4a2a);
+
+// Rim choices from the garage: bright spokes and lips, dark spokes and
+// dishes, the rim face and the dish centre.
+const RIM_STYLES = {
+  stock: { spoke: 0xe6e9ef, dark: 0x13161d, face: 0xd6dae1, dish: 0x3c424c },
+  black: { spoke: 0x30343d, dark: 0x0c0e13, face: 0x3a3f49, dish: 0x14161b },
+  gold: { spoke: 0xdfae45, dark: 0x3a2c12, face: 0xd9a53a, dish: 0x4a3a1a },
+  white: { spoke: 0xf2f0e6, dark: 0x2a2d34, face: 0xe8e6da, dish: 0x44474e },
+};
+
+// Window tint choices: glass colour, metalness and roughness.
+const TINT_STYLES = {
+  smoke: { color: 0x0b1726, metalness: 0.25, roughness: 0.06 },
+  dark: { color: 0x04070c, metalness: 0.35, roughness: 0.04 },
+  blue: { color: 0x17406e, metalness: 0.5, roughness: 0.05 },
+  gold: { color: 0x7a5c24, metalness: 0.6, roughness: 0.05 },
+};
+
+function applyRimStyle(M, id) {
+  const r = RIM_STYLES[id] || RIM_STYLES.stock;
+  M.spoke.color.setHex(r.spoke);
+  M.spokeDark.color.setHex(r.dark);
+  M.rim.color.setHex(r.face);
+  M.dish.color.setHex(r.dish);
+}
+
+function applyTint(M, id) {
+  const t = TINT_STYLES[id] || TINT_STYLES.smoke;
+  M.glass.color.setHex(t.color);
+  M.glass.metalness = t.metalness;
+  M.glass.roughness = t.roughness;
+}
+
+// Twin racing stripes: two thin strips that follow the top of the body.
+// Heights come from the paint meshes themselves, so the strips sit just on
+// the bonnet, roof, boot and spoilers of every body. A height jump (over a
+// window) starts a new strip. Only the player car builds them; rivals and
+// the ghost use other bodies and never show stripes.
+function addTwinStripes(model, M) {
+  model.updateMatrixWorld(true);
+  const tops = [];
+  model.traverse((o) => {
+    if (o.isMesh && o.material === M.paint) tops.push(o);
+  });
+  const gap = 0.19; // centre of each strip from the car centre line
+  const half = 0.078;
+  const lift = 0.012;
+  const ray = new THREE.Raycaster();
+  const origin = new THREE.Vector3();
+  const down = new THREE.Vector3(0, -1, 0);
+  const count = 48;
+  for (const side of [-1, 1]) {
+    const x = side * gap;
+    let open = false;
+    let prevZ = 0;
+    let prevY = 0;
+    for (let i = 0; i <= count; i++) {
+      const z = Math.round((-1.86 + i * 0.08) * 100) / 100;
+      origin.set(x, 4, z);
+      ray.set(origin, down);
+      const hits = ray.intersectObjects(tops, false);
+      const hit = hits.length ? hits[0].point.y : NaN;
+      if (!Number.isFinite(hit)) {
+        open = false;
+        continue;
+      }
+      if (open && Math.abs(hit - prevY) <= 0.09) {
+        addQuad(
+          model,
+          [[x + half, prevY + lift, prevZ], [x - half, prevY + lift, prevZ], [x - half, hit + lift, z], [x + half, hit + lift, z]],
+          M.stripe
+        );
+      }
+      open = true;
+      prevZ = z;
+      prevY = hit;
+    }
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Coupe                                                              */
@@ -893,10 +980,20 @@ export function buildCar(scene, env, opts = {}) {
   for (const type of CAR_TYPES) {
     let model = builders[type.id](M);
     shadeModel(model, M.paint);
+    if (!opts.compact) addTwinStripes(model, M);
     if (opts.compact) model = compactModel(model);
     model.visible = false;
     models[type.id] = model;
     root.add(model);
+  }
+
+  // Stripe parts per body, so setStyle shows them on the chosen car only.
+  const stripeParts = {};
+  for (const id of Object.keys(models)) {
+    stripeParts[id] = [];
+    models[id].traverse((o) => {
+      if (o.isMesh && o.material === M.stripe) stripeParts[id].push(o);
+    });
   }
 
   // Soft shadow under the car. The ghost car skips it, because its pale
@@ -915,9 +1012,20 @@ export function buildCar(scene, env, opts = {}) {
   let nightLevel = 0;
   root.brakeLevel = 0; // read by the wet road, to mirror the brake lamps
 
-  root.setStyle = (typeId, colorHex) => {
+  // Paint, rims, glass and stripes for one car. `look` holds the parts
+  // picked in the garage: stripes, roof, rims and tint. Missing parts fall
+  // back to the standard look.
+  root.setStyle = (typeId, colorHex, look) => {
+    const style = look || {};
     for (const id of Object.keys(models)) models[id].visible = id === typeId;
-    M.paint.map.userData.setBase(colorHex);
+    M.paint.map.userData.setBase(colorHex, style);
+    applyRimStyle(M, style.rims);
+    applyTint(M, style.tint);
+    const twin = style.stripes === 'twin';
+    M.stripe.color.setHex(stripeHex(colorHex, style.roof));
+    for (const id of Object.keys(stripeParts)) {
+      for (const m of stripeParts[id]) m.visible = twin && id === typeId;
+    }
   };
 
   root.setBrake = (on) => {

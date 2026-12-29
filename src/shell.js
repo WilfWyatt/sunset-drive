@@ -5,6 +5,7 @@ import {
   garageRecords, carMedals, carNeeds, colorNeeds, MEDALS_PER_CAR,
 } from './medals.js';
 import { DAILY_KEY, dayKey, dayName, dailyWeek, readDailyLog } from './daily.js';
+import { XP_MEDAL, XP_GATE, XP_SCORE_STEP, XP_DIST_STEP, XP_RACE } from './carxp.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driver level, badges, driver card and end-card progress            */
@@ -24,13 +25,6 @@ export const RANKS = [
   'Road Legend',
   'Sunset Legend',
 ];
-
-const XP_MEDAL = 30;
-const XP_GATE = 3;
-const XP_SCORE_STEP = 50;
-const XP_DIST_STEP = 100;
-const XP_RACE = [0, 60, 40, 20, 0]; // index by best finish place: 1st .. 4th
-
 const LEVEL_XP = [0];
 for (let n = 1; n < RANKS.length; n++) LEVEL_XP.push(LEVEL_XP[n - 1] + 100 + (n - 1) * 60);
 

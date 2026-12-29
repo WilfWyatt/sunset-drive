@@ -122,26 +122,56 @@ function drawShade(g, colors) {
 }
 
 // Extra paint for the player cars: a side stripe along the lower body and a
-// dark two-tone roof over the cabin. Both follow the columns, so they start
-// and stop along the length of the car.
+// roof colour over the cabin. Both follow the columns, so they start and
+// stop along the length of the car. The look picked in the garage decides
+// which stripe and roof are drawn.
 const STRIPE_Z = [-1.6, 1.8];
 const ROOF_Z = [-0.9, 1.55];
 const STRIPE_ROWS = [9, 10];
 const ROOF_START_ROW = 21; // about y 1.0, above the bonnet and boot
 
-function drawDetails(g, colors) {
+// Stripe colour for a body paint: cream on darker paints, dark on brighter
+// paints. A black or cream roof wins, so the twin racing stripes stand out
+// on the roof as well as on the bonnet.
+export function stripeHex(hex, roof) {
+  const [, , l] = rgbToHsl(...hexToRgb(hex));
+  let cream = l <= 0.52;
+  if (roof === 'black') cream = true;
+  else if (roof === 'cream') cream = false;
+  return cream ? 0xf3eedc : 0x1e222c;
+}
+
+function drawDetails(g, colors, look) {
   const [h, s, l] = rgbToHsl(...colors[2]);
+  const stripes = look.stripes || 'side';
+  const roof = look.roof || 'dark';
 
-  // Side stripe: cream on darker paints, dark on brighter paints.
-  const stripe = l > 0.52 ? [30, 34, 44] : [243, 238, 220];
-  const sx0 = col(STRIPE_Z[0]);
-  const sx1 = col(STRIPE_Z[1]);
-  g.fillStyle = css(stripe);
-  for (const row of STRIPE_ROWS) g.fillRect(sx0, H - 1 - row, sx1 - sx0, 1);
+  // Side stripe: cream on darker paints, dark on brighter paints. The twin
+  // racing stripes sit on the body as 3D strips instead, so the side stays
+  // plain with them.
+  if (stripes === 'side') {
+    const stripe = l > 0.52 ? [30, 34, 44] : [243, 238, 220];
+    const sx0 = col(STRIPE_Z[0]);
+    const sx1 = col(STRIPE_Z[1]);
+    g.fillStyle = css(stripe);
+    for (const row of STRIPE_ROWS) g.fillRect(sx0, H - 1 - row, sx1 - sx0, 1);
+  }
 
-  // Two-tone roof: a dark tone of the body colour, lighter on the very top.
-  const roofA = hslToRgb(h + 0.01, s * 0.3, Math.max(0.07, l * 0.22));
-  const roofB = hslToRgb(h + 0.01, s * 0.26, Math.max(0.13, l * 0.22 + 0.06));
+  // Roof colour. 'body' leaves the roof in the normal body shades.
+  if (roof === 'body') return;
+  let roofA;
+  let roofB;
+  if (roof === 'cream') {
+    roofA = [222, 211, 186];
+    roofB = [250, 246, 233];
+  } else if (roof === 'black') {
+    roofA = [18, 20, 25];
+    roofB = [40, 43, 51];
+  } else {
+    // Dark two-tone: a dark tone of the body colour, lighter on the very top.
+    roofA = hslToRgb(h + 0.01, s * 0.3, Math.max(0.07, l * 0.22));
+    roofB = hslToRgb(h + 0.01, s * 0.26, Math.max(0.13, l * 0.22 + 0.06));
+  }
   const rx0 = col(ROOF_Z[0]);
   const rx1 = col(ROOF_Z[1]);
   for (let row = ROOF_START_ROW; row < H; row++) {
@@ -151,9 +181,9 @@ function drawDetails(g, colors) {
 }
 
 // Returns a paint texture for one body colour. `detail` adds the side stripe
-// and the two-tone roof (player cars); traffic cars leave it off.
-// tex.userData.setBase(hex) repaints the same texture in another colour
-// (used when the car is resprayed).
+// and the roof colour (player cars); traffic cars leave it off.
+// tex.userData.setBase(hex, look) repaints the same texture in another
+// colour or with another look (used when the car is resprayed).
 export function makePixelPaint(hex, detail = false) {
   const c = document.createElement('canvas');
   c.width = W;
@@ -166,10 +196,10 @@ export function makePixelPaint(hex, detail = false) {
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.userData.detail = detail;
-  tex.userData.setBase = (nextHex) => {
+  tex.userData.setBase = (nextHex, look) => {
     const pal = paintPalette(nextHex);
     drawShade(g, pal);
-    if (detail) drawDetails(g, pal);
+    if (detail) drawDetails(g, pal, look || {});
     tex.needsUpdate = true;
   };
   tex.userData.setBase(hex);

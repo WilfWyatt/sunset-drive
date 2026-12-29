@@ -17,6 +17,7 @@ import { createDusk, HAZE, nightLevel } from './dusk.js';
 import { buildCar, CAR_TYPES, CAR_COLORS, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
+import { lookFor } from './customise.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
@@ -1137,7 +1138,7 @@ function resetRun() {
     const ride = dailyRide(today);
     state.type = ride.type;
     state.color = ride.color;
-    car.setStyle(state.type, CAR_COLORS[state.color].hex);
+    car.setStyle(state.type, CAR_COLORS[state.color].hex, lookFor(state.type));
   }
   traffic.reset(daily ? dailyTraffic(today, traffic.cars.length) : null);
   race.reset();

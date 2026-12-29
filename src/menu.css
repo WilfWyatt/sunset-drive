@@ -518,7 +518,8 @@
   margin-right: 0;
 }
 
-.menu[data-step='car'] .screen[data-screen='car'] {
+.menu[data-step='car'] .screen[data-screen='car'],
+.menu[data-step='car'] .screen[data-screen='style'] {
   margin-bottom: auto;
 }
 
@@ -811,7 +812,8 @@ body.counting #pause {
     padding-right: 0;
   }
 
-  .menu[data-step='car'] .screen[data-screen='car'] {
+  .menu[data-step='car'] .screen[data-screen='car'],
+  .menu[data-step='car'] .screen[data-screen='style'] {
     margin-bottom: 0;
   }
 
@@ -1145,5 +1147,206 @@ body.counting #pause {
 
   .menu[data-step] .types .art-card .type-note {
     display: none;
+  }
+}
+
+/* Personalise: the pill in the car screen header and the part rows on the
+   personalise screen, which shares the car step panel and garage view. */
+.menu[data-step] .style-open {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 4px 11px;
+  border: 1px solid rgba(232, 69, 42, 0.42);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #b23c1d;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu[data-step] .style-open:hover {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(232, 69, 42, 0.8);
+}
+
+.menu[data-step] .style-open:active {
+  transform: scale(0.97);
+}
+
+.menu[data-step] .style-open:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+.menu[data-step] .style-open-label {
+  flex: 0 0 auto;
+}
+
+.menu[data-step] .style-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.menu[data-step] .style-row {
+  display: flex;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.menu[data-step] .style-row .style-label {
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 92px;
+  gap: 1px;
+  line-height: 1.15;
+}
+
+.menu[data-step] .style-row .style-label b {
+  margin-left: 0;
+  font-size: 11.5px;
+}
+
+.menu[data-step] .style-opts {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 5px;
+}
+
+.menu[data-step] .style-btn {
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid rgba(31, 42, 58, 0.14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.62);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu[data-step] .style-btn:hover {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(31, 42, 58, 0.3);
+}
+
+.menu[data-step] .style-btn:active {
+  transform: scale(0.97);
+}
+
+.menu[data-step] .style-btn[aria-pressed='true'] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #fff9ef;
+  box-shadow: 0 6px 14px rgba(31, 42, 58, 0.2);
+}
+
+.menu[data-step] .style-btn.locked {
+  border-style: dashed;
+  border-color: rgba(168, 71, 26, 0.45);
+  color: #a8471a;
+  background: rgba(255, 255, 255, 0.42);
+}
+
+.menu[data-step] .style-btn.locked:hover {
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(168, 71, 26, 0.7);
+}
+
+.menu[data-step] .style-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .menu[data-step] .style-rows {
+    gap: 6px;
+  }
+
+  .menu[data-step] .style-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .menu[data-step] .style-row .style-label {
+    flex-direction: row;
+    align-items: baseline;
+    min-width: 0;
+  }
+
+  .menu[data-step] .style-row .style-label b {
+    margin-left: auto;
+  }
+
+  .menu[data-step] .style-opts {
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 28px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu[data-step] .style-rows {
+    gap: 4px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 26px;
+    padding: 3px 9px;
+    font-size: 11px;
+  }
+}
+
+@media (max-height: 600px) and (orientation: landscape) {
+  /* Short landscape: the personalise screen drops the bottom bar and uses
+     tighter part rows so the Done button stays in view. */
+  .menu[data-screen='style'] .menu-bar {
+    display: none;
+  }
+
+  .menu[data-step] .style-rows {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-row .style-label {
+    min-width: 68px;
+  }
+
+  .menu[data-step] .style-opts {
+    gap: 4px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: 10.5px;
+  }
+
+  .menu[data-step] .style-open {
+    min-height: 24px;
+    padding: 3px 9px;
+    font-size: 10.5px;
   }
 }

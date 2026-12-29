@@ -3,15 +3,17 @@ import { COURSES } from './track.js';
 import { CAR_BEST_KEY } from './medals.js';
 import { RACE_KEY } from './racebest.js';
 import { DAILY_KEY, DAILY_LOG_KEY, DAILY_KEEP, dayKey, dayNumber, readDailyLog, restoreDailyLog } from './daily.js';
+import { STYLE_KEY, readStyle, writeStyle, packCustom, unpackCustom } from './customise.js';
 
 /* ------------------------------------------------------------------ */
 /*  Progress: backup code and reset                                    */
 /* ------------------------------------------------------------------ */
 
 // Progress lives in browser storage: garage records (bests and medals),
-// GT Race bests, today's Daily best, and the Daily streak and past results.
-// A backup code packs those values into a short text code with a checksum.
-// Ghost replays, options and the last pick stay on the device.
+// GT Race bests, today's Daily best, the Daily streak and past results, and
+// the custom parts and looks for each car. A backup code packs those values
+// into a short text code with a checksum. Ghost replays, options and the
+// last pick stay on the device.
 
 const PREFIX = 'SD1';
 const GHOST_KEY = 'sunset-drive-ghost-v1';
@@ -21,18 +23,19 @@ const LEGACY_KEYS = [
   'sunset-drive-sprint-best-v1',
   'sunset-drive-race-best-v1',
 ];
-const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, DAILY_LOG_KEY, GHOST_KEY, ...LEGACY_KEYS];
+const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, DAILY_LOG_KEY, GHOST_KEY, STYLE_KEY, ...LEGACY_KEYS];
 const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
-const VERSION = 4; // version 4 adds the Roadster records; older codes still load
+const VERSION = 5; // version 5 adds custom parts and looks; older codes still load
 const LEGACY_COURSES = ['hills', 'desert'];
 const OLD_CARS = 3; // car bodies in codes before version 4
 const LEGACY_COUNT = 1 + OLD_CARS * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
 const V2_COUNT = 1 + OLD_CARS * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
 const V3_COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
 const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4; // 122 tokens in version 4
+const V5_COUNT = COUNT + 1 + CAR_TYPES.length * 3; // 135 tokens in version 5: 1 + 3 car custom values per car
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
 
@@ -102,15 +105,18 @@ function readProgress() {
     dist: savedD ? whole(savedD.dist) : 0,
   };
   const dailyLog = readDailyLog(dayKey());
-  return { garage, race, daily, dailyLog };
+  const custom = readStyle();
+  return { garage, race, daily, dailyLog, custom };
 }
 
 // One code: SD1-<checksum>-<values>. Values are base36 numbers joined by
 // dots, in a fixed order: version, garage records, race bests, daily best,
 // Daily streak and best, then seven Daily result slots (day number, score,
 // distance, goal reached) from oldest to newest. Version 3 adds the Daily
-// streak and results, and version 4 adds the Roadster records; version 1, 2
-// and 3 codes still load and leave the Roadster empty.
+// streak and results, version 4 adds the Roadster records, and version 5
+// adds the custom parts: medals spent, then for each car the owned-part bit
+// mask, the look and the XP spent. Version 1, 2, 3 and 4 codes still load
+// and start with the standard look.
 export function encodeProgress() {
   const p = readProgress();
   const out = [String(VERSION)];
@@ -136,11 +142,19 @@ export function encodeProgress() {
     out.push(e ? e.dist.toString(36) : '0');
     out.push(e && e.goal ? '1' : '0');
   }
+  const packed = packCustom(p.custom);
+  out.push(packed.medals.toString(36));
+  for (const t of CAR_TYPES) {
+    const c = packed.cars[t.id];
+    out.push(c.own.toString(36));
+    out.push(c.look.toString(36));
+    out.push(c.xp.toString(36));
+  }
   const payload = out.join('.');
   return `${PREFIX}-${checksum(payload)}-${payload}`;
 }
 
-// Check and unpack a pasted code. Returns { ok, garage, race, daily, dailyLog }
+// Check and unpack a pasted code. Returns { ok, garage, race, daily, dailyLog, custom }
 // or { ok: false, reason } with a short note for the player.
 export function decodeProgress(text) {
   const clean = String(text == null ? '' : text).toLowerCase().split('').filter((ch) => ch.trim() !== '').join('');
@@ -152,7 +166,7 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (![COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
+  if (![V5_COUNT, COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
     return { ok: false, reason: BAD_CODE };
   }
   const nums = [];
@@ -167,14 +181,14 @@ export function decodeProgress(text) {
     nums.push(n);
   }
   const version = nums[0];
-  if (version !== 1 && version !== 2 && version !== 3 && version !== VERSION) {
+  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== VERSION) {
     return { ok: false, reason: 'This code comes from a newer version of the game.' };
   }
   const legacy = version === 1;
-  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : version === 3 ? V3_COUNT : COUNT;
+  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : version === 3 ? V3_COUNT : version === 4 ? COUNT : V5_COUNT;
   if (tokens.length !== expected) return { ok: false, reason: BAD_CODE };
   const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
-  const cars = version === VERSION ? CAR_TYPES : CAR_TYPES.slice(0, OLD_CARS);
+  const cars = version >= 4 ? CAR_TYPES : CAR_TYPES.slice(0, OLD_CARS);
   let i = 1;
   const garage = {};
   for (const t of CAR_TYPES) {
@@ -222,8 +236,16 @@ export function decodeProgress(text) {
     }
     dailyLog = { streak, best, days };
   }
+  let custom = null;
+  if (version === 5) {
+    const packed = { medals: nums[i++], cars: {} };
+    for (const t of CAR_TYPES) {
+      packed.cars[t.id] = { own: nums[i++], look: nums[i++], xp: nums[i++] };
+    }
+    custom = unpackCustom(packed);
+  }
   if (i !== tokens.length) return { ok: false, reason: BAD_CODE };
-  return { ok: true, garage, race, daily, dailyLog };
+  return { ok: true, garage, race, daily, dailyLog, custom };
 }
 
 // Write a decoded code over the saved progress. Today's Daily best counts
@@ -240,6 +262,9 @@ function writeProgress(data) {
       localStorage.removeItem(DAILY_KEY);
     }
     restoreDailyLog(data.dailyLog || { streak: 0, best: 0, days: [] });
+    // A version 5 code carries the custom parts; older codes reset them.
+    if (data.custom) writeStyle(data.custom);
+    else localStorage.removeItem(STYLE_KEY);
     return true;
   } catch {
     return false;
@@ -247,8 +272,8 @@ function writeProgress(data) {
 }
 
 // Clear progress: bests, medals and unlocks, race bests, daily best, Daily
-// streak and history, ghosts and older saved records. Options, mute and the
-// last pick stay.
+// streak and history, custom parts and spent medals and XP, ghosts and older
+// saved records. Options, mute and the last pick stay.
 export function resetProgress() {
   try {
     for (const k of RESET_KEYS) localStorage.removeItem(k);

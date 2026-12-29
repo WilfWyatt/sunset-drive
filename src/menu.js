@@ -7,6 +7,7 @@ import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './g
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { paintTitle, paintModeArt, paintCourseArt } from './menuart.js';
 import { playMenuSound } from './sound.js';
+import { CUSTOM_SLOTS, lookFor, walletFor, choosePart, itemById, partKey, readStyle } from './customise.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
@@ -43,7 +44,7 @@ const MODES = [
   },
 ];
 
-const STEPS = ['title', 'mode', 'course', 'car'];
+const STEPS = ['title', 'mode', 'course', 'car', 'style'];
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
 
 // Read the last mode, course, car type and colour chosen. Bad or blocked
@@ -118,6 +119,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const backBtns = [...menuEl.querySelectorAll('[data-back]')];
   const startBtn = document.getElementById('start');
   const startLabelEl = document.getElementById('start-label');
+  const styleOpenBtn = document.getElementById('style-open');
+  const styleRowsEl = document.getElementById('style-rows');
+  const styleCarEl = document.getElementById('style-car');
+  const styleWalletEl = document.getElementById('style-wallet');
+  const styleNoteEl = document.getElementById('style-note');
+  const styleDoneBtn = document.getElementById('style-done');
   const shell = setupShell();
   let screen = 'title';
 
@@ -155,8 +162,11 @@ export function createMenu({ state, car, onStart, onLayout }) {
     const prev = screen;
     screen = name;
     if (prev !== name) playMenuSound('move');
-    menuEl.dataset.step = name;
-    document.body.dataset.menu = name;
+    // The personalise screen shares the car step panel and garage scene.
+    const step = name === 'style' ? 'car' : name;
+    menuEl.dataset.step = step;
+    menuEl.dataset.screen = name;
+    document.body.dataset.menu = step;
     for (const s of screenEls) s.hidden = s.dataset.screen !== name;
     if (moveFocus) {
       const active = screenEls.find((s) => s.dataset.screen === name);
@@ -179,10 +189,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
     else if (screen === 'mode') setScreen('course', true);
     else if (screen === 'course') setScreen('car', true);
     else if (screen === 'car') startDrive();
+    else if (screen === 'style') setScreen('car', true);
   }
 
   function goBack() {
-    if (screen === 'car') setScreen('course', true);
+    if (screen === 'style') setScreen('car', true);
+    else if (screen === 'car') setScreen('course', true);
     else if (screen === 'course') setScreen('mode', true);
     else if (screen === 'mode') setScreen('title', true);
   }
@@ -217,13 +229,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
   // and the buttons.
   function syncPickers() {
     const hex = CAR_COLORS[state.color].hex;
-    car.setStyle(state.type, hex);
+    car.setStyle(state.type, hex, lookFor(state.type));
     colorNameEl.textContent = CAR_COLORS[state.color].name;
     for (const btn of typeBtns) {
       btn.setAttribute('aria-pressed', String(btn.dataset.type === state.type));
     }
     for (const btn of courseBtns) btn.setAttribute('aria-pressed', String(btn.dataset.course === state.course));
     colorBtns.forEach((btn, i) => btn.setAttribute('aria-pressed', String(i === state.color)));
+    paintStyle();
   }
 
   // The note line on each screen follows the chosen mode, course and daily
@@ -351,6 +364,119 @@ export function createMenu({ state, car, onStart, onLayout }) {
     shell.refresh();
     // The card changes height with the note, so the garage view refits.
     if (onLayout) onLayout();
+  }
+
+  // Personalise screen: one row per part slot. A locked option shows its
+  // price; press it to buy it with spare medals or XP with that car.
+  const styleRows = [];
+
+  function setStyleNote(text) {
+    if (styleNoteEl) styleNoteEl.textContent = text || '';
+  }
+
+  function shortPrice(item) {
+    return item.pay === 'medal'
+      ? `${item.cost} ${item.cost === 1 ? 'medal' : 'medals'}`
+      : `${item.cost} XP`;
+  }
+
+  function fullPrice(item, name) {
+    return item.pay === 'medal'
+      ? `${item.cost} ${item.cost === 1 ? 'medal' : 'medals'}`
+      : `${item.cost} ${name} XP`;
+  }
+
+  function buildStyleRows() {
+    if (!styleRowsEl) return;
+    for (const slot of CUSTOM_SLOTS) {
+      const row = document.createElement('div');
+      row.className = 'style-row';
+      row.dataset.slot = slot.id;
+
+      const head = document.createElement('span');
+      head.className = 'pick-label style-label';
+      const title = document.createElement('span');
+      title.textContent = slot.name;
+      const now = document.createElement('b');
+      head.append(title, now);
+
+      const opts = document.createElement('div');
+      opts.className = 'style-opts';
+      opts.setAttribute('role', 'group');
+      opts.setAttribute('aria-label', slot.name);
+
+      const items = [];
+      for (const item of slot.items) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'style-btn';
+        btn.dataset.slot = slot.id;
+        btn.dataset.item = item.id;
+        btn.setAttribute('aria-pressed', 'false');
+        btn.addEventListener('click', () => pickPart(slot.id, item.id));
+        opts.appendChild(btn);
+        items.push({ item, btn });
+      }
+      row.append(head, opts);
+      styleRowsEl.appendChild(row);
+      styleRows.push({ slot, now, items });
+    }
+  }
+
+  // Paint the part rows, the wallet and the Personalise button for the
+  // chosen car.
+  function paintStyle() {
+    const type = state.type;
+    const name = carName(type);
+    const saved = readStyle();
+    const car = saved.cars[type] || { own: [], look: {} };
+    const w = walletFor(type, saved);
+    const medalsWord = w.medalsLeft === 1 ? 'medal' : 'medals';
+    if (styleCarEl) styleCarEl.textContent = `${name} · ${CAR_COLORS[state.color].name}`;
+    if (styleWalletEl) styleWalletEl.textContent = `Spare: ${w.medalsLeft} ${medalsWord} · ${w.xpLeft} ${name} XP`;
+    for (const row of styleRows) {
+      const chosen = car.look[row.slot.id];
+      const pick = itemById(row.slot.id, chosen) || row.slot.items[0];
+      row.now.textContent = pick.name;
+      for (const { item, btn } of row.items) {
+        const mine = item.cost === 0 || car.own.includes(partKey(row.slot.id, item.id));
+        const pressed = chosen === item.id;
+        btn.setAttribute('aria-pressed', String(pressed));
+        btn.classList.toggle('locked', !mine);
+        btn.textContent = mine ? item.name : `${item.name} · ${shortPrice(item)}`;
+        const label = pressed
+          ? `${row.slot.name}: ${item.name}, chosen`
+          : mine
+            ? `${row.slot.name}: ${item.name}, owned`
+            : `${row.slot.name}: ${item.name}, costs ${fullPrice(item, name)}`;
+        btn.title = mine ? item.note : label;
+        btn.setAttribute('aria-label', label);
+      }
+    }
+    if (styleOpenBtn) {
+      const tip = `Personalise the ${name}. Spare ${w.medalsLeft} ${medalsWord} and ${w.xpLeft} ${name} XP.`;
+      styleOpenBtn.setAttribute('aria-label', tip);
+      styleOpenBtn.title = tip;
+    }
+  }
+
+  // Pick a part, or buy it first when it is still locked. The note under the
+  // rows says what happened.
+  function pickPart(slotId, itemId) {
+    playMenuSound('pick');
+    const type = state.type;
+    const name = carName(type);
+    const res = choosePart(type, slotId, itemId);
+    if (!res.ok) {
+      setStyleNote(res.reason);
+      return;
+    }
+    syncAll();
+    if (res.bought) {
+      setStyleNote(`${res.item.name} ${res.slot.name.toLowerCase()} bought for ${fullPrice(res.item, name)}.`);
+    } else {
+      setStyleNote(res.item.note);
+    }
   }
 
   function pickMode(id) {
@@ -502,6 +628,8 @@ export function createMenu({ state, car, onStart, onLayout }) {
   courseNextBtn.addEventListener('click', () => setScreen('car', true));
   for (const btn of backBtns) btn.addEventListener('click', goBack);
   startBtn.addEventListener('click', startDrive);
+  if (styleOpenBtn) styleOpenBtn.addEventListener('click', () => setScreen('style', true));
+  if (styleDoneBtn) styleDoneBtn.addEventListener('click', () => setScreen('car', true));
 
   // Keyboard: Enter moves to the next screen or starts the drive on the last
   // screen, and Escape or Backspace goes back one screen. This runs before
@@ -529,6 +657,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     true
   );
 
+  buildStyleRows();
   setScreen('title', false);
   syncAll();
 
