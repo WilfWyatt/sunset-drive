@@ -56,6 +56,7 @@ const OVERTAKE_POINTS = 50;
 const NEAR_MISS_POINTS = 250;
 const CAR_HALF_W = 0.88; // half the player car width, in road units
 const BARRIER_X = (BARRIER_LAT - CAR_HALF_W) / ROAD_HALF; // car centre when it touches a barrier
+const DRIFT_DIR_CURVE = 0.0004; // curve strength that marks a bend ahead for the drift kick
 const BARRIER_CUT = 0.62; // share of the speed kept at the moment of the hit
 const BARRIER_DRAG = 12; // scrubbing a barrier holds the car back, but leaves enough speed to steer away
 const GRIP_GRASS = 0.5; // share of grip lost on grass
@@ -1412,6 +1413,18 @@ document.addEventListener('visibilitychange', () => {
 /*  Driving                                                            */
 /* ------------------------------------------------------------------ */
 
+// Direction of the next bend for a drift kick: the wheel wins when the player
+// holds it, otherwise look a little way up the road so a kick just after a
+// bend starts still follows that bend.
+function driftKickDir(pos, steer) {
+  if (Math.abs(steer) > 0.2) return Math.sign(steer);
+  for (let ahead = 8; ahead <= 44; ahead += 6) {
+    const k = curveAt(pos + ahead);
+    if (Math.abs(k) > DRIFT_DIR_CURVE) return Math.sign(k);
+  }
+  return 1;
+}
+
 // Bank the points of the drift that is ending and straighten the car up.
 function endDrift(quiet = false) {
   if (!state.drift) return;
@@ -1493,8 +1506,7 @@ function updateDrive(dt) {
       if (state.drift) endDrift();
       state.driftArmed = state.spinT <= 0;
     } else if (!spinning && state.driftArmed && !state.drift && state.speed >= DRIFT_LO) {
-      const k = curveAt(state.pos + 6);
-      const dir = Math.abs(state.steer) > 0.2 ? Math.sign(state.steer) : Math.abs(k) > 0.0008 ? Math.sign(k) : 1;
+      const dir = driftKickDir(state.pos, state.steer);
       state.drift = 1;
       state.driftDir = dir;
       state.driftArmed = false;
@@ -1522,6 +1534,9 @@ function updateDrive(dt) {
       }
     }
   }
+  // A drift scrubs off speed, and a spin-out scrubs off much more.
+  if (state.drift) state.speed = Math.max(0, state.speed - DRIFT_DRAG * dt);
+  if (spinning) state.speed = Math.max(0, state.speed - DRIFT_SPIN_DRAG * dt);
   // Handbrake weight drives the skid marks, smoke and tyre squeal in a drift.
   state.handbrake = state.drift ? clamp(state.speed / 26, 0.45, 1) : 0;
 

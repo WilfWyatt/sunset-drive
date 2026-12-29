@@ -204,8 +204,12 @@ export const COURSES = [
 
 // Drift loops: one closed loop for each zone, used only by Drift mode. Each
 // loop is a full run of linked bends round the whole track with only a short
-// straight at the start line, gentle hills and no junctions. `zone` names the
-// zone look (terrain, sky, weather and scenery) they share with the main road.
+// straight at the start line, gentle hills and no junctions. Every bend is
+// followed by a short straight (at least 24 road units) so the drift button
+// can be let go and pressed again before the next bend, and the tightest
+// bend has a peak curve of 0.0048 so a held drift can stay on the road in
+// any weather. `zone` names the zone look (terrain, sky, weather and
+// scenery) they share with the main road.
 export const DRIFT_COURSES = [
   {
     id: 'drift-hills',
@@ -215,15 +219,15 @@ export const DRIFT_COURSES = [
     note: 'Drift loop · 9 linked bends',
     terrain: 'trees',
     curves: [
-      { start: 70, len: 210, amount: 0.0042 },
-      { start: 290, len: 190, amount: -0.0046 },
-      { start: 490, len: 230, amount: 0.0038 },
-      { start: 730, len: 180, amount: -0.0048 },
-      { start: 920, len: 240, amount: 0.004 },
-      { start: 1170, len: 190, amount: -0.0044 },
-      { start: 1370, len: 230, amount: 0.0044 },
-      { start: 1610, len: 180, amount: -0.0046 },
-      { start: 1800, len: 170, amount: 0.004 },
+      { start: 70, len: 180, amount: 0.0042 },
+      { start: 278, len: 170, amount: -0.0044 },
+      { start: 476, len: 200, amount: 0.004 },
+      { start: 704, len: 170, amount: -0.0044 },
+      { start: 902, len: 190, amount: 0.0042 },
+      { start: 1120, len: 170, amount: -0.0042 },
+      { start: 1318, len: 200, amount: 0.0042 },
+      { start: 1546, len: 160, amount: -0.0044 },
+      { start: 1734, len: 190, amount: 0.004 },
     ],
     hills: [
       { start: 90, len: 300, amount: 4 },
@@ -241,16 +245,16 @@ export const DRIFT_COURSES = [
     note: 'Drift loop · 10 linked bends',
     terrain: 'desert',
     curves: [
-      { start: 70, len: 170, amount: 0.0046 },
-      { start: 250, len: 170, amount: -0.0048 },
-      { start: 440, len: 260, amount: 0.0034 },
-      { start: 720, len: 160, amount: -0.0046 },
-      { start: 890, len: 160, amount: 0.0046 },
-      { start: 1070, len: 250, amount: -0.0034 },
-      { start: 1340, len: 170, amount: 0.0048 },
-      { start: 1520, len: 170, amount: -0.0048 },
-      { start: 1710, len: 150, amount: 0.0044 },
-      { start: 1870, len: 100, amount: -0.004 },
+      { start: 70, len: 160, amount: 0.0044 },
+      { start: 254, len: 150, amount: -0.0046 },
+      { start: 428, len: 220, amount: 0.0034 },
+      { start: 672, len: 150, amount: -0.0046 },
+      { start: 846, len: 150, amount: 0.0046 },
+      { start: 1020, len: 220, amount: -0.0034 },
+      { start: 1264, len: 160, amount: 0.0046 },
+      { start: 1448, len: 150, amount: -0.0046 },
+      { start: 1622, len: 160, amount: 0.0044 },
+      { start: 1806, len: 160, amount: -0.0042 },
     ],
     hills: [
       { start: 80, len: 320, amount: 5 },
@@ -265,21 +269,19 @@ export const DRIFT_COURSES = [
     zone: 'forest',
     drift: true,
     name: 'Forest Road Drift',
-    note: 'Drift loop · 12 tight bends',
+    note: 'Drift loop · 10 flowing bends',
     terrain: 'forest',
     curves: [
-      { start: 70, len: 150, amount: 0.0048 },
-      { start: 235, len: 140, amount: -0.005 },
-      { start: 390, len: 150, amount: 0.0048 },
-      { start: 555, len: 140, amount: -0.005 },
-      { start: 710, len: 150, amount: 0.0048 },
-      { start: 875, len: 140, amount: -0.005 },
-      { start: 1030, len: 150, amount: 0.0048 },
-      { start: 1195, len: 140, amount: -0.005 },
-      { start: 1350, len: 150, amount: 0.0048 },
-      { start: 1515, len: 140, amount: -0.005 },
-      { start: 1670, len: 150, amount: 0.0048 },
-      { start: 1835, len: 140, amount: -0.0048 },
+      { start: 70, len: 160, amount: 0.0048 },
+      { start: 258, len: 150, amount: -0.0048 },
+      { start: 436, len: 170, amount: 0.0046 },
+      { start: 634, len: 150, amount: -0.0048 },
+      { start: 812, len: 160, amount: 0.0046 },
+      { start: 1000, len: 150, amount: -0.0048 },
+      { start: 1178, len: 170, amount: 0.0046 },
+      { start: 1376, len: 150, amount: -0.0048 },
+      { start: 1554, len: 160, amount: 0.0046 },
+      { start: 1742, len: 150, amount: -0.0046 },
     ],
     hills: [
       { start: 80, len: 280, amount: 4.5 },
@@ -297,12 +299,12 @@ export const DRIFT_COURSES = [
     note: 'Drift loop · 6 long sweepers',
     terrain: 'tundra',
     curves: [
-      { start: 70, len: 300, amount: 0.0038 },
-      { start: 390, len: 300, amount: -0.0038 },
-      { start: 710, len: 280, amount: 0.004 },
-      { start: 1010, len: 300, amount: -0.0038 },
-      { start: 1330, len: 290, amount: 0.004 },
-      { start: 1640, len: 310, amount: -0.0038 },
+      { start: 70, len: 290, amount: 0.0038 },
+      { start: 388, len: 290, amount: -0.0038 },
+      { start: 706, len: 280, amount: 0.004 },
+      { start: 1014, len: 290, amount: -0.0038 },
+      { start: 1332, len: 290, amount: 0.004 },
+      { start: 1650, len: 290, amount: -0.0038 },
     ],
     hills: [
       { start: 90, len: 340, amount: 4 },
@@ -320,15 +322,15 @@ export const DRIFT_COURSES = [
     note: 'Drift loop · 9 flowing bends',
     terrain: 'autumn',
     curves: [
-      { start: 70, len: 200, amount: 0.004 },
-      { start: 290, len: 140, amount: -0.0048 },
-      { start: 440, len: 220, amount: 0.0038 },
-      { start: 680, len: 200, amount: -0.0042 },
-      { start: 900, len: 140, amount: 0.0048 },
-      { start: 1060, len: 240, amount: -0.0038 },
-      { start: 1320, len: 200, amount: 0.0042 },
-      { start: 1540, len: 150, amount: -0.0046 },
-      { start: 1710, len: 250, amount: 0.0038 },
+      { start: 70, len: 190, amount: 0.004 },
+      { start: 288, len: 150, amount: -0.0046 },
+      { start: 466, len: 200, amount: 0.0036 },
+      { start: 694, len: 170, amount: -0.0042 },
+      { start: 892, len: 150, amount: 0.0046 },
+      { start: 1070, len: 210, amount: -0.0036 },
+      { start: 1308, len: 180, amount: 0.0042 },
+      { start: 1516, len: 150, amount: -0.0044 },
+      { start: 1694, len: 200, amount: 0.0038 },
     ],
     hills: [
       { start: 80, len: 300, amount: 4.5 },
