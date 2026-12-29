@@ -208,55 +208,63 @@ function addGlow(parent, M, y, z) {
 // on the Roadster. Spokes, lips and dishes use the wheel-only rim
 // materials, so the garage rim choice leaves bumpers and badges alone.
 function addWheel(parent, x, z, radius, width, side, M, style = 'coupe') {
-  addMesh(parent, new THREE.CylinderGeometry(radius, radius, width, 28), M.rubber, x, radius, z, 0, 0, Math.PI / 2);
+  // Each wheel is a group with its origin at the wheel centre, so it can
+  // roll with the road and the rear pair can lock under the handbrake.
+  const wheel = new THREE.Group();
+  wheel.position.set(x, radius, z);
+  wheel.userData.wheel = { rear: z > 0, radius };
+  addMesh(wheel, new THREE.CylinderGeometry(radius, radius, width, 28), M.rubber, 0, 0, 0, 0, 0, Math.PI / 2);
 
-  const faceX = x + side * (width / 2 + 0.008);
+  const faceX = side * (width / 2 + 0.008);
   const spoke = (mat, len, wid, xOff, yOff, zOff, a) =>
-    addMesh(parent, new THREE.BoxGeometry(0.02, len, wid), mat, faceX + side * xOff, radius + yOff, z + zOff, a);
+    addMesh(wheel, new THREE.BoxGeometry(0.02, len, wid), mat, faceX + side * xOff, yOff, zOff, a);
 
   if (style === 'gt') {
     // Deep dish, chrome lip, six split spokes and a chrome centre cap.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.64, radius * 0.68, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.rim, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.05, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.64, radius * 0.68, 0.03, 24), M.spokeDark, faceX, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.rim, faceX + side * 0.008, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.TorusGeometry(radius * 0.68, radius * 0.05, 8, 28), M.spoke, faceX + side * 0.012, 0, 0, 0, Math.PI / 2, 0);
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * TAU + 0.26;
       for (const off of [-0.055, 0.055]) {
         spoke(M.spokeDark, radius * 0.5, 0.034, 0.02, Math.cos(a) * radius * 0.42 - Math.sin(a) * off, Math.sin(a) * radius * 0.42 + Math.cos(a) * off, a);
       }
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, 0.04, 16), M.spoke, faceX + side * 0.02, radius, z, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.17, radius * 0.17, 0.04, 16), M.spoke, faceX + side * 0.02, 0, 0, 0, 0, Math.PI / 2);
   } else if (style === 'muscle') {
     // Five wide chrome spokes on a dark dish, with a chrome lip and cap.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.dish, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.6, radius * 0.6, 0.022, 24), M.dish, faceX + side * 0.008, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.TorusGeometry(radius * 0.68, radius * 0.055, 8, 28), M.spoke, faceX + side * 0.012, 0, 0, 0, Math.PI / 2, 0);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
       spoke(M.spoke, radius * 0.62, 0.075, 0.02, Math.cos(a) * radius * 0.3, Math.sin(a) * radius * 0.3, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.24, radius * 0.26, 0.05, 16), M.spoke, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.06, 14), M.spokeDark, faceX + side * 0.024, radius, z, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.24, radius * 0.26, 0.05, 16), M.spoke, faceX + side * 0.022, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.12, radius * 0.12, 0.06, 14), M.spokeDark, faceX + side * 0.024, 0, 0, 0, 0, Math.PI / 2);
   } else if (style === 'roadster') {
     // Classic wire wheel: eight thin chrome spokes, a chrome rim and hub.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, 0.02, 24), M.dish, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.TorusGeometry(radius * 0.68, radius * 0.045, 8, 28), M.spoke, faceX + side * 0.012, radius, z, 0, Math.PI / 2, 0);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.66, radius * 0.7, 0.03, 24), M.spokeDark, faceX, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.62, radius * 0.62, 0.02, 24), M.dish, faceX + side * 0.008, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.TorusGeometry(radius * 0.68, radius * 0.045, 8, 28), M.spoke, faceX + side * 0.012, 0, 0, 0, Math.PI / 2, 0);
     for (let i = 0; i < 8; i++) {
       const a = (i / 8) * TAU;
       spoke(M.spoke, radius * 0.56, 0.028, 0.02, Math.cos(a) * radius * 0.34, Math.sin(a) * radius * 0.34, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.22, 0.05, 16), M.spoke, faceX + side * 0.022, radius, z, 0, 0, Math.PI / 2);
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.08, radius * 0.1, 0.065, 12), M.spokeDark, faceX + side * 0.025, radius, z, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.2, radius * 0.22, 0.05, 16), M.spoke, faceX + side * 0.022, 0, 0, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.08, radius * 0.1, 0.065, 12), M.spokeDark, faceX + side * 0.025, 0, 0, 0, 0, Math.PI / 2);
   } else {
     // Coupe: five slim dark spokes on a bright dish.
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, radius, z, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, 0.018, 24), M.rim, faceX, 0, 0, 0, 0, Math.PI / 2);
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU + 0.3;
       spoke(M.spokeDark, radius * 0.42, 0.07, 0.015, Math.cos(a) * radius * 0.4, Math.sin(a) * radius * 0.4, a);
     }
-    addMesh(parent, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.spokeDark, faceX + side * 0.008, radius, z, 0, 0, Math.PI / 2);
+    addMesh(wheel, new THREE.CylinderGeometry(radius * 0.2, radius * 0.2, 0.03, 16), M.spokeDark, faceX + side * 0.008, 0, 0, 0, 0, Math.PI / 2);
   }
+
+  parent.add(wheel);
+  return wheel;
 }
 
 // Front headlight: dark housing with a bright lens that glows at night.
@@ -996,6 +1004,15 @@ export function buildCar(scene, env, opts = {}) {
     });
   }
 
+  // Wheels of the player car: groups that roll with the road. Compact models
+  // (rivals and the ghost) merge their parts, so they have none.
+  const wheels = [];
+  for (const id of Object.keys(models)) {
+    models[id].traverse((o) => {
+      if (o.userData && o.userData.wheel) wheels.push({ group: o, body: id, rear: o.userData.wheel.rear, radius: o.userData.wheel.radius });
+    });
+  }
+
   // Soft shadow under the car. The ghost car skips it, because its pale
   // material would turn the flat plane into a block under the ghost.
   const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, depthWrite: false });
@@ -1010,6 +1027,7 @@ export function buildCar(scene, env, opts = {}) {
   let brakeLevel = 0;
   let nightTarget = 0;
   let nightLevel = 0;
+  let rearLocked = false;
   root.brakeLevel = 0; // read by the wet road, to mirror the brake lamps
 
   // Paint, rims, glass and stripes for one car. `look` holds the parts
@@ -1032,12 +1050,26 @@ export function buildCar(scene, env, opts = {}) {
     brakeTarget = on ? 1 : 0;
   };
 
+  // Handbrake: the rear wheels lock and stop turning.
+  root.setHandbrake = (on) => {
+    rearLocked = Boolean(on);
+  };
+
   // Night runs 0 .. 1. The running lamps come on, and braking glows more.
   root.setNight = (v) => {
     nightTarget = v;
   };
 
-  root.update = (dt) => {
+  // dt in seconds, roll in road units travelled since the last frame. The
+  // wheels turn with the road; locked rear wheels stay still.
+  root.update = (dt, roll = 0) => {
+    if (roll !== 0) {
+      for (const w of wheels) {
+        if (!models[w.body].visible) continue;
+        if (rearLocked && w.rear) continue;
+        w.group.rotation.x -= roll / w.radius;
+      }
+    }
     nightLevel += (nightTarget - nightLevel) * Math.min(1, dt * 6);
     if (Math.abs(nightTarget - nightLevel) < 0.002) nightLevel = nightTarget;
     brakeLevel += (brakeTarget - brakeLevel) * Math.min(1, dt * (brakeTarget > brakeLevel ? 26 : 9));

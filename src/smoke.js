@@ -3,12 +3,18 @@ import { ROAD_HALF } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Tyre smoke: a small pool of soft puffs left behind the rear wheels */
+/*  and dark tyre marks laid on the road while the tyres slip or lock  */
 /* ------------------------------------------------------------------ */
 
 const MAX_PUFFS = 24;
 const PUFF_LIFE = 0.55; // seconds
 const PUFF_RISE = 2.6; // height gained per second
 const PUFF_BACK = 0.32; // share of the car speed at which puffs drift back
+
+const MAX_MARKS = 72;
+const MARK_LIFE = 1.3; // seconds
+const MARK_BACK = 0.3; // share of the car speed at which tyre marks drift back
+const MARK_W = 0.24; // width of one tyre mark, in world units
 
 function makePuffTexture() {
   const c = document.createElement('canvas');
@@ -53,6 +59,44 @@ export function createSmoke(scene) {
     p.sprite.visible = true;
   }
 
+  // Dark tyre marks: flat quads on the road that slide back with the road
+  // and fade out. Each mark has its own material so it can fade on its own.
+  const markGeo = new THREE.PlaneGeometry(1, 1);
+  const marks = [];
+  for (let i = 0; i < MAX_MARKS; i++) {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x1c1513,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const mesh = new THREE.Mesh(markGeo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.renderOrder = 1;
+    mesh.visible = false;
+    scene.add(mesh);
+    marks.push({ mesh, mat, life: 0, age: 0, alpha: 0 });
+  }
+  let nextMark = 0;
+
+  // Lay one short tyre mark on the road at (x, z). strength runs 0 .. 1 and
+  // slope is the road slope under the car, so the mark follows the hill.
+  function mark(x, z, len, strength, slope) {
+    const m = marks[nextMark];
+    nextMark = (nextMark + 1) % MAX_MARKS;
+    const s = Math.min(1, Math.max(0, strength));
+    m.life = MARK_LIFE;
+    m.age = 0;
+    m.alpha = 0.5 * s;
+    m.mesh.position.set(x, 0.024 - slope * z, z);
+    m.mesh.scale.set(MARK_W, Math.max(0.2, len), 1);
+    m.mesh.visible = true;
+    m.mat.opacity = m.alpha;
+  }
+
   // Puffs rise and drift back behind the car while the road moves on.
   // speed is in road units per second, slide is sideways speed in half-widths.
   function update(dt, speed, slide, slope) {
@@ -74,6 +118,23 @@ export function createSmoke(scene) {
       p.sprite.scale.set(s, s, 1);
       p.mat.opacity = p.alpha * (1 - k) * (1 - k);
     }
+
+    // Tyre marks slide back with the road and fade away.
+    const markBack = speed * MARK_BACK;
+    for (const m of marks) {
+      if (!m.mesh.visible) continue;
+      m.age += dt;
+      if (m.age >= m.life) {
+        m.mesh.visible = false;
+        m.mat.opacity = 0;
+        continue;
+      }
+      const pos = m.mesh.position;
+      pos.z += markBack * dt;
+      pos.y -= slope * markBack * dt;
+      const k = m.age / m.life;
+      m.mat.opacity = m.alpha * (1 - k);
+    }
   }
 
   function clear() {
@@ -82,7 +143,12 @@ export function createSmoke(scene) {
       p.mat.opacity = 0;
       p.age = p.life;
     }
+    for (const m of marks) {
+      m.mesh.visible = false;
+      m.mat.opacity = 0;
+      m.age = m.life;
+    }
   }
 
-  return { emit, update, clear };
+  return { emit, mark, update, clear, marks };
 }

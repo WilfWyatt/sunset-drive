@@ -28,6 +28,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
 - **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel. In Options, **Touch steering** can change touch steering to drag on the steering half of the screen or tilt the phone, and **Left-handed layout** swaps the wheel and the pedals.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
+- **Handbrake (drift):** hold SHIFT (left or right). Touch: **DRIFT**, above the brake. It locks the rear wheels: the car loses speed and grips less, so the tail slides out. Release it to grip again.
 - **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
@@ -35,7 +36,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving. The game asks **End this run?** first, so a wrong tap does not end the run. Tap **Keep driving** to stay on the road, or **End run** to go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
-- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, RB is the handbrake, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
 
 ## Cars
 
@@ -59,6 +60,7 @@ Pick a mode at the start menu.
 Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed steps: two striped posts and a **CHECKPOINT** banner. The start-line gate stays hidden at the start, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
 - **Faster traffic:** three cars drive faster than the rest and pass slower cars.
+- **Drift bonus:** each half second you hold a slide at speed (with the handbrake or a hard bend) adds 0.3 seconds to the clock, with a blue **Drift +0.3s** toast.
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road; its type depends on the course.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
 - The end card shows gates, distance and your best results. Choose **Drive again** or **Change car**.
@@ -78,6 +80,7 @@ Race three computer rivals over 2 laps, from day into night. You start on the ba
 Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 - The timer counts down at the top of the screen. It turns red in the last 10 seconds.
+- **Drift points:** each half second you hold a slide at speed (with the handbrake or a hard bend) adds 22 to 36 points, with a blue **Drift +N** toast. A deeper slide pays more. Drift points add to your score and goal bar, and do not change the combo. The Daily challenge uses the same rules, so drifts score there too.
 - The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
 - The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
 - When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
@@ -210,8 +213,10 @@ Options are saved in the browser (local storage) and loaded next time.
 
 - **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h (Coupe), 192 km/h (GT), 176 km/h (Muscle) and 180 km/h (Roadster); the menu note under each body sums up how it drives.
 - **Steering:** the wheel is analogue: a small push turns gently, full width gives full lock, and arrow keys are always full lock. The car keeps some sideways speed, so it slides a little before taking the line you ask for.
-- **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, and while you brake.
-- **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, the rear tyres squeal and make smoke. A slide also scrubs off a little speed.
+- **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, while you brake, and with the handbrake on.
+- **Handbrake:** the handbrake locks the rear wheels. They stop turning, the brake lamps glow, and the car loses speed (less than the brake pedal does). With so little rear grip the tail slides out, so the handbrake is the quickest way into a drift. Locked wheels leave dark tyre marks even in a straight line.
+- **Slide:** a hard turn at speed, grass, the brake or the handbrake makes the car slide more. On the road, sliding or locked rear tyres squeal, make smoke and leave dark tyre marks on the road. A slide also scrubs off a little speed.
+- **Drift play:** holding a slide at speed earns points in Score run (and the Daily) and adds a little time in Sprint, every half second of slide. GT Race gives no drift reward. The wheels turn with the road on every run.
 - **Ground and barriers:** the ground beside the road and the bend barriers slow the car, but they never hold it at a full stop. You can always steer back onto the road.
 - **Bends:** bends push the car toward the outside. Steer into the bend and start early.
 

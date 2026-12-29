@@ -60,6 +60,12 @@ const SLIP_START = 0.28; // sideways speed gap where a slide starts
 const SLIP_FULL = 0.85; // ... where it is at its strongest
 const SMOKE_MIN = 0.28; // slide needed before smoke shows
 const SMOKE_EVERY = 0.04; // seconds between smoke puffs
+const HANDBRAKE_DRAG = 15; // extra drag while the rear wheels are locked
+const GRIP_HANDBRAKE = 0.35; // share of grip left with the rear wheels locked
+const SKID_MIN = 0.2; // slide or lock needed before tyre marks show
+const SKID_EVERY = 0.05; // seconds between tyre mark segments
+const REAR_WHEEL_X = 0.92; // rear wheel offset from the centre line
+const REAR_WHEEL_Z = 2.0; // rear wheel position behind the car
 
 /* ------------------------------------------------------------------ */
 /*  Renderer, scene, camera                                            */
@@ -253,6 +259,8 @@ const state = {
   vx: 0,
   slip: 0,
   slipYaw: 0,
+  handbrake: 0,
+  driftT: 0,
   steer: 0,
   off: 0,
   type: pick.type,
@@ -283,9 +291,9 @@ let starting = false; // race-start state: the countdown runs in the game loop
 // Signed distance on the loop, in the range -TRACK_LEN/2 .. TRACK_LEN/2.
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
-const input = { left: false, right: false, gas: false, brake: false };
+const input = { left: false, right: false, gas: false, brake: false, handbrake: false };
 // Gamepad state, filled in each frame. It sits beside the key and touch input.
-const pad = { gas: false, brake: false, steer: 0 };
+const pad = { gas: false, brake: false, handbrake: false, steer: 0 };
 let padRef = null;
 let padStart = false;
 let padView = false;
@@ -303,6 +311,7 @@ let lastKmh = -1;
 let toastT = 0;
 let smokeT = 0;
 let smokeSide = 1;
+let skidT = 0;
 let ended = false;
 
 function showToast(text, kind) {
@@ -317,7 +326,7 @@ function showToast(text, kind) {
 function setAct(act, on) {
   if (input[act] === on) return;
   input[act] = on;
-  const padHold = act === 'gas' || act === 'brake' ? pad[act] : false;
+  const padHold = act === 'gas' || act === 'brake' || act === 'handbrake' ? pad[act] : false;
   if (buttonFor[act]) buttonFor[act].classList.toggle('on', on || padHold);
   if (on) hintEl.classList.add('hide');
 }
@@ -332,6 +341,8 @@ const KEYMAP = {
   Space: 'gas',
   ArrowDown: 'brake',
   KeyS: 'brake',
+  ShiftLeft: 'handbrake',
+  ShiftRight: 'handbrake',
 };
 
 function onKey(e, down) {
@@ -826,10 +837,11 @@ function savePostcard() {
 /* ------------------------------------------------------------------ */
 
 // Standard gamepad map: the left stick and D-pad steer, RT or A is gas,
-// LT, B or X is brake, Start begins a run (or a new one from the end card)
-// and Y changes the camera view.
+// LT, B or X is brake, RB is the handbrake, Start begins a run (or a new one
+// from the end card) and Y changes the camera view.
 let padGasShown = false;
 let padBrakeShown = false;
+let padHandbrakeShown = false;
 const padHintEl = document.getElementById('pad-hint');
 let padWasConnected = false;
 let padHintTimer = 0;
@@ -902,6 +914,7 @@ function pollGamepad(raw = 0) {
   pad.steer = sx;
   pad.gas = val(7) > 0.25 || held(0);
   pad.brake = val(6) > 0.25 || held(2) || held(1);
+  pad.handbrake = held(5);
 
   // Show the touch gas and brake buttons pressed while a pad holds them.
   const showGas = input.gas || pad.gas;
@@ -913,6 +926,11 @@ function pollGamepad(raw = 0) {
   if (showBrake !== padBrakeShown) {
     padBrakeShown = showBrake;
     if (buttonFor.brake) buttonFor.brake.classList.toggle('on', showBrake);
+  }
+  const showHandbrake = input.handbrake || pad.handbrake;
+  if (showHandbrake !== padHandbrakeShown) {
+    padHandbrakeShown = showHandbrake;
+    if (buttonFor.handbrake) buttonFor.handbrake.classList.toggle('on', showHandbrake);
   }
 
   const a = held(0);
@@ -963,7 +981,7 @@ function pollGamepad(raw = 0) {
   padView = view;
 
   // Any pad use asks for sound and hides the hints.
-  const padActive = pad.gas || pad.brake || pad.steer !== 0 || aHit || bHit || startHit || viewHit || dir !== '';
+  const padActive = pad.gas || pad.brake || pad.handbrake || pad.steer !== 0 || aHit || bHit || startHit || viewHit || dir !== '';
   if (padActive) {
     sound.unlock();
     hintEl.classList.add('hide');
@@ -1044,6 +1062,7 @@ const goal = createGoal({
       showToast(`Checkpoint ${count} +${SPRINT_BONUS}s`, 'gate');
     }
   },
+  toast: showToast,
 });
 
 /* ------------------------------------------------------------------ */
@@ -1125,6 +1144,7 @@ function resetRun() {
   state.vx = 0;
   state.slip = 0;
   state.slipYaw = 0;
+  state.handbrake = 0;
   state.off = 0;
   state.score = 0;
   state.dist = 0;
@@ -1154,6 +1174,7 @@ function resetRun() {
   lastKmh = -1;
   toastT = 0;
   smokeT = 0;
+  skidT = 0;
   smoke.clear();
   toastEl.classList.remove('show');
   flashEl.classList.remove('on');
@@ -1272,6 +1293,7 @@ function endRun() {
   state.vx = 0;
   state.slip = 0;
   state.slipYaw = 0;
+  state.handbrake = 0;
   smoke.clear();
   clearInput();
   holdScreen(false);
@@ -1353,6 +1375,9 @@ function updateDrive(dt) {
   const steerIn = pad.steer !== 0 ? pad.steer : clamp(steerPad + keyIn + tiltSteer, -1, 1);
   const gas = input.gas || pad.gas;
   const brake = input.brake || pad.brake;
+  const handbrake = (input.handbrake || pad.handbrake) && state.speed > 0;
+  // Handbrake weight: 0 when off, rising with speed so a locked axle bites.
+  state.handbrake = handbrake ? clamp(state.speed / 26, 0.45, 1) : 0;
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
 
   // Crash timers run down as the car recovers.
@@ -1365,6 +1390,8 @@ function updateDrive(dt) {
   if (gas) state.speed += h.accel * (1 - 0.55 * pct0) * dt;
   else if (brake) state.speed -= h.brake * dt;
   else state.speed -= COAST * dt;
+  // A locked rear axle drags the car down, less than the brake pedal does.
+  if (handbrake) state.speed -= HANDBRAKE_DRAG * dt;
 
   // Grass beside the road is slow.
   const off = clamp((Math.abs(state.playerX) - 1.0) / 0.14, 0, 1);
@@ -1379,8 +1406,9 @@ function updateDrive(dt) {
   const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * h.centrif * grip;
   const want = state.steer * h.steer * grip * (1 - 0.3 * off) - pull;
 
-  // Tyres hold less at high speed, on grass and under braking. The car keeps
-  // some of its sideways speed, so it slides a little before it takes the line.
+  // Tyres hold less at high speed, on grass, under braking and with the
+  // handbrake locked. The car keeps some of its sideways speed, so it slides
+  // a little before it takes the line.
   // Weather cuts grip too: snow the most, heavy rain some and dust a little.
   // A wet road feeds a slide, so it starts sooner and grows stronger. The
   // Weather grip option turns these tyre effects off and leaves the looks.
@@ -1388,15 +1416,16 @@ function updateDrive(dt) {
   const weatherOn = settings.weatherGrip;
   const gripW = weatherOn ? weatherGrip(w.kind, w.strength) : 1;
   const slideW = weatherSlide(weatherOn ? w.wet : 0);
-  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1) * gripW;
+  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1) * (handbrake ? GRIP_HANDBRAKE : 1) * gripW;
   state.vx += (want - state.vx) * Math.min(1, dt * hold);
 
   // Sliding: the gap between the sideways speed the tyres want and the one
   // the car has. It drives the tyre squeal, the smoke and a small speed loss.
   const over = want - state.vx;
   const gap = Math.abs(over);
-  const slipStart = SLIP_START * slideW.start;
-  const slipFull = Math.max(slipStart + 0.05, SLIP_FULL * slideW.full);
+  // The handbrake locks the rear wheels, so a slide starts sooner and holds.
+  const slipStart = SLIP_START * slideW.start * (handbrake ? 0.55 : 1);
+  const slipFull = Math.max(slipStart + 0.05, SLIP_FULL * slideW.full * (handbrake ? 0.8 : 1));
   const slipTarget = clamp(((gap - slipStart) / (slipFull - slipStart)) * slideW.boost, 0, 1) * grip * (1 - off);
   state.slip += (slipTarget - state.slip) * Math.min(1, dt * 14);
   state.slipYaw += (clamp(over, -1.8, 1.8) - state.slipYaw) * Math.min(1, dt * 10);
@@ -1621,16 +1650,29 @@ function updateScene(t, dt) {
     );
     car.scale.setScalar(1);
 
-    // Tyre smoke from the rear wheels while the car slides.
-    if (!ended && state.slip > SMOKE_MIN) {
+    // Tyre smoke and dark tyre marks from the rear wheels while the car
+    // slides, and whenever the handbrake locks the rear wheels.
+    const skid = !ended && !paused ? Math.max(state.slip, state.handbrake || 0) : 0;
+    if (!ended && skid > SMOKE_MIN) {
       smokeT -= dt;
       if (smokeT <= 0) {
         smokeT = SMOKE_EVERY;
         smokeSide = -smokeSide;
-        smoke.emit(px + smokeSide * 1.0, 0.5, 2.1, state.slip, smokeSide * 0.8);
+        smoke.emit(px + smokeSide * 1.0, 0.5, 2.1, skid, smokeSide * 0.8);
       }
     } else {
       smokeT = 0;
+    }
+    if (!ended && !paused && skid > SKID_MIN && state.speed > 5 && off < 0.5) {
+      skidT -= dt;
+      if (skidT <= 0) {
+        skidT = SKID_EVERY;
+        const len = Math.max(0.7, state.speed * SKID_EVERY * 0.55);
+        smoke.mark(px - REAR_WHEEL_X, REAR_WHEEL_Z, len, skid, slope);
+        smoke.mark(px + REAR_WHEEL_X, REAR_WHEEL_Z, len, skid, slope);
+      }
+    } else {
+      skidT = 0;
     }
   } else {
     // Garage view for the start menu: the car sits in the garage scene,
@@ -1690,10 +1732,13 @@ function animate() {
     toastT -= dt;
     if (toastT <= 0) toastEl.classList.remove('show');
   }
-  car.setBrake(driving && (input.brake || pad.brake || state.crashT > 0.2));
+  if (!driving) state.handbrake = 0;
+  const heldHandbrake = driving && Boolean(input.handbrake || pad.handbrake);
+  car.setBrake(driving && (input.brake || pad.brake || heldHandbrake || state.crashT > 0.2));
+  car.setHandbrake(heldHandbrake);
   sound.setEngine(driving, state.speed / carHandling(state.type).maxSpeed, input.gas || pad.gas);
-  sound.setSlip(driving ? state.slip : 0);
-  car.update(dt);
+  sound.setSlip(driving ? Math.max(state.slip, state.handbrake || 0) : 0);
+  car.update(dt, driving ? state.speed * dt : 0);
   simT += dt;
   updateScene(simT, dt);
   renderer.render(running ? scene : garageScene, camera);
@@ -1709,4 +1754,4 @@ updateScene(0, 0);
 renderer.setAnimationLoop(animate);
 
 // A read-only look at the run for local development checks; the build drops it.
-if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, garageScene, car, gates, camera, settings, sound, goal, weather: weatherNow() };
+if (import.meta.env.DEV) window.__sunset = { state, traffic, race, ghost, renderer, scene, garageScene, car, gates, camera, settings, sound, goal, weather: weatherNow(), smoke };

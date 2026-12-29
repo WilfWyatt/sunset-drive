@@ -16,6 +16,10 @@ export const SPRINT_TIME = 20; // seconds on the clock at the start of a Sprint
 export const SPRINT_GAP = 167; // road units from one checkpoint gate to the next
 export const SPRINT_BONUS = 3; // seconds added at each gate
 export const SPRINT_DUSK = 3300; // road units from day to night in a Sprint
+export const DRIFT_SLIP = 0.35; // slide needed before a drift counts
+export const DRIFT_STEP = 0.5; // seconds of held slide between drift rewards
+export const DRIFT_POINTS = 36; // Score run points per drift step at a light slide
+export const SPRINT_DRIFT_BONUS = 0.3; // seconds added per drift step in Sprint
 
 export const RACE_LAPS = 2; // laps in one GT Race
 export const RACE_GATES_PER_LAP = Math.round(TRACK_LEN / SPRINT_GAP); // 12 gates round the loop
@@ -97,7 +101,7 @@ export function currentRunMode() {
 
 // Returns the goal helpers. `state` holds mode, score, dist, timeLeft,
 // gates, goalHit and, in a GT Race, raceTime, racePlace and raceOrder.
-export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
+export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   const goalEl = document.getElementById('goal');
   const timeValEl = document.getElementById('time-val');
   const goalLabelEl = document.getElementById('goal-label');
@@ -276,6 +280,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       state.goalHit = false;
       state.gates = 0;
       state.combo = 0;
+      state.driftT = 0;
       state.raceTime = 0;
       state.racePlace = 0;
       state.raceWinner = '';
@@ -376,6 +381,32 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       }
 
       state.timeLeft = Math.max(0, state.timeLeft - dt);
+
+      // Drift play: holding a slide pays out every half second. Score run
+      // (and the Daily, which uses the same rules) gives points; Sprint adds
+      // a little time. A drift does not touch the combo chain.
+      const scoringDrift = runMode === 'goal' || isDaily();
+      if (scoringDrift || isSprint()) {
+        const sliding = state.slip >= DRIFT_SLIP && state.speed > 8;
+        state.driftT = sliding ? (state.driftT || 0) + dt : 0;
+        if (state.driftT >= DRIFT_STEP) {
+          state.driftT -= DRIFT_STEP;
+          if (isSprint()) {
+            state.timeLeft += SPRINT_DRIFT_BONUS;
+            if (toast) toast(`Drift +${SPRINT_DRIFT_BONUS}s`, 'drift');
+          } else {
+            const points = Math.round(DRIFT_POINTS * (0.6 + 0.4 * Math.min(1, Math.max(0, state.slip))));
+            state.score += points;
+            let text = `Drift +${points}`;
+            if (!state.goalHit && state.score >= GOAL_POINTS) {
+              state.goalHit = true;
+              text += ' · Goal reached!';
+              if (onGoal) onGoal();
+            }
+            if (toast) toast(text, 'drift');
+          }
+        }
+      }
 
       let changed = false;
       if (isSprint()) {
