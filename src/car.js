@@ -16,8 +16,8 @@ export const CAR_TYPES = [
     note: 'Fastback. Balanced speed, grip and steering.',
     handling: {
       maxSpeed: 46, // top speed (184 km/h)
-      accel: 17, // engine push
-      brake: 36, // braking bite
+      accel: 10, // engine push
+      brake: 22, // braking bite
       steer: 1.9, // steering rate at full grip
       centrif: 0.5, // how hard bends push the car out
       gripLow: 11, // tyre grip near walking pace
@@ -31,8 +31,8 @@ export const CAR_TYPES = [
     note: 'Rear wing. Fastest, best grip, heavy steering.',
     handling: {
       maxSpeed: 48, // top speed (192 km/h)
-      accel: 15, // slow off the line
-      brake: 38, // strong brakes
+      accel: 9, // slow off the line
+      brake: 23, // strong brakes
       steer: 1.6, // long nose and wide tyres: heavier wheel
       centrif: 0.46,
       gripLow: 10,
@@ -46,8 +46,8 @@ export const CAR_TYPES = [
     note: 'Big engine. Hard launch, loose tail.',
     handling: {
       maxSpeed: 44, // top speed (176 km/h)
-      accel: 22, // strongest launch
-      brake: 32, // heavy car, so it stops slower
+      accel: 13, // strongest launch
+      brake: 19, // heavy car, so it stops slower
       steer: 1.8,
       centrif: 0.54, // heavy car, so it bends push it wider
       gripLow: 9,
@@ -61,8 +61,8 @@ export const CAR_TYPES = [
     note: 'Open top. Light and sharp, quick steering.',
     handling: {
       maxSpeed: 45, // top speed (180 km/h)
-      accel: 19, // light body, brisk launch
-      brake: 34, // light car, so it stops well
+      accel: 11, // light body, brisk launch
+      brake: 20, // light car, so it stops well
       steer: 2.1, // lightest and quickest wheel
       centrif: 0.5,
       gripLow: 11.5,

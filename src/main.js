@@ -47,7 +47,7 @@ import { weatherNow, weatherGrip, weatherSlide } from './weather.js';
 
 // Top speed, engine push, braking, steering rate and tyre grip come from
 // the chosen body; see CAR_TYPES in car.js.
-const COAST = 6;
+const COAST = 4;
 const OFF_DRAG = 12; // grass drag: less than engine acceleration, so the car can crawl back onto the road
 const X_LIMIT = 1.42; // how far the car can leave the centre line
 const KMH_PER_UNIT = 4;
@@ -68,7 +68,7 @@ const SMOKE_EVERY = 0.04; // seconds between smoke puffs
 const SKID_MIN = 0.2; // slide or lock needed before tyre marks show
 const SKID_EVERY = 0.05; // seconds between tyre mark segments
 const REAR_WHEEL_X = 0.92; // rear wheel offset from the centre line
-const REAR_WHEEL_Z = 2.0; // rear wheel position behind the car
+const REAR_WHEEL_Z = 1.25; // rear wheel position behind the car
 const FREE_CYCLE = TRACK_LEN * 2; // Free drive: one full day-to-night-to-day loop of road
 
 /* ------------------------------------------------------------------ */
@@ -1837,7 +1837,7 @@ function updateScene(t, dt) {
       if (smokeT <= 0) {
         smokeT = SMOKE_EVERY;
         smokeSide = -smokeSide;
-        smoke.emit(px + smokeSide * 1.0, 0.5, 2.1, skid, smokeSide * 0.8);
+        smoke.emit(px + smokeSide * 0.92, 0.5, 1.25, skid, smokeSide * 0.8);
       }
     } else {
       smokeT = 0;
@@ -1847,8 +1847,15 @@ function updateScene(t, dt) {
       if (skidT <= 0) {
         skidT = SKID_EVERY;
         const len = Math.max(0.7, state.speed * SKID_EVERY * 0.55);
-        smoke.mark(px - REAR_WHEEL_X, REAR_WHEEL_Z, len, skid, slope);
-        smoke.mark(px + REAR_WHEEL_X, REAR_WHEEL_Z, len, skid, slope);
+        const carYaw = -(travel + state.slipYaw * 0.07) - slideYaw + spinAngle + wob * 0.17;
+        const cosY = Math.cos(carYaw);
+        const sinY = Math.sin(carYaw);
+        const leftX = -REAR_WHEEL_X * cosY + REAR_WHEEL_Z * sinY;
+        const leftZ = REAR_WHEEL_X * sinY + REAR_WHEEL_Z * cosY;
+        const rightX = REAR_WHEEL_X * cosY + REAR_WHEEL_Z * sinY;
+        const rightZ = -REAR_WHEEL_X * sinY + REAR_WHEEL_Z * cosY;
+        smoke.mark(px + leftX, leftZ, len, skid, slope);
+        smoke.mark(px + rightX, rightZ, len, skid, slope);
       }
     } else {
       skidT = 0;

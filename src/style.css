@@ -921,6 +921,24 @@ body:not(.drift-run) #touch button.drift {
   display: none;
 }
 
+/* In a Drift run the BRAKE button is not needed: DRIFT and GAS sit side by
+   side, so thumbs can reach both. */
+body.drift-run #touch button.brake {
+  display: none;
+}
+body.drift-run .pad {
+  flex-direction: row;
+  align-items: flex-end;
+}
+body.drift-run .pedals {
+  display: contents;
+}
+body.drift-run #touch button.drift {
+  height: 58px;
+  min-width: 58px;
+  font-size: 13px;
+}
+
 #touch button.drift {
   min-width: 58px;
   height: 42px;
