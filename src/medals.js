@@ -202,16 +202,23 @@ function recordFor(type, courseId) {
 // code read and write record.score, record.gates and the other fields as
 // before, and each course keeps its own values.
 function viewFor(type) {
+  // Drift loops keep their own records, so while one is active the view uses
+  // a scratch record that is never saved to the car's garage store.
+  const scratch = emptyRecord();
+  const recFor = () => {
+    const id = activeCourse().id;
+    return COURSES.some((c) => c.id === id) ? recordFor(type, id) : scratch;
+  };
   return new Proxy(
     {},
     {
       get(_target, prop) {
-        const rec = recordFor(type, activeCourse().id);
+        const rec = recFor();
         if (prop === 'toJSON') return () => rec;
         return rec[prop];
       },
       set(_target, prop, value) {
-        const rec = recordFor(type, activeCourse().id);
+        const rec = recFor();
         rec[prop] = value;
         return true;
       },
@@ -223,7 +230,7 @@ function viewFor(type) {
         return {
           configurable: true,
           enumerable: true,
-          value: recordFor(type, activeCourse().id)[prop],
+          value: recFor()[prop],
         };
       },
     }

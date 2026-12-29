@@ -12,6 +12,7 @@ import {
   curveAt,
   elevationAt,
   setCourse,
+  zoneOf,
 } from './track.js';
 import { buildWorld } from './world.js';
 import { createDusk, HAZE, nightLevel } from './dusk.js';
@@ -20,7 +21,10 @@ import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
 import { lookFor } from './customise.js';
 import { activeMode, beginRound, roundInfo, CUP_COUNT } from './cup.js';
-import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
+import {
+  createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName,
+  DRIFT_LO, DRIFT_HI, DRIFT_DIST, DRIFT_POINTS, DRIFT_SPIN, DRIFT_KICK, DRIFT_PUSH, DRIFT_GRIP, DRIFT_DRAG, DRIFT_SPIN_DRAG, DRIFT_YAW,
+} from './goal.js';
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
 import { createPadNav } from './padnav.js';
@@ -60,8 +64,6 @@ const SLIP_START = 0.28; // sideways speed gap where a slide starts
 const SLIP_FULL = 0.85; // ... where it is at its strongest
 const SMOKE_MIN = 0.28; // slide needed before smoke shows
 const SMOKE_EVERY = 0.04; // seconds between smoke puffs
-const HANDBRAKE_DRAG = 15; // extra drag while the rear wheels are locked
-const GRIP_HANDBRAKE = 0.35; // share of grip left with the rear wheels locked
 const SKID_MIN = 0.2; // slide or lock needed before tyre marks show
 const SKID_EVERY = 0.05; // seconds between tyre mark segments
 const REAR_WHEEL_X = 0.92; // rear wheel offset from the centre line
@@ -261,7 +263,15 @@ const state = {
   slip: 0,
   slipYaw: 0,
   handbrake: 0,
-  driftT: 0,
+  drift: 0, // 1 while a Drift mode slide is held
+  driftDir: 0, // slide direction: -1 left, 1 right
+  driftPts: 0, // points earned in the current drift, not yet safe from a spin-out
+  driftFloat: 0, // fractional part of the next drift point
+  driftYaw: 0, // car body angle in the slide, in radians
+  driftArmed: true, // true when a new drift can start (the button was let go)
+  spinT: 0, // seconds left in a spin-out
+  spinDir: 1, // direction of the 360° spin
+  driftTime: 0, // seconds driven in this Drift run
   steer: 0,
   off: 0,
   type: pick.type,
@@ -773,7 +783,9 @@ function postcardLines() {
             ? `Daily · ${state.score} pts`
             : runMode === 'free'
               ? `Free drive · ${formatKm(state.dist)}`
-              : `Score run · ${state.score} pts`;
+              : runMode === 'drift'
+                ? `Drift · ${state.score} pts`
+                : `Score run · ${state.score} pts`;
       return [`${type.name} · ${colour.name}`, `${cup}${mode} · ${formatKm(state.dist)}`];
     }
   }
@@ -851,7 +863,7 @@ function savePostcard() {
 /* ------------------------------------------------------------------ */
 
 // Standard gamepad map: the left stick and D-pad steer, RT or A is gas,
-// LT, B or X is brake, RB is the handbrake, Start begins a run (or a new one
+// LT, B or X is brake, RB is the drift button, Start begins a run (or a new one
 // from the end card) and Y changes the camera view.
 let padGasShown = false;
 let padBrakeShown = false;
@@ -1159,6 +1171,15 @@ function resetRun() {
   state.slip = 0;
   state.slipYaw = 0;
   state.handbrake = 0;
+  state.drift = 0;
+  state.driftDir = 0;
+  state.driftPts = 0;
+  state.driftFloat = 0;
+  state.driftYaw = 0;
+  state.driftArmed = true;
+  state.spinT = 0;
+  state.spinDir = 1;
+  state.driftTime = 0;
   state.off = 0;
   state.score = 0;
   state.dist = 0;
@@ -1169,7 +1190,7 @@ function resetRun() {
   state.shake = 0;
   state.dusk = 0;
   const runMode = activeMode(state);
-  if (runMode === 'race') state.pos = 0;
+  if (runMode === 'race' || runMode === 'drift') state.pos = 0;
   // The daily challenge uses today's car and today's traffic for everyone.
   // Other modes use the plain traffic layout, the same at the start of every run.
   const daily = runMode === 'daily';
@@ -1221,6 +1242,7 @@ function beginDrive() {
   holdScreen(true);
   if (state.mode === 'cup') showToast(`Sunset Cup · Round ${state.cupRound + 1} of ${CUP_COUNT}`, 'pass');
   else if (activeMode(state) === 'free') showToast('Free drive · no clock', 'pass');
+  else if (activeMode(state) === 'drift') showToast(`Drift · hold DRIFT, stay ${DRIFT_LO * 4}–${DRIFT_HI * 4} km/h`, 'pass');
   else if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
   else if (activeMode(state) === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
   goal.hide();
@@ -1310,6 +1332,13 @@ function endRun() {
   state.slip = 0;
   state.slipYaw = 0;
   state.handbrake = 0;
+  state.drift = 0;
+  state.driftDir = 0;
+  state.driftPts = 0;
+  state.driftFloat = 0;
+  state.driftYaw = 0;
+  state.driftArmed = true;
+  state.spinT = 0;
   smoke.clear();
   clearInput();
   holdScreen(false);
@@ -1383,18 +1412,55 @@ document.addEventListener('visibilitychange', () => {
 /*  Driving                                                            */
 /* ------------------------------------------------------------------ */
 
+// Bank the points of the drift that is ending and straighten the car up.
+function endDrift(quiet = false) {
+  if (!state.drift) return;
+  const earned = state.driftPts;
+  state.drift = 0;
+  state.driftDir = 0;
+  state.driftPts = 0;
+  state.driftFloat = 0;
+  if (earned > 0 && !quiet) showToast(`Drift +${earned}`, 'drift');
+}
+
+// Too fast in a Drift mode slide: the car spins a full 360°, the drift ends
+// and the unbanked points from it are lost.
+function spinOut() {
+  const lost = state.driftPts;
+  if (lost > 0) state.score = Math.max(0, state.score - lost);
+  state.spinT = DRIFT_SPIN;
+  state.spinDir = state.driftDir || 1;
+  state.drift = 0;
+  state.driftDir = 0;
+  state.driftArmed = false;
+  state.driftPts = 0;
+  state.driftFloat = 0;
+  state.speed *= 0.55;
+  state.shake = Math.max(state.shake, 0.55);
+  sound.crash(0.6);
+  buzz(60, 0.6);
+  showToast(lost > 0 ? `Spin out! -${lost} pts` : 'Spin out!', 'crash');
+  flashEl.classList.remove('on');
+  void flashEl.offsetWidth;
+  flashEl.classList.add('on');
+}
+
 function updateDrive(dt) {
   const h = carHandling(state.type);
+  const runMode = activeMode(state);
+  const driftMode = runMode === 'drift';
   // Keys give full lock; the slider gives anything between the two ends.
   const keyIn = (input.right ? 1 : 0) - (input.left ? 1 : 0);
   // A stick gives analogue steering; keys, the touch controls and tilt add up.
   const steerIn = pad.steer !== 0 ? pad.steer : clamp(steerPad + keyIn + tiltSteer, -1, 1);
-  const gas = input.gas || pad.gas;
-  const brake = input.brake || pad.brake;
-  const handbrake = (input.handbrake || pad.handbrake) && state.speed > 0;
-  // Handbrake weight: 0 when off, rising with speed so a locked axle bites.
-  state.handbrake = handbrake ? clamp(state.speed / 26, 0.45, 1) : 0;
+  // A spin-out leaves the pedals dead until the car stops spinning.
+  if (state.spinT > 0) state.spinT = Math.max(0, state.spinT - dt);
+  const spinning = state.spinT > 0;
+  const gas = !spinning && (input.gas || pad.gas);
+  const brake = !spinning && (input.brake || pad.brake);
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
+  // The car body angle eases in and out of the drift.
+  state.driftYaw += ((state.drift ? state.driftDir * DRIFT_YAW : 0) - state.driftYaw) * Math.min(1, dt * 9);
 
   // Crash timers run down as the car recovers.
   state.crashT = Math.max(0, state.crashT - dt);
@@ -1406,8 +1472,8 @@ function updateDrive(dt) {
   if (gas) state.speed += h.accel * (1 - 0.55 * pct0) * dt;
   else if (brake) state.speed -= h.brake * dt;
   else state.speed -= COAST * dt;
-  // A locked rear axle drags the car down, less than the brake pedal does.
-  if (handbrake) state.speed -= HANDBRAKE_DRAG * dt;
+  // A drift scrubs off speed, so the throttle and brake set the pace in the
+  // band. A spin-out scrubs off much more, and the pedals do nothing.
 
   // Grass beside the road is slow.
   const off = clamp((Math.abs(state.playerX) - 1.0) / 0.14, 0, 1);
@@ -1416,15 +1482,59 @@ function updateDrive(dt) {
   state.speed = clamp(state.speed, 0, h.maxSpeed);
   const pct = state.speed / h.maxSpeed;
 
+  // Drift mode: the DRIFT button (Shift, pad RB or the DRIFT touch button)
+  // kicks the tail out when the car is moving in the band. The drift holds
+  // while the button is held and the speed stays between DRIFT_LO and
+  // DRIFT_HI. Too fast spins the car out (360°) and loses the drift points;
+  // too slow, or letting go, straightens up and banks them.
+  const driftBtn = driftMode && Boolean(input.handbrake || pad.handbrake);
+  if (driftMode) {
+    if (!driftBtn) {
+      if (state.drift) endDrift();
+      state.driftArmed = state.spinT <= 0;
+    } else if (!spinning && state.driftArmed && !state.drift && state.speed >= DRIFT_LO) {
+      const k = curveAt(state.pos + 6);
+      const dir = Math.abs(state.steer) > 0.2 ? Math.sign(state.steer) : Math.abs(k) > 0.0008 ? Math.sign(k) : 1;
+      state.drift = 1;
+      state.driftDir = dir;
+      state.driftArmed = false;
+      state.driftPts = 0;
+      state.driftFloat = 0;
+      state.vx -= dir * DRIFT_KICK;
+    }
+    if (state.drift) {
+      if (state.speed > DRIFT_HI) spinOut();
+      else if (state.speed < DRIFT_LO) {
+        endDrift();
+        state.driftArmed = false;
+      }
+    }
+    if (state.drift) {
+      const mid = (DRIFT_LO + DRIFT_HI) / 2;
+      const half = (DRIFT_HI - DRIFT_LO) / 2;
+      const near = 1 - Math.min(1, Math.abs(state.speed - mid) / half);
+      state.driftFloat += DRIFT_POINTS * (0.55 + 0.45 * near) * dt;
+      const whole = Math.floor(state.driftFloat);
+      if (whole > 0) {
+        state.driftFloat -= whole;
+        state.driftPts += whole;
+        state.score += whole;
+      }
+    }
+  }
+  // Handbrake weight drives the skid marks, smoke and tyre squeal in a drift.
+  state.handbrake = state.drift ? clamp(state.speed / 26, 0.45, 1) : 0;
+
   // Steering works with speed. Bends push the car toward the outside.
   const kappa = curveAt(state.pos + 1.5);
   const grip = clamp(state.speed / 9, 0, 1);
   const pull = ((state.speed * state.speed * kappa) / ROAD_HALF) * h.centrif * grip;
-  const want = state.steer * h.steer * grip * (1 - 0.3 * off) - pull;
+  const steerNow = spinning ? 0 : state.steer;
+  const want = steerNow * h.steer * grip * (1 - 0.3 * off) - pull;
 
-  // Tyres hold less at high speed, on grass, under braking and with the
-  // handbrake locked. The car keeps some of its sideways speed, so it slides
-  // a little before it takes the line.
+  // Tyres hold less at high speed, on grass, under braking and in a drift.
+  // The car keeps some of its sideways speed, so it slides a little before
+  // it takes the line.
   // Weather cuts grip too: snow the most, heavy rain some and dust a little.
   // A wet road feeds a slide, so it starts sooner and grows stronger. The
   // Weather grip option turns these tyre effects off and leaves the looks.
@@ -1432,17 +1542,23 @@ function updateDrive(dt) {
   const weatherOn = settings.weatherGrip;
   const gripW = weatherOn ? weatherGrip(w.kind, w.strength) : 1;
   const slideW = weatherSlide(weatherOn ? w.wet : 0);
-  const hold = lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1) * (handbrake ? GRIP_HANDBRAKE : 1) * gripW;
+  const hold =
+    lerp(h.gripLow, h.gripHigh, pct * pct) * (1 - GRIP_GRASS * off) * (brake ? GRIP_BRAKE : 1) * (state.drift ? DRIFT_GRIP : 1) * (spinning ? 2.5 : 1) * gripW;
   state.vx += (want - state.vx) * Math.min(1, dt * hold);
+  // In a drift the rear slides outward, so the car needs steering into the
+  // bend to hold its line. In a spin-out the sideways speed dies away.
+  if (state.drift) state.vx -= state.driftDir * DRIFT_PUSH * dt;
+  if (spinning) state.vx *= Math.exp(-dt * 3);
 
   // Sliding: the gap between the sideways speed the tyres want and the one
   // the car has. It drives the tyre squeal, the smoke and a small speed loss.
   const over = want - state.vx;
   const gap = Math.abs(over);
-  // The handbrake locks the rear wheels, so a slide starts sooner and holds.
-  const slipStart = SLIP_START * slideW.start * (handbrake ? 0.55 : 1);
-  const slipFull = Math.max(slipStart + 0.05, SLIP_FULL * slideW.full * (handbrake ? 0.8 : 1));
-  const slipTarget = clamp(((gap - slipStart) / (slipFull - slipStart)) * slideW.boost, 0, 1) * grip * (1 - off);
+  const slipStart = SLIP_START * slideW.start;
+  const slipFull = Math.max(slipStart + 0.05, SLIP_FULL * slideW.full);
+  let slipTarget = clamp(((gap - slipStart) / (slipFull - slipStart)) * slideW.boost, 0, 1) * grip * (1 - off);
+  // A drift keeps the tyres lit up even when the sideways speed is small.
+  if (state.drift) slipTarget = Math.max(slipTarget, 0.85 * grip * (1 - off));
   state.slip += (slipTarget - state.slip) * Math.min(1, dt * 14);
   state.slipYaw += (clamp(over, -1.8, 1.8) - state.slipYaw) * Math.min(1, dt * 10);
   state.speed = Math.max(0, state.speed - h.slideDrag * state.slip * dt);
@@ -1624,23 +1740,29 @@ function updateScene(t, dt) {
       ? clamp(state.dist / SPRINT_DUSK, 0, 1)
       : runMode === 'race'
         ? clamp(state.dist / RACE_DIST, 0, 1)
-        : runMode === 'free'
-          ? 0.5 - 0.5 * Math.cos((TAU * state.dist) / FREE_CYCLE)
-          : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
-  // Music follows the mode, course and time of day: the fast loop for Sprint
-  // and GT Race or Desert Dusk, the slow loop for Frozen Tundra or once
-  // night falls, and the original loop elsewhere. In the garage the clock
-  // is ignored, so the loop follows the chosen race type and course.
-  sound.setMusicScene({ mode: runMode, course: state.course, dusk: running ? state.dusk : 0 });
+        : runMode === 'drift'
+          ? clamp(state.dist / DRIFT_DIST, 0, 1)
+          : runMode === 'free'
+            ? 0.5 - 0.5 * Math.cos((TAU * state.dist) / FREE_CYCLE)
+            : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+  // Music follows the mode, course and time of day: the fast loop for Sprint,
+  // GT Race and Drift or Desert Dusk, the slow loop for Frozen Tundra or once
+  // night falls, and the original loop elsewhere. In the garage the clock is
+  // ignored, so the loop follows the chosen race type and course. Drift loops
+  // pass their zone id so the loop follows the zone.
+  sound.setMusicScene({ mode: runMode, course: zoneOf(state.course), dusk: running ? state.dusk : 0 });
   const night = nightLevel(state.dusk);
   const wet = rainLevel(state.dusk);
   dusk.update(state.dusk, wet);
   world.update(pos, dusk.tint, wet, dusk.sheen);
+  // Drift loops are closed to traffic; other runs show it as usual.
+  traffic.setVisible(runMode !== 'drift');
   traffic.place(pos);
   traffic.setNight(night, wet);
-  gates.update(pos, dusk.tint, (runMode === 'sprint' || runMode === 'race') && running && !ended, state.dist, runMode === 'race');
+  const gateRace = runMode === 'race' || runMode === 'drift';
+  gates.update(pos, dusk.tint, (runMode === 'sprint' || gateRace) && running && !ended, state.dist, gateRace);
   race.place(pos, night, running && runMode === 'race');
-  ghost.place(pos, running && !ended && runMode !== 'race' && runMode !== 'free');
+  ghost.place(pos, running && !ended && runMode !== 'race' && runMode !== 'free' && runMode !== 'drift');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -1680,16 +1802,20 @@ function updateScene(t, dt) {
     const wob = Math.sin((state.crashDur - state.crashT) * 32) * (state.crashT / state.crashDur);
     const travel = clamp(Math.atan2(state.vx * ROAD_HALF, Math.max(state.speed, 6)), -0.34, 0.34);
     const lean = clamp((state.vx + state.steer * 0.4) * 0.035, -0.095, 0.095);
+    // In a drift the body swings into the slide; in a spin-out it turns a
+    // full 360° over the spin time.
+    const spinAngle = state.spinT > 0 ? state.spinDir * TAU * (1 - state.spinT / DRIFT_SPIN) : 0;
+    const slideYaw = state.driftDir * state.driftYaw;
     car.position.set(px, 0.035 + Math.abs(wob) * 0.03, 0);
     car.rotation.set(
       Math.atan(slope) + Math.sin(t * 61) * 0.02 * off * pct,
-      -(travel + state.slipYaw * 0.07) + wob * 0.17,
-      lean + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07
+      -(travel + state.slipYaw * 0.07) - slideYaw + spinAngle + wob * 0.17,
+      lean + Math.sin(t * 61) * 0.02 * off * pct + wob * 0.07 + slideYaw * 0.22
     );
     car.scale.setScalar(1);
 
     // Tyre smoke and dark tyre marks from the rear wheels while the car
-    // slides, and whenever the handbrake locks the rear wheels.
+    // slides, and all through a drift.
     const skid = !ended && !paused ? Math.max(state.slip, state.handbrake || 0) : 0;
     if (!ended && skid > SMOKE_MIN) {
       smokeT -= dt;
@@ -1760,7 +1886,7 @@ function animate() {
   const driving = running && !ended && !paused && !starting && !quitAsk;
   if (driving) {
     updateDrive(dt);
-    updateTrafficPlay(dt);
+    if (activeMode(state) !== 'drift') updateTrafficPlay(dt);
     if (activeMode(state) === 'race') race.update(dt, state, traffic, onRivalHit);
     ghost.tick(dt, state);
     if (goal.tick(state, dt)) endRun();
@@ -1771,9 +1897,9 @@ function animate() {
     if (toastT <= 0) toastEl.classList.remove('show');
   }
   if (!driving) state.handbrake = 0;
-  const heldHandbrake = driving && Boolean(input.handbrake || pad.handbrake);
-  car.setBrake(driving && (input.brake || pad.brake || heldHandbrake || state.crashT > 0.2));
-  car.setHandbrake(heldHandbrake);
+  const driftLit = driving && activeMode(state) === 'drift' && (state.drift > 0 || state.spinT > 0);
+  car.setBrake(driving && (input.brake || pad.brake || state.crashT > 0.2));
+  car.setHandbrake(driftLit);
   sound.setEngine(driving, state.speed / carHandling(state.type).maxSpeed, input.gas || pad.gas);
   sound.setSlip(driving ? Math.max(state.slip, state.handbrake || 0) : 0);
   car.update(dt, driving ? state.speed * dt : 0);

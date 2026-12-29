@@ -317,6 +317,17 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* The Course step keeps the other set's cards out of the grid: only the
+   drift loops in Drift mode, and only the main courses in the other modes. */
+.menu[data-step] .art-card[hidden] {
+  display: none;
+}
+
+/* Drift bests are per drift loop, not per car, so the medal box is hidden in Drift. */
+#menu[data-mode='drift'] .medal-box {
+  display: none;
+}
+
 /* Four car bodies: a two-by-two grid of text tiles. */
 .menu[data-step] .types {
   display: grid;

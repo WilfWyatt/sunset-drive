@@ -559,6 +559,31 @@ body.free-drive #score {
   display: none;
 }
 
+/* Drift: lap count on the left, speed out of the spin-out limit on the
+   right, and a bar that shows the speed band in gold. The fill turns grey
+   below the band, red above it and while spinning out. */
+#goal.drift .goal-bar {
+  background: linear-gradient(90deg, rgba(31, 42, 58, 0.12) 0 41%, rgba(242, 191, 44, 0.6) 41% 87%, rgba(31, 42, 58, 0.12) 87% 100%);
+}
+
+#goal.drift #goal-fill {
+  background: linear-gradient(90deg, #ffd24a, #f2a01f);
+  transition: width 0.12s linear;
+}
+
+#goal.drift[data-band='slow'] #goal-fill {
+  background: linear-gradient(90deg, #a9bccf, #6d8299);
+}
+
+#goal.drift[data-band='fast'] #goal-fill,
+#goal.drift[data-band='spin'] #goal-fill {
+  background: linear-gradient(90deg, #ff7a3d, #d2341c);
+}
+
+#goal.drift[data-band='spin'] #goal-val {
+  color: #d2341c;
+}
+
 /* GT Race: the place, a live order of all four cars, and no best line. */
 #goal.race #best {
   display: none;
@@ -890,7 +915,12 @@ body[data-steer='tilt'] .steer {
     inset 0 1px 0 rgba(255, 255, 255, 0.45);
 }
 
-/* Handbrake button: sits above the pedals, out of the steering half. */
+/* Drift button: sits above the pedals, out of the steering half. Drift is
+   its own mode now, so the button shows only in a Drift run. */
+body:not(.drift-run) #touch button.drift {
+  display: none;
+}
+
 #touch button.drift {
   min-width: 58px;
   height: 42px;

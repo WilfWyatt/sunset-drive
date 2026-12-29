@@ -159,7 +159,7 @@ export const NIGHT_DUSK = 0.58; // dusk level where the midnight loop takes over
 //     get 'cruise'.
 export function pickTrack({ mode = 'goal', course = 'hills', dusk = 0 } = {}) {
   if (dusk >= NIGHT_DUSK) return 'midnight';
-  if (mode === 'race' || mode === 'sprint') return 'drive';
+  if (mode === 'race' || mode === 'sprint' || mode === 'drift') return 'drive';
   if (course === 'desert') return 'drive';
   if (course === 'tundra') return 'midnight';
   return 'cruise';

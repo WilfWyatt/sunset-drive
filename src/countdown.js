@@ -20,7 +20,8 @@ const STEPS = [
 const TIPS = [
   'Pass close to traffic for near-miss points.',
   'Press C or tap the eye button to change the camera view.',
-  'Hold Shift or DRIFT to slide, then let go to grip again.',
+  'Drift mode: hold Shift or DRIFT and keep speed in the band.',
+  'Drift loops are closed to traffic; slide the bends for points.',
   'Each Sprint checkpoint gate adds 3 seconds to the clock.',
   'Pass traffic in a row to raise your combo, up to ×5.',
   'A crash resets your combo and costs most of your speed.',

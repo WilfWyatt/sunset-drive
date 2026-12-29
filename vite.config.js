@@ -3,7 +3,7 @@
 const manifest = {
   name: 'Sunset Drive',
   short_name: 'Sunset Drive',
-  description: 'A small 3D sunset road racing game: Sprint, Score run, GT Race and the Daily challenge on two courses.',
+  description: 'A small 3D sunset road racing game: Sprint, Score run, GT Race, Drift, the Sunset Cup and the Daily challenge on five courses and five drift loops.',
   start_url: './',
   scope: './',
   display: 'standalone',

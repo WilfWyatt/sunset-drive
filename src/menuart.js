@@ -1,3 +1,5 @@
+import { zoneOf } from './track.js';
+
 /* ------------------------------------------------------------------ */
 /*  Pixel art for the start menu cards: title, race type, course, car  */
 /* ------------------------------------------------------------------ */
@@ -243,6 +245,37 @@ function modeRace(g, W, H) {
   P(g, 86, 38, 12, 2, '#fffaf2');
 }
 
+// Drift: a car sliding through a corner with smoke and skid marks, with a
+// gold loop ring in the sky for the looping drift track.
+function modeDrift(g, W, H) {
+  bands(g, W, [[12, '#2b2a62'], [10, '#6a3a7a'], [10, '#d95a58'], [8, '#ffb45c']]);
+  P(g, 0, 40, W, H - 40, '#3f5140');
+  sideRoad(g, 84, 40, H, '#3d4354', '#f4f0e2', '#ffe6a8');
+  disc(g, 108, 18, 9, '#ffe08a');
+  disc(g, 108, 18, 6, '#fff3c2');
+  // Loop ring with an arrow in the sky.
+  g.strokeStyle = '#ffd456';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.arc(32, 22, 10, 0.5, Math.PI * 1.75);
+  g.stroke();
+  tri(g, 28, 7, 39, 10, 31, 17, '#ffd456');
+  // Curving skid marks and tyre smoke.
+  for (let i = 0; i < 9; i++) {
+    P(g, 24 + i * 4, 70 - i * 2, 3, 2, '#1f2a3a');
+    P(g, 24 + i * 4, 65 - i * 2, 3, 2, '#1f2a3a');
+  }
+  disc(g, 28, 55, 5, 'rgba(244, 244, 250, 0.78)');
+  disc(g, 20, 50, 4, 'rgba(244, 244, 250, 0.62)');
+  disc(g, 36, 59, 3, 'rgba(244, 244, 250, 0.55)');
+  // The car, tail out.
+  g.save();
+  g.translate(70, 58);
+  g.rotate(-0.3);
+  miniCar(g, -8, -5, '#e12a1c', '#ff8a5c');
+  g.restore();
+}
+
 function modeCup(g, W, H) {
   bands(g, W, [[10, '#241d52'], [10, '#3a2a70'], [10, '#7b3f8f'], [8, '#f0804a']]);
   P(g, 0, 38, W, H - 38, '#2f5a3e');
@@ -331,6 +364,7 @@ export function paintModeArt(canvas, id) {
   if (id === 'sprint') modeSprint(g, W, H);
   else if (id === 'goal') modeGoal(g, W, H);
   else if (id === 'race') modeRace(g, W, H);
+  else if (id === 'drift') modeDrift(g, W, H);
   else if (id === 'cup') modeCup(g, W, H);
   else if (id === 'daily') modeDaily(g, W, H);
   else modeFree(g, W, H);
@@ -494,17 +528,37 @@ function courseAutumn(g, W, H) {
   courseRoad(g, 80, 52, H, W, '#5a5a60', '#f4f0e2', '#ffe6a8');
 }
 
+// A dark badge with a gold loop ring and arrow for the drift loop cards.
+function loopBadge(g, W) {
+  const x = W - 46;
+  const y = 8;
+  g.fillStyle = 'rgba(31, 42, 58, 0.86)';
+  g.fillRect(x, y, 38, 22);
+  g.fillStyle = '#ffd456';
+  g.fillRect(x, y, 38, 2);
+  g.fillRect(x, y + 20, 38, 2);
+  g.strokeStyle = '#ffd456';
+  g.lineWidth = 2.5;
+  g.beginPath();
+  g.arc(x + 19, y + 11, 6, 0.6, Math.PI * 1.8);
+  g.stroke();
+  tri(g, x + 23, y + 3, x + 30, y + 6, x + 24, y + 10, '#ffd456');
+}
+
 export function paintCourseArt(canvas, id) {
   const g = ctx(canvas);
   if (!g) return;
   const W = canvas.width;
   const H = canvas.height;
   g.clearRect(0, 0, W, H);
-  if (id === 'desert') courseDesert(g, W, H);
-  else if (id === 'forest') courseForest(g, W, H);
-  else if (id === 'tundra') courseTundra(g, W, H);
-  else if (id === 'autumn') courseAutumn(g, W, H);
+  // Drift loops paint the art of their zone, plus a loop badge.
+  const zone = zoneOf(id);
+  if (zone === 'desert') courseDesert(g, W, H);
+  else if (zone === 'forest') courseForest(g, W, H);
+  else if (zone === 'tundra') courseTundra(g, W, H);
+  else if (zone === 'autumn') courseAutumn(g, W, H);
   else courseHills(g, W, H);
+  if (zone !== id) loopBadge(g, W);
 }
 
 /* ------------------------------------------------------------------ */

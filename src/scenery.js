@@ -3,6 +3,7 @@ import {
   BARRIER_LAT,
   BARRIER_MIN_CURVE,
   COURSES,
+  DRIFT_COURSES,
   DEFAULT_COURSE,
   GROUND_Y,
   J0,
@@ -23,6 +24,7 @@ import {
   mod,
   mulberry32,
   sampleX,
+  zoneOf,
 } from './track.js';
 
 /* ------------------------------------------------------------------ */
@@ -164,7 +166,8 @@ function placeItems(course, r) {
 
   // Signs on the straights.
   add('route', 22, edge + 1.0, 1);
-  for (const [at, side] of SPEED_SIGNS[course.id] || []) {
+  // Drift loops have bends all the way round, so they carry no speed signs.
+  for (const [at, side] of (course.drift ? [] : SPEED_SIGNS[course.id] || [])) {
     add('speed', at, side * (edge + 0.95), 1);
   }
 
@@ -210,7 +213,8 @@ function placeItems(course, r) {
 // Build the sprites and barriers of one course. Both courses are built at
 // startup and only the active one is shown and moved.
 function buildSet(scene, course, sprites) {
-  const items = placeItems(course, mulberry32(SET_SEEDS[course.id] || SET_SEEDS[DEFAULT_COURSE]));
+  const seed = SET_SEEDS[course.id] || SET_SEEDS[zoneOf(course.id)] || SET_SEEDS[DEFAULT_COURSE];
+  const items = placeItems(course, mulberry32(seed));
 
   // One instanced billboard layer for each sprite kind this course uses.
   const layers = [];
@@ -273,7 +277,7 @@ function buildSet(scene, course, sprites) {
 export function buildScenery(scene) {
   const sprites = makeSprites();
   const sets = {};
-  for (const course of COURSES) sets[course.id] = buildSet(scene, course, sprites);
+  for (const course of [...COURSES, ...DRIFT_COURSES]) sets[course.id] = buildSet(scene, course, sprites);
   let active = '';
 
   // Show the scenery of one course and hide every other course.

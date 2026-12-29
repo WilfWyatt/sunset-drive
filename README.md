@@ -2,11 +2,13 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a race type, course, car and colour in the start steps, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills, Forest Road and Autumn Valley, a dust storm on Desert Dusk and snow on Frozen Tundra. There are five modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy, and **Free drive**: no clock, no records, no rivals.
+Drive along a sunset road with bends and hills. Pick a race type, course, car and colour in the start steps, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills, Forest Road and Autumn Valley, a dust storm on Desert Dusk and snow on Frozen Tundra. There are seven modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, **Drift**, where you slide a dedicated drift loop for points, the **Sunset Cup**, a linked four-round series with a trophy, the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy, and **Free drive**: no clock, no records, no rivals.
 
 ## Courses
 
 There are five courses: **Sunset Hills**, **Desert Dusk**, **Forest Road**, **Frozen Tundra** and **Autumn Valley**. Pick one on the **Course** step of the start menu. The game remembers your last course. All five courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
+
+Drift mode has its own five **drift loops**, one for each zone: **Sunset Hills Drift**, **Desert Dusk Drift**, **Forest Road Drift**, **Frozen Tundra Drift** and **Autumn Valley Drift**. Each is a closed circuit of linked bends with only a short straight at the start line, gentle hills and no side roads. Pick one on the Course step in Drift mode (the other modes never show them); the game remembers your drift loop. Drift loops share the zone look, sky, weather and scenery of their zone.
 
 - **Sunset Hills:** the green course. Six bends, five hills, five **60** speed signs and three junctions.
 - **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. Eight bends, six hills, four **60** speed signs and three junctions. The sky turns deep rose and amber.
@@ -29,7 +31,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Gas:** hold ↑ or W (or SPACE). Touch: **GAS**.
 - **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel. In Options, **Touch steering** can change touch steering to drag on the steering half of the screen or tilt the phone, and **Left-handed layout** swaps the wheel and the pedals.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
-- **Handbrake (drift):** hold SHIFT (left or right). Touch: **DRIFT**, above the brake. It locks the rear wheels: the car loses speed and grips less, so the tail slides out. Release it to grip again.
+- **Drift:** in Drift mode only, hold SHIFT (left or right), pad RB, or touch **DRIFT** above the brake to kick the tail out. Keep your speed in the band to hold the slide; let go to straighten up. The DRIFT button is hidden and Shift or RB does nothing in the other modes.
 - **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown and a short tip under the numbers.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
@@ -37,7 +39,7 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving. The game asks **End this run?** first, so a wrong tap does not end the run. Tap **Keep driving** to stay on the road, or **End run** to go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
-- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, RB is the handbrake, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
+- **Gamepad:** connect a standard gamepad and press a button. The left stick or D-pad steers, RT or A is gas, LT, B or X is brake, RB is the drift button in Drift mode, Start begins a run, pauses or resumes one, and Y changes the camera view. Menus use the D-pad as below.
 
 ## Cars
 
@@ -61,7 +63,6 @@ Pick a mode at the start menu.
 Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed steps: two striped posts and a **CHECKPOINT** banner. The start-line gate stays hidden at the start, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
 - **Faster traffic:** three cars drive faster than the rest and pass slower cars; slower cars move over for them, or ease off when boxed in.
-- **Drift bonus:** each half second you hold a slide at speed (with the handbrake or a hard bend) adds 0.3 seconds to the clock, with a blue **Drift +0.3s** toast.
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road; its type depends on the course.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
 - The end card shows gates, distance and your best results. Choose **Drive again** or **Change car**.
@@ -76,12 +77,22 @@ Race three computer rivals over 2 laps, from day into night. You start on the ba
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th, the bar fills toward the finish gate, and the row below shows all four cars in order. The right pill shows the lap.
 - **Finish card:** shows your place, your time, and your best place and best time. Choose **Race again** or **Change car**.
 
+### Drift
+
+Drift has its own five closed loops, one per zone, with no traffic, rivals or ghost. Pick a drift loop, car and colour, then slide the bends for drift points over 2 laps from day into night. Score run, Sprint, GT Race, the Cup, the Daily and Free drive have no drift button and no drift rewards.
+
+- **Start a drift:** hold **DRIFT** (Shift, pad RB or the DRIFT touch button) in a bend while the car is moving at 64 km/h or more. The tail kicks out and the car body swings into the slide; steer into the bend to hold the line.
+- **Speed band:** the drift holds while the button is held and the speed stays between 64 and 136 km/h. The top pill shows the lap (`1/2`), your speed out of 136 and a bar with the band in gold; the fill turns grey below the band and red above it.
+- **Points:** while drifting in the band you earn drift points every second, more near the middle of the band. The **Drift** pill shows your live total.
+- **Too slow (under 64 km/h) or letting go:** the car straightens up, the drift ends and its points stay on your score, with a blue **Drift +N** toast.
+- **Too fast (over 136 km/h):** the car spins out in a full 360° over about a second, the drift ends and the points from that drift are lost, with a **Spin out! -N pts** toast. The pedals do nothing until the spin ends. Let go of the button and press it again to start a new drift.
+- **Laps and bests:** the end card shows drift points, distance, best drift and best distance. Best drift and best distance are saved for each drift loop (not per car), shown on the HUD and in the start menu. Drift bests give no medals, XP or ghosts. In the menu, the Course step lists the five drift loops, the medal box is hidden and the line above the car list shows the drift best for the loop.
+
 ### Score run
 
 Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 - The timer counts down at the top of the screen. It turns red in the last 10 seconds.
-- **Drift points:** each half second you hold a slide at speed (with the handbrake or a hard bend) adds 22 to 36 points, with a blue **Drift +N** toast. A deeper slide pays more. Drift points add to your score and goal bar, and do not change the combo. The Daily challenge uses the same rules, so drifts score there too.
 - The goal bar fills as your score gets closer to 1,000 points. When you reach the goal, the bar turns green and a toast says **Goal reached!** Keep driving to add more points until the timer runs out.
 - The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
 - When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
@@ -123,7 +134,7 @@ In Sprint and Score run, a see-through car drives your best run beside you. It s
 
 The top panel shows your gap to the ghost in metres, for example **Ghost Ahead 24 m** or **Ghost Behind 8 m**, and **Even** when level.
 
-Each car keeps its own ghost for each mode and course. When a run sets a new best (gates or distance in Sprint, score or distance in Score run), that run becomes the ghost for your next run, saved in the browser. GT Race and the Daily challenge have no ghost.
+Each car keeps its own ghost for each mode and course. When a run sets a new best (gates or distance in Sprint, score or distance in Score run), that run becomes the ghost for your next run, saved in the browser. GT Race, Drift and the Daily challenge have no ghost.
 
 ## Medals and unlocks
 
@@ -165,7 +176,7 @@ There are two wallets, shown on the Personalise screen:
 
 Car and colour unlocks still count all medals won, so spending medals on parts never closes a car or colour. The Daily challenge locks the car and colour of the day; personalise parts still apply to the car you drive.
 
-The backup code (version 7) carries your owned parts, looks and spends, plus your Sunset Cup progress and the Autumn Valley records; Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
+The backup code (version 8) carries your owned parts, looks and spends, plus your Sunset Cup progress, the Autumn Valley records and your drift bests; Reset progress clears them too. Codes from before version 5 still load and start with the standard look, and codes from before version 8 start with no drift bests.
 
 ## Driver level and badges
 
@@ -175,9 +186,9 @@ The menu bar shows level, rank and XP. Tap it to open the driver card with your 
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, codes from before version 6 start a fresh Sunset Cup, and codes from before version 7 start with empty Autumn Valley records. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Drift mode keeps a best drift score and distance for each of the five drift loops. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, codes from before version 6 start a fresh Sunset Cup, codes from before version 7 start with empty Autumn Valley records, and codes from before version 8 start with no drift bests. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
-The game remembers your last mode, course, car, colour and camera view for the next run. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; your own pick is kept for other modes.
+The game remembers your last mode, course, drift loop, car, colour and camera view for the next run. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; in Drift, it shows the drift loops; your own picks are kept for other modes.
 
 ## Pause and options
 
@@ -193,7 +204,7 @@ The game remembers your last mode, course, car, colour and camera view for the n
   - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** sets how loud the music is, 0% to 100%; it starts at 50%.
-  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak, last seven Daily results, custom parts, spent medals and XP, and Sunset Cup rounds, points and best trophy; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, custom parts, the Sunset Cup, ghosts and Daily history too. Ghosts, options and mute are not in the code; level, badges and per-car XP come from bests and medals. The game reloads after a load or reset.
+  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak, last seven Daily results, custom parts, spent medals and XP, Sunset Cup rounds, points and best trophy, and the drift bests; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, custom parts, the Sunset Cup, drift bests, ghosts and Daily history too. Ghosts, options and mute are not in the code; level, badges and per-car XP come from bests and medals. The game reloads after a load or reset.
 
 Options are saved in the browser (local storage) and loaded next time.
 
@@ -219,10 +230,9 @@ Options are saved in the browser (local storage) and loaded next time.
 
 - **Per-car feel:** each body has its own top speed, engine push, braking bite, steering rate, tyre grip and slide. Top speeds are about 184 km/h (Coupe), 192 km/h (GT), 176 km/h (Muscle) and 180 km/h (Roadster); the menu note under each body sums up how it drives.
 - **Steering:** the wheel is analogue: a small push turns gently, full width gives full lock, and arrow keys are always full lock. The car keeps some sideways speed, so it slides a little before taking the line you ask for.
-- **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, while you brake, and with the handbrake on.
-- **Handbrake:** the handbrake locks the rear wheels. They stop turning, the brake lamps glow, and the car loses speed (less than the brake pedal does). With so little rear grip the tail slides out, so the handbrake is the quickest way into a drift. Locked wheels leave dark tyre marks even in a straight line.
-- **Slide:** a hard turn at speed, grass, the brake or the handbrake makes the car slide more. On the road, sliding or locked rear tyres squeal, make smoke and leave dark tyre marks on the road. A slide also scrubs off a little speed.
-- **Drift play:** holding a slide at speed earns points in Score run (and the Daily) and adds a little time in Sprint, every half second of slide. GT Race gives no drift reward. The wheels turn with the road on every run.
+- **Grip:** the tyres grip best at low speed. They grip less at top speed, on the grass beside the road, while you brake, and in a drift.
+- **Drift (Drift mode only):** holding DRIFT above 64 km/h kicks the tail out and eases the car body into the slide. In a drift the tyres grip only a little, the car slides toward the outside of the bend, and the throttle and brake set the pace in the 64–136 km/h band. Over 136 km/h the car spins a full 360°, the pedals cut out and the unbanked drift points are lost. Under 64 km/h, or when you let go, the car straightens up and banks its points. Drifting leaves dark tyre marks, smoke and tyre squeal. In the other modes there is no drift button, Shift and RB do nothing, and natural slides give no reward.
+- **Slide:** a hard turn at speed, grass or the brake makes the car slide more. On the road, sliding tyres squeal, make smoke and leave dark tyre marks on the road. A slide also scrubs off a little speed. The wheels turn with the road on every run.
 - **Ground and barriers:** the ground beside the road and the bend barriers slow the car, but they never hold it at a full stop. You can always steer back onto the road.
 - **Bends:** bends push the car toward the outside. Steer into the bend and start early.
 
@@ -265,7 +275,7 @@ The game makes its own sounds with the Web Audio API; there are no sound files. 
 - **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
-- **Music:** three synthwave loops with kick, snare, hi-hat, bass, arpeggio and pad, plus a lead line on the faster and slower loops. **Cruise** (96 BPM, A minor) plays in the garage, on Sunset Hills, Forest Road and Autumn Valley, and in Free drive. **Drive** (124 BPM, E minor) plays in Sprint and GT Race, and on Desert Dusk in the other modes. **Midnight** (84 BPM, D minor) plays on Frozen Tundra, and on every road once night falls (at dusk 0.58 of the run). A new loop starts on the next bar line, so it never cuts into the middle of a beat. In the garage the loop follows the race type and course picked in the menu. The Music switch and Music level apply to all three.
+- **Music:** three synthwave loops with kick, snare, hi-hat, bass, arpeggio and pad, plus a lead line on the faster and slower loops. **Cruise** (96 BPM, A minor) plays in the garage, on Sunset Hills, Forest Road and Autumn Valley, and in Free drive. **Drive** (124 BPM, E minor) plays in Sprint, GT Race and Drift, and on Desert Dusk (and Desert Dusk Drift) in the other modes. **Midnight** (84 BPM, D minor) plays on Frozen Tundra, and on every road once night falls (at dusk 0.58 of the run). A new loop starts on the next bar line, so it never cuts into the middle of a beat. In the garage the loop follows the race type and course picked in the menu. The Music switch and Music level apply to all three.
 
 Sound starts on the first tap or key press. M or the speaker button mutes; **Sound level**, **Music** and **Music level** set the mix and are saved.
 

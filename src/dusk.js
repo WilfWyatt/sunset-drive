@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { TAU, clamp, mulberry32, activeCourse } from './track.js';
+import { TAU, clamp, mulberry32, activeCourse, zoneOf } from './track.js';
 import { weatherNow } from './weather.js';
 
 /* ------------------------------------------------------------------ */
@@ -550,7 +550,7 @@ export function createDusk(scene, { hemi, sunLight }) {
   // follow the active course. Each course's sky paintings are made on
   // first use and kept for the next switch back.
   function followCourse() {
-    const next = PALETTES[activeCourse().id] || PALETTES.hills;
+    const next = PALETTES[zoneOf(activeCourse().id)] || PALETTES.hills;
     if (next === pal) return;
     pal = next;
     textures = skies(pal);

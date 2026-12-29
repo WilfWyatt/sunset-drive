@@ -1,4 +1,4 @@
-import { TAU, clamp, mulberry32, activeCourse } from './track.js';
+import { TAU, clamp, mulberry32, activeCourse, zoneOf } from './track.js';
 
 /* ------------------------------------------------------------------ */
 /*  Weather: live conditions for the run                               */
@@ -43,20 +43,23 @@ const RAMP = {
   autumn: { start: 0.07, span: 0.3 },
 };
 
+// Drift loops share the weather of their zone, so every lookup goes through
+// the course's zone id.
 export function weatherKind(courseId = activeCourse().id) {
-  return KIND[courseId] || 'rain';
+  return KIND[zoneOf(courseId)] || 'rain';
 }
 
 // The weather ramp runs 0 .. 1 with the dusk value from the game clock.
 export function weatherRamp(dusk, courseId = activeCourse().id) {
-  const r = RAMP[courseId] || RAMP.hills;
+  const r = RAMP[zoneOf(courseId)] || RAMP.hills;
   return clamp((dusk - r.start) / r.span, 0, 1);
 }
 
 // Extra mist that hangs in Forest Road and Autumn Valley before the rain
 // gets heavy.
 export function weatherMist(courseId = activeCourse().id) {
-  return courseId === 'forest' ? 0.22 : courseId === 'autumn' ? 0.18 : 0;
+  const zone = zoneOf(courseId);
+  return zone === 'forest' ? 0.22 : zone === 'autumn' ? 0.18 : 0;
 }
 
 /* ------------------------------------------------------------------ */

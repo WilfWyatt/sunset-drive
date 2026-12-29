@@ -202,13 +202,166 @@ export const COURSES = [
   },
 ];
 
+// Drift loops: one closed loop for each zone, used only by Drift mode. Each
+// loop is a full run of linked bends round the whole track with only a short
+// straight at the start line, gentle hills and no junctions. `zone` names the
+// zone look (terrain, sky, weather and scenery) they share with the main road.
+export const DRIFT_COURSES = [
+  {
+    id: 'drift-hills',
+    zone: 'hills',
+    drift: true,
+    name: 'Sunset Hills Drift',
+    note: 'Drift loop · 9 linked bends',
+    terrain: 'trees',
+    curves: [
+      { start: 70, len: 210, amount: 0.0042 },
+      { start: 290, len: 190, amount: -0.0046 },
+      { start: 490, len: 230, amount: 0.0038 },
+      { start: 730, len: 180, amount: -0.0048 },
+      { start: 920, len: 240, amount: 0.004 },
+      { start: 1170, len: 190, amount: -0.0044 },
+      { start: 1370, len: 230, amount: 0.0044 },
+      { start: 1610, len: 180, amount: -0.0046 },
+      { start: 1800, len: 170, amount: 0.004 },
+    ],
+    hills: [
+      { start: 90, len: 300, amount: 4 },
+      { start: 560, len: 280, amount: -3.5 },
+      { start: 1040, len: 300, amount: 4.5 },
+      { start: 1520, len: 300, amount: -3.5 },
+    ],
+    junctions: [],
+  },
+  {
+    id: 'drift-desert',
+    zone: 'desert',
+    drift: true,
+    name: 'Desert Dusk Drift',
+    note: 'Drift loop · 10 linked bends',
+    terrain: 'desert',
+    curves: [
+      { start: 70, len: 170, amount: 0.0046 },
+      { start: 250, len: 170, amount: -0.0048 },
+      { start: 440, len: 260, amount: 0.0034 },
+      { start: 720, len: 160, amount: -0.0046 },
+      { start: 890, len: 160, amount: 0.0046 },
+      { start: 1070, len: 250, amount: -0.0034 },
+      { start: 1340, len: 170, amount: 0.0048 },
+      { start: 1520, len: 170, amount: -0.0048 },
+      { start: 1710, len: 150, amount: 0.0044 },
+      { start: 1870, len: 100, amount: -0.004 },
+    ],
+    hills: [
+      { start: 80, len: 320, amount: 5 },
+      { start: 640, len: 240, amount: -4 },
+      { start: 1160, len: 300, amount: 5.5 },
+      { start: 1640, len: 260, amount: -3.5 },
+    ],
+    junctions: [],
+  },
+  {
+    id: 'drift-forest',
+    zone: 'forest',
+    drift: true,
+    name: 'Forest Road Drift',
+    note: 'Drift loop · 12 tight bends',
+    terrain: 'forest',
+    curves: [
+      { start: 70, len: 150, amount: 0.0048 },
+      { start: 235, len: 140, amount: -0.005 },
+      { start: 390, len: 150, amount: 0.0048 },
+      { start: 555, len: 140, amount: -0.005 },
+      { start: 710, len: 150, amount: 0.0048 },
+      { start: 875, len: 140, amount: -0.005 },
+      { start: 1030, len: 150, amount: 0.0048 },
+      { start: 1195, len: 140, amount: -0.005 },
+      { start: 1350, len: 150, amount: 0.0048 },
+      { start: 1515, len: 140, amount: -0.005 },
+      { start: 1670, len: 150, amount: 0.0048 },
+      { start: 1835, len: 140, amount: -0.0048 },
+    ],
+    hills: [
+      { start: 80, len: 280, amount: 4.5 },
+      { start: 520, len: 260, amount: -3.5 },
+      { start: 980, len: 300, amount: 5 },
+      { start: 1480, len: 280, amount: -3.5 },
+    ],
+    junctions: [],
+  },
+  {
+    id: 'drift-tundra',
+    zone: 'tundra',
+    drift: true,
+    name: 'Frozen Tundra Drift',
+    note: 'Drift loop · 6 long sweepers',
+    terrain: 'tundra',
+    curves: [
+      { start: 70, len: 300, amount: 0.0038 },
+      { start: 390, len: 300, amount: -0.0038 },
+      { start: 710, len: 280, amount: 0.004 },
+      { start: 1010, len: 300, amount: -0.0038 },
+      { start: 1330, len: 290, amount: 0.004 },
+      { start: 1640, len: 310, amount: -0.0038 },
+    ],
+    hills: [
+      { start: 90, len: 340, amount: 4 },
+      { start: 600, len: 320, amount: -3 },
+      { start: 1200, len: 340, amount: 4 },
+      { start: 1700, len: 240, amount: -2.5 },
+    ],
+    junctions: [],
+  },
+  {
+    id: 'drift-autumn',
+    zone: 'autumn',
+    drift: true,
+    name: 'Autumn Valley Drift',
+    note: 'Drift loop · 9 flowing bends',
+    terrain: 'autumn',
+    curves: [
+      { start: 70, len: 200, amount: 0.004 },
+      { start: 290, len: 140, amount: -0.0048 },
+      { start: 440, len: 220, amount: 0.0038 },
+      { start: 680, len: 200, amount: -0.0042 },
+      { start: 900, len: 140, amount: 0.0048 },
+      { start: 1060, len: 240, amount: -0.0038 },
+      { start: 1320, len: 200, amount: 0.0042 },
+      { start: 1540, len: 150, amount: -0.0046 },
+      { start: 1710, len: 250, amount: 0.0038 },
+    ],
+    hills: [
+      { start: 80, len: 300, amount: 4.5 },
+      { start: 520, len: 260, amount: -3.5 },
+      { start: 1000, len: 300, amount: 5 },
+      { start: 1460, len: 300, amount: -4 },
+    ],
+    junctions: [],
+  },
+];
+
+// The main courses and the drift loops together, for lookups by id.
+const ALL_COURSES = [...COURSES, ...DRIFT_COURSES];
+
 export const DEFAULT_COURSE = COURSES[0].id;
 
 // The course in use. setCourse swaps it; curveAt and elevationAt follow it.
 let active = COURSES[0];
 
 export function courseById(id) {
-  return COURSES.find((c) => c.id === id) || COURSES[0];
+  return ALL_COURSES.find((c) => c.id === id) || COURSES[0];
+}
+
+// The zone a course belongs to: its own id for a main course, or the zone it
+// copies for a drift loop. Sky, weather, ground and scenery key off this.
+export function zoneOf(id) {
+  const c = ALL_COURSES.find((x) => x.id === id);
+  return c ? c.zone || c.id : id;
+}
+
+// The drift loop of one zone.
+export function driftCourseForZone(zone) {
+  return DRIFT_COURSES.find((c) => c.zone === zoneOf(zone)) || DRIFT_COURSES[0];
 }
 
 export function activeCourse() {

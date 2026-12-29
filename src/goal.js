@@ -1,6 +1,7 @@
-import { TRACK_LEN } from './track.js';
+import { TRACK_LEN, DRIFT_COURSES, activeCourse } from './track.js';
 import { DAILY_KEY, dayKey, dayName, recordDailyRun } from './daily.js';
 import { readRaceBest, saveRaceBest } from './racebest.js';
+import { readDriftBests, writeDriftBests } from './driftbest.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
 import { activeMode, levelFor, finishRound, roundInfo, CUP_COUNT, TROPHY_NAMES } from './cup.js';
@@ -16,15 +17,25 @@ export const SPRINT_TIME = 20; // seconds on the clock at the start of a Sprint
 export const SPRINT_GAP = 167; // road units from one checkpoint gate to the next
 export const SPRINT_BONUS = 3; // seconds added at each gate
 export const SPRINT_DUSK = 3300; // road units from day to night in a Sprint
-export const DRIFT_SLIP = 0.35; // slide needed before a drift counts
-export const DRIFT_STEP = 0.5; // seconds of held slide between drift rewards
-export const DRIFT_POINTS = 36; // Score run points per drift step at a light slide
-export const SPRINT_DRIFT_BONUS = 0.3; // seconds added per drift step in Sprint
 
 export const RACE_LAPS = 2; // laps in one GT Race
 export const RACE_GATES_PER_LAP = Math.round(TRACK_LEN / SPRINT_GAP); // 12 gates round the loop
 export const RACE_GATE_COUNT = RACE_GATES_PER_LAP * RACE_LAPS; // gates to the finish
 export const RACE_DIST = RACE_LAPS * TRACK_LEN; // road units from the start to the finish gate
+
+// Drift mode. The speed band is in road units; the HUD shows km/h (×4).
+export const DRIFT_LO = 16; // slowest speed that holds a drift (64 km/h)
+export const DRIFT_HI = 34; // fastest speed before a spin-out (136 km/h)
+export const DRIFT_LAPS = 2; // laps in one Drift run
+export const DRIFT_DIST = DRIFT_LAPS * TRACK_LEN; // road units to the finish
+export const DRIFT_POINTS = 90; // drift points per second in the middle of the band
+export const DRIFT_SPIN = 0.9; // seconds of the 360° spin-out
+export const DRIFT_KICK = 2.4; // sideways kick that throws the tail out at the start
+export const DRIFT_PUSH = 2.0; // outward slide while drifting
+export const DRIFT_GRIP = 0.3; // share of tyre grip left in a drift
+export const DRIFT_DRAG = 5; // extra speed loss per second in a drift
+export const DRIFT_SPIN_DRAG = 16; // extra speed loss per second in a spin-out
+export const DRIFT_YAW = 0.5; // car body angle in a drift, in radians
 
 export const PLACE_NAMES = ['1st', '2nd', '3rd', '4th'];
 export const placeName = (n) => PLACE_NAMES[Math.min(4, Math.max(1, Math.round(n) || 1)) - 1];
@@ -109,6 +120,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   const goalSepEl = document.getElementById('goal-sep');
   const goalTargetEl = document.getElementById('goal-target');
   const hintTailEl = document.getElementById('hint-tail');
+  const hintDriftEl = document.getElementById('hint-drift');
   const goalFillEl = document.getElementById('goal-fill');
   const standingsEl = document.getElementById('standings');
   const comboEl = document.getElementById('combo');
@@ -136,10 +148,13 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
 
   const garage = readGarage();
   const raceBest = readRaceBest();
+  const driftBest = readDriftBests();
+  let driftRec = driftBest[DRIFT_COURSES[0].id]; // bests for the drift loop in this run
   let dailyToday = dayKey();
   let dailyBest = readDailyBest(dailyToday);
   let record = garage[CAR_TYPES[0].id] || emptyRecord(); // bests for the car in this run
   const runStartBest = { score: 0, dist: 0, gates: 0, sdist: 0, dscore: 0, ddist: 0 };
+  const runStartDrift = { best: 0, dist: 0 };
   const runStartMedal = { score: 0, gates: 0, race: 0 };
   const runStartOpen = { cars: {}, colors: {} };
   const runStartRace = { place: 0, time: 0 };
@@ -161,6 +176,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   let lastPlace = '';
   let lastStand = '';
   let lastFree = '';
+  let lastDriftKmh = -1;
+  let lastDriftBand = '';
 
   // A new calendar day starts with a fresh daily best.
   function rollDay() {
@@ -194,7 +211,9 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   }
 
   function saveBest() {
-    saveGarage(garage);
+    // Drift loops are not car records, so a drift run never touches the garage store.
+    if (runMode !== 'drift') saveGarage(garage);
+    writeDriftBests(driftBest);
     try {
       saveRaceBest();
       localStorage.setItem(DAILY_KEY, JSON.stringify({ day: dailyBest.day, score: dailyBest.score, dist: dailyBest.dist }));
@@ -235,6 +254,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   const isSprint = () => runMode === 'sprint';
   const isDaily = () => runMode === 'daily';
   const isFree = () => runMode === 'free';
+  const isDrift = () => runMode === 'drift';
 
   // Cup round result: points, next round and the trophy on the end card.
   function showCupEnd(state, level) {
@@ -280,10 +300,13 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       const race = runMode === 'race';
       const daily = isDaily();
       const free = isFree();
+      const drift = isDrift();
+      driftRec = driftBest[activeCourse().id] || driftBest[DRIFT_COURSES[0].id];
+      runStartDrift.best = driftRec.best;
+      runStartDrift.dist = driftRec.dist;
       state.goalHit = false;
       state.gates = 0;
       state.combo = 0;
-      state.driftT = 0;
       state.raceTime = 0;
       state.racePlace = 0;
       state.raceWinner = '';
@@ -319,13 +342,30 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       lastPlace = '';
       lastStand = '';
       lastFree = '';
+      lastDriftKmh = -1;
+      lastDriftBand = '';
       goalEl.classList.remove('done');
+      goalEl.removeAttribute('data-band');
       goalEl.classList.toggle('sprint', sprint);
       goalEl.classList.toggle('race', race);
       goalEl.classList.toggle('free', free);
+      goalEl.classList.toggle('drift', drift);
       document.body.classList.toggle('free-drive', free);
+      document.body.classList.toggle('drift-run', drift);
       timeValEl.classList.remove('low');
-      if (free) {
+      if (drift) {
+        // Drift mode: no clock, no traffic. The top pill shows the lap and
+        // the speed band; the bar fills with speed and changes colour in the band.
+        state.timeLeft = 0;
+        goalLabelEl.textContent = 'Speed';
+        goalSepEl.hidden = false;
+        goalTargetEl.hidden = false;
+        goalTargetEl.textContent = String(DRIFT_HI * 4);
+        timeValEl.textContent = `1/${DRIFT_LAPS}`;
+        if (scoreLabelEl) scoreLabelEl.textContent = 'Drift';
+        if (hintTailEl) hintTailEl.textContent = `too fast spins you out · stay ${DRIFT_LO * 4}–${DRIFT_HI * 4} km/h`;
+        if (againLabelEl) againLabelEl.textContent = 'Drift again';
+      } else if (free) {
         // Free drive: no clock, goal bar or bests. The top pill shows the
         // distance driven; leaving is through the pause card.
         state.timeLeft = 0;
@@ -355,6 +395,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
         if (hintTailEl) hintTailEl.textContent = sprint ? `drive under each gate for +${SPRINT_BONUS}s` : 'pass traffic close for points';
         if (againLabelEl) againLabelEl.textContent = 'Drive again';
       }
+      if (hintDriftEl) hintDriftEl.hidden = !drift;
     },
 
     // Add points and show the toast. Each overtake or near miss in a row raises
@@ -362,7 +403,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
     // Score run, the first time the goal is reached, it says so. A GT Race
     // gives no score points, so it skips this.
     award(state, points, label, kind, showToast) {
-      if (runMode === 'race' || runMode === 'free') return;
+      if (runMode === 'race' || runMode === 'free' || runMode === 'drift') return;
       state.combo = Math.min(MAX_COMBO, (state.combo || 0) + 1);
       const mult = state.combo;
       const gained = points * mult;
@@ -386,6 +427,31 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
     // Run the clock, the gates and the saved bests while driving. Returns true when the run is over.
     tick(state, dt) {
       if (runMode === 'free') return false;
+      if (runMode === 'drift') {
+        state.driftTime = (state.driftTime || 0) + dt;
+        let changed = false;
+        // Only banked points count as a best: points in a live drift can
+        // still be lost on a spin-out.
+        const banked = Math.max(0, state.score - (state.driftPts || 0));
+        if (banked > driftRec.best) {
+          driftRec.best = banked;
+          changed = true;
+        }
+        const distM = Math.floor(state.dist * M_PER_UNIT);
+        if (distM > driftRec.dist) {
+          driftRec.dist = distM;
+          changed = true;
+        }
+        if (changed && !goalDirty) {
+          goalDirty = true;
+          goalSaveT = 0.35;
+        }
+        if (goalDirty) {
+          goalSaveT -= dt;
+          if (goalSaveT <= 0) flushBest();
+        }
+        return state.dist >= DRIFT_DIST;
+      }
       if (runMode === 'race') {
         state.raceTime += dt;
         const reached = Math.min(RACE_GATE_COUNT, Math.floor(state.dist / SPRINT_GAP));
@@ -398,32 +464,6 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       }
 
       state.timeLeft = Math.max(0, state.timeLeft - dt);
-
-      // Drift play: holding a slide pays out every half second. Score run
-      // (and the Daily, which uses the same rules) gives points; Sprint adds
-      // a little time. A drift does not touch the combo chain.
-      const scoringDrift = runMode === 'goal' || isDaily();
-      if (scoringDrift || isSprint()) {
-        const sliding = state.slip >= DRIFT_SLIP && state.speed > 8;
-        state.driftT = sliding ? (state.driftT || 0) + dt : 0;
-        if (state.driftT >= DRIFT_STEP) {
-          state.driftT -= DRIFT_STEP;
-          if (isSprint()) {
-            state.timeLeft += SPRINT_DRIFT_BONUS;
-            if (toast) toast(`Drift +${SPRINT_DRIFT_BONUS}s`, 'drift');
-          } else {
-            const points = Math.round(DRIFT_POINTS * (0.6 + 0.4 * Math.min(1, Math.max(0, state.slip))));
-            state.score += points;
-            let text = `Drift +${points}`;
-            if (!state.goalHit && state.score >= GOAL_POINTS) {
-              state.goalHit = true;
-              text += ' · Goal reached!';
-              if (onGoal) onGoal();
-            }
-            if (toast) toast(text, 'drift');
-          }
-        }
-      }
 
       let changed = false;
       if (isSprint()) {
@@ -489,7 +529,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
 
     // Draw the goal card: timer, progress (points, next gate or race place) and bests.
     update(state, driving) {
-      const combo = runMode === 'race' || runMode === 'free' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
+      const combo = runMode === 'race' || runMode === 'free' || runMode === 'drift' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
       if (combo !== lastCombo) {
         const grew = combo > lastCombo;
         lastCombo = combo;
@@ -505,6 +545,39 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
           }
         }
       }
+      if (runMode === 'drift') {
+        const lap = Math.min(DRIFT_LAPS, Math.floor(state.dist / TRACK_LEN) + 1);
+        const lapTxt = `${lap}/${DRIFT_LAPS}`;
+        if (lapTxt !== lastTime) {
+          timeValEl.textContent = lapTxt;
+          lastTime = lapTxt;
+        }
+        // Speed band: slow below DRIFT_LO, good inside the band, fast above
+        // DRIFT_HI, and spin while the 360° spin-out plays.
+        const kmh = Math.round(state.speed * 4);
+        const band = state.spinT > 0 ? 'spin' : state.speed < DRIFT_LO ? 'slow' : state.speed > DRIFT_HI ? 'fast' : 'good';
+        if (kmh !== lastDriftKmh || band !== lastDriftBand) {
+          goalValEl.textContent = String(kmh);
+          goalEl.dataset.band = band;
+          lastDriftKmh = kmh;
+          lastDriftBand = band;
+        }
+        const fillPct = Math.round(Math.min(1, Math.max(0, state.speed / (DRIFT_HI * 1.15))) * 100);
+        if (fillPct !== lastFill) {
+          goalFillEl.style.width = `${fillPct}%`;
+          lastFill = fillPct;
+        }
+        if (driftRec.best !== lastBestScore) {
+          bestScoreValEl.textContent = String(driftRec.best);
+          lastBestScore = driftRec.best;
+        }
+        if (driftRec.dist !== lastBestDist) {
+          bestDistValEl.textContent = formatDist(driftRec.dist);
+          lastBestDist = driftRec.dist;
+        }
+        return;
+      }
+
       if (runMode === 'race') {
         const time = formatRaceTime(state.raceTime);
         if (time !== lastTime) {
@@ -609,6 +682,31 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       const sprint = isSprint();
       const cupRound = state.mode === 'cup';
       if (endStreakEl) endStreakEl.hidden = true;
+
+      if (runMode === 'drift') {
+        const dr = driftRec;
+        if (state.score > dr.best) dr.best = state.score;
+        if (distM > dr.dist) dr.dist = distM;
+        newBest = dr.best > runStartDrift.best || dr.dist > runStartDrift.dist;
+        saveBest();
+        if (endKickerEl) endKickerEl.textContent = `Drift · ${activeCourse().name}`;
+        endTitleEl.textContent = newBest ? 'New drift best!' : 'Drift run over';
+        endTitleEl.classList.toggle('done', newBest);
+        endNoteEl.textContent = `You scored ${state.score} drift ${state.score === 1 ? 'point' : 'points'} over ${DRIFT_LAPS} laps.`;
+        endScoreEl.textContent = String(state.score);
+        endDistEl.textContent = formatDist(distM);
+        endBestScoreEl.textContent = String(dr.best);
+        endBestDistEl.textContent = formatDist(dr.dist);
+        ['Drift points', 'Distance', 'Best drift', 'Best distance'].forEach((text, i) => {
+          if (statLabelEls[i]) statLabelEls[i].textContent = text;
+        });
+        if (endMedalEl) endMedalEl.hidden = true;
+        if (copyBtn) copyBtn.hidden = true;
+        endNewEl.hidden = !newBest;
+        endEl.hidden = false;
+        againBtn.focus({ preventScroll: true });
+        return newBest;
+      }
 
       if (race) {
         const place = Math.min(4, Math.max(1, Math.round(state.racePlace) || 4));

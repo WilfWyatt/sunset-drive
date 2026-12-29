@@ -17,6 +17,7 @@ import {
   ys,
   activeCourse,
   computeSamples,
+  zoneOf,
 } from './track.js';
 import { buildJunctions } from './junctions.js';
 import { buildScenery } from './scenery.js';
@@ -384,8 +385,9 @@ function buildGround(scene, renderer) {
   // Grass for Sunset Hills, sand for Desert Dusk, forest floor for Forest
   // Road, snow for Frozen Tundra and leaf litter for Autumn Valley.
   function setCourse(id) {
+    const zone = zoneOf(id);
     const tex =
-      id === 'desert' ? sandTex : id === 'forest' ? forestTex : id === 'tundra' ? snowTex : id === 'autumn' ? autumnTex : grassTex;
+      zone === 'desert' ? sandTex : zone === 'forest' ? forestTex : zone === 'tundra' ? snowTex : zone === 'autumn' ? autumnTex : grassTex;
     if (groundMat.map !== tex) {
       groundMat.map = tex;
       groundMat.needsUpdate = true;

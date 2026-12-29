@@ -78,15 +78,19 @@ function data() {
 // raceBest.place and raceBest.time for the road in use.
 export function readRaceBest() {
   data();
+  // Drift loops have no GT Race record, so while one is active the view reads
+  // and writes a scratch record that is never saved.
+  const scratch = { place: 0, time: 0 };
+  const cur = () => data()[activeCourse().id] || scratch;
   return new Proxy(
     {},
     {
       get(_target, prop) {
         if (prop === 'toJSON') return () => data();
-        return data()[activeCourse().id][prop];
+        return cur()[prop];
       },
       set(_target, prop, value) {
-        data()[activeCourse().id][prop] = value;
+        cur()[prop] = value;
         return true;
       },
       ownKeys() {
@@ -97,7 +101,7 @@ export function readRaceBest() {
         return {
           configurable: true,
           enumerable: true,
-          value: data()[activeCourse().id][prop],
+          value: cur()[prop],
         };
       },
     }

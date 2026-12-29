@@ -664,6 +664,7 @@ export function buildTraffic(scene, env) {
     side: THREE.DoubleSide,
   });
   let beamsOn = false;
+  let shown = true;
 
   for (let laneIdx = 0; laneIdx < LANES.length; laneIdx++) {
     for (let i = 0; i < PER_LANE; i++) {
@@ -783,7 +784,16 @@ export function buildTraffic(scene, env) {
       }
     },
 
+    // Show or hide every traffic car. Drift loops are closed to traffic.
+    setVisible(on) {
+      shown = Boolean(on);
+      if (!shown) {
+        for (const t of cars) t.root.visible = false;
+      }
+    },
+
     place(playerPos) {
+      if (!shown) return;
       const baseY = elevationAt(playerPos);
       for (const t of cars) {
         const d = mod(t.s - playerPos, TRACK_LEN);

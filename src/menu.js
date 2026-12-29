@@ -2,8 +2,9 @@ import './menu.css';
 import './medals.css';
 import { setupShell } from './shell.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
-import { COURSES, DEFAULT_COURSE, setCourse } from './track.js';
-import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS } from './goal.js';
+import { COURSES, DRIFT_COURSES, DEFAULT_COURSE, setCourse, zoneOf } from './track.js';
+import { RUN_TIME, GOAL_POINTS, SPRINT_TIME, SPRINT_BONUS, RACE_LAPS, DRIFT_LAPS, DRIFT_LO, DRIFT_HI } from './goal.js';
+import { readDriftBests, emptyDriftRecord } from './driftbest.js';
 import { dayKey, dayName, dailyRide } from './daily.js';
 import { paintTitle, paintModeArt, paintCourseArt } from './menuart.js';
 import { playMenuSound } from './sound.js';
@@ -38,6 +39,12 @@ const MODES = [
     line: `Pick a body and a colour. Race three rivals over ${RACE_LAPS} laps. First to the finish gate wins.`,
   },
   {
+    id: 'drift',
+    name: 'Drift',
+    note: `${DRIFT_LAPS} laps · slide for points`,
+    line: `Drift: pick one of the five drift loops. Hold DRIFT in a bend to kick the tail out. Keep your speed in the band (${DRIFT_LO * 4}–${DRIFT_HI * 4} km/h): too fast spins you out and loses the drift points, too slow straightens you up. Best drift points are saved for each loop.`,
+  },
+  {
     id: 'cup',
     name: 'Sunset Cup',
     note: `${CUP_COUNT} rounds · trophy`,
@@ -61,10 +68,16 @@ const MODES = [
 const STEPS = ['title', 'mode', 'course', 'car', 'style'];
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
 
-// Read the last mode, course, car type and colour chosen. Bad or blocked
-// storage falls back to the first choice in each list.
+// The drift loop of the same zone as a main course: the default drift pick.
+function driftFor(courseId) {
+  const zone = zoneOf(courseId);
+  return (DRIFT_COURSES.find((c) => c.zone === zone) || DRIFT_COURSES[0]).id;
+}
+
+// Read the last mode, course, drift loop, car type and colour chosen. Bad
+// or blocked storage falls back to the first choice in each list.
 export function readPick() {
-  const pick = { mode: MODES[0].id, type: CAR_TYPES[0].id, color: 0, course: DEFAULT_COURSE };
+  const pick = { mode: MODES[0].id, type: CAR_TYPES[0].id, color: 0, course: DEFAULT_COURSE, drift: DRIFT_COURSES[0].id };
   try {
     const saved = JSON.parse(localStorage.getItem(PICK_KEY) || 'null');
     if (saved && MODES.some((m) => m.id === saved.mode)) pick.mode = saved.mode;
@@ -73,17 +86,20 @@ export function readPick() {
       pick.color = saved.color;
     }
     if (saved && COURSES.some((c) => c.id === saved.course)) pick.course = saved.course;
+    pick.drift = driftFor(pick.course);
+    if (saved && DRIFT_COURSES.some((c) => c.id === saved.drift)) pick.drift = saved.drift;
   } catch {
     /* The menu still works without storage. */
   }
   return pick;
 }
 
-// `course` is the player's own course pick. In Daily the course is fixed for
-// the day, so the saved pick stays on the course the player chose themselves.
-function savePick(state, course) {
+// `course` and `drift` are the player's own picks: a main course and a drift
+// loop. In Daily and the Cup the course is fixed, so the saved picks stay on
+// the ones the player chose themselves.
+function savePick(state, course, drift) {
   try {
-    localStorage.setItem(PICK_KEY, JSON.stringify({ mode: state.mode, type: state.type, color: state.color, course }));
+    localStorage.setItem(PICK_KEY, JSON.stringify({ mode: state.mode, type: state.type, color: state.color, course, drift }));
   } catch {
     /* The menu still works without storage. */
   }
@@ -150,11 +166,15 @@ export function createMenu({ state, car, onStart, onLayout }) {
   let garage = readGarage();
   let locked = false; // true while the daily car, colour and course are fixed
   let cupLock = false; // true while the Sunset Cup fixes the course of the next round
-  let chosenCourse = readPick().course; // the player's own course pick
+  const savedPick = readPick();
+  let chosenCourse = savedPick.course; // the player's own main course pick
+  let chosenDrift = savedPick.drift; // the player's own drift loop pick
+  const allCourses = [...COURSES, ...DRIFT_COURSES];
 
   const recordOf = (id) => garage[id] || emptyRecord();
   const carName = (id) => (CAR_TYPES.find((t) => t.id === id) || CAR_TYPES[0]).name;
-  const courseName = (id) => (COURSES.find((c) => c.id === id) || COURSES[0]).name;
+  const findCourse = (id) => allCourses.find((c) => c.id === id) || COURSES[0];
+  const courseName = (id) => findCourse(id).name;
   const openColor = (type) => {
     const i = CAR_COLORS.findIndex((c, n) => colorOpen(garage, type, n));
     return i >= 0 ? i : 0;
@@ -271,7 +291,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   // The note line on each screen follows the chosen mode, course and daily
   // lock state.
   function syncNotes() {
-    const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
+    const course = findCourse(state.course);
     setNote('mode', modeNote());
     if (locked) {
       setNote('course', `Daily: today's course is fixed to ${course.name}. ${course.note}.`);
@@ -280,6 +300,10 @@ export function createMenu({ state, car, onStart, onLayout }) {
       setNote('course', cup.round >= CUP_COUNT
         ? `Sunset Cup complete. A new cup starts on ${courseName(roundInfo(0).course)}. ${course.note}.`
         : `Sunset Cup: round ${cup.round + 1} of ${CUP_COUNT} is on ${course.name}. ${course.note}.`);
+    } else if (course.drift) {
+      const rec = readDriftBests()[course.id] || emptyDriftRecord();
+      const best = rec.best > 0 ? `Best drift ${rec.best} pts.` : 'No drift best yet.';
+      setNote('course', `${course.name}: ${course.note}. ${best}`);
     } else {
       setNote('course', `${course.name}: ${course.note}.`);
     }
@@ -326,6 +350,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   // Paint the medal counts, the lock state and the bests for the chosen car.
   function paintGarage() {
     const total = totalMedals(garage);
+    const driftMode = state.mode === 'drift';
     for (const btn of typeBtns) {
       const id = btn.dataset.type;
       const open = carOpen(garage, id);
@@ -337,10 +362,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
       if (carLock) {
         const need = carNeeds(id);
         metaFor[id].textContent = `Needs ${need} ${need === 1 ? 'medal' : 'medals'}`;
+      } else if (driftMode) {
+        metaFor[id].textContent = `Medals ${carTotalMedals(id)} total`;
       } else {
         metaFor[id].textContent = `Medals ${onCourse}/${MEDALS_PER_CAR}`;
       }
-      metaFor[id].title = `${courseName(state.course)}: ${onCourse}/${MEDALS_PER_CAR} medals · ${carTotalMedals(id)}/${MEDALS_PER_CAR * COURSES.length} total`;
+      metaFor[id].title = driftMode
+        ? `${carName(id)}: ${carTotalMedals(id)} medals in total`
+        : `${courseName(state.course)}: ${onCourse}/${MEDALS_PER_CAR} medals · ${carTotalMedals(id)}/${MEDALS_PER_CAR * COURSES.length} total`;
     }
     colorBtns.forEach((btn, i) => {
       const name = CAR_COLORS[i].name;
@@ -358,17 +387,26 @@ export function createMenu({ state, car, onStart, onLayout }) {
         btn.setAttribute('aria-label', name);
       }
     });
-    // The daily challenge locks the course to today's road; the cup locks
-    // it to the course of the next round.
+    // The Course step shows the drift loops in Drift mode and the main
+    // courses otherwise. The daily challenge locks the course to today's
+    // road; the cup locks it to the course of the next round.
     for (const btn of courseBtns) {
-      btn.disabled = locked || cupLock;
-      btn.setAttribute('aria-disabled', String(locked || cupLock));
+      const isDriftCard = btn.dataset.drift === 'true';
+      btn.hidden = isDriftCard !== driftMode;
+      btn.disabled = !btn.hidden && (locked || cupLock);
+      btn.setAttribute('aria-disabled', String(btn.disabled));
     }
     const r = recordOf(state.type);
     paintMedals(r);
     if (carBestEl) {
-      carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
-      carBestEl.title = `Best on ${courseName(state.course)}`;
+      if (driftMode) {
+        const rec = readDriftBests()[state.course] || emptyDriftRecord();
+        carBestEl.textContent = `Drift best ${rec.best} pts`;
+        carBestEl.title = `Best drift on ${courseName(state.course)}`;
+      } else {
+        carBestEl.textContent = `Score ${r.score} · Sprint ${r.gates}`;
+        carBestEl.title = `Best on ${courseName(state.course)}`;
+      }
     }
     return total;
   }
@@ -378,6 +416,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
     garage = readGarage();
     const daily = state.mode === 'daily';
     const cupMode = state.mode === 'cup';
+    const driftMode = state.mode === 'drift';
     locked = daily;
     cupLock = cupMode;
     if (daily) {
@@ -392,16 +431,18 @@ export function createMenu({ state, car, onStart, onLayout }) {
       state.course = roundInfo(state.cupRound).course;
     } else {
       fixPick();
-      state.course = chosenCourse;
+      // Drift mode drives the drift loops; the other modes drive the main roads.
+      state.course = driftMode ? chosenDrift : chosenCourse;
     }
     // The track, world, scenery, sky and ghost all follow the active course.
     setCourse(state.course);
+    menuEl.dataset.mode = state.mode;
     syncPickers();
     paintGarage();
-    savePick(state, chosenCourse);
+    savePick(state, chosenCourse, chosenDrift);
     syncNotes();
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
-    const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
+    const course = findCourse(state.course);
     const cup = cupMode ? readCup() : null;
     const cupDoneNow = Boolean(cup && cup.round >= CUP_COUNT);
     if (runSummaryEl) {
@@ -414,11 +455,13 @@ export function createMenu({ state, car, onStart, onLayout }) {
         ? 'Start race'
         : mode.id === 'free'
           ? 'Start free drive'
-          : daily
-            ? 'Start daily'
-            : cupMode
-              ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
-              : 'Start drive';
+          : mode.id === 'drift'
+            ? 'Start drift'
+            : daily
+              ? 'Start daily'
+              : cupMode
+                ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
+                : 'Start drive';
     }
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
@@ -551,9 +594,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
   function pickCourse(id) {
     playMenuSound('pick');
     if (locked || cupLock) return;
-    const course = COURSES.find((c) => c.id === id);
-    if (!course) return;
-    chosenCourse = course.id;
+    const course = findCourse(id);
+    // Only the list shown on the Course step can be picked: the drift loops
+    // in Drift mode, the main courses in every other mode.
+    if (!course || Boolean(course.drift) !== (state.mode === 'drift')) return;
+    if (course.drift) chosenDrift = course.id;
+    else chosenCourse = course.id;
     state.course = course.id;
     syncAll();
   }
@@ -615,12 +661,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
     modesEl.appendChild(btn);
   }
 
-  // Course cards.
-  for (const course of COURSES) {
+  // Course cards: the five main courses and the five drift loops. Hidden
+  // ones are shown only on the Course step of the matching mode.
+  for (const course of allCourses) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'art-card course-btn';
     btn.dataset.course = course.id;
+    btn.dataset.drift = String(Boolean(course.drift));
     btn.title = course.note;
     btn.setAttribute('aria-label', `${course.name}: ${course.note}`);
     btn.setAttribute('aria-pressed', 'false');
