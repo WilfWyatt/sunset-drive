@@ -355,6 +355,49 @@ function junctionSign(kind) {
   });
 }
 
+// Round hay bale with banded straw and dark twine rings, for Autumn Valley.
+function hayBale() {
+  const W = 34;
+  const H = 20;
+  return spriteTexture(W, H, (g) => {
+    const inside = (x, y) => {
+      const dx = (x + 0.5 - W / 2) / (W / 2 - 1);
+      const dy = (y + 0.5 - H / 2) / (H / 2 - 1);
+      return dx * dx + dy * dy <= 1;
+    };
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        if (!inside(x, y)) continue;
+        const edge = !inside(x - 1, y) || !inside(x + 1, y) || !inside(x, y - 1) || !inside(x, y + 1);
+        const twine = x === 8 || x === 9 || x === 24 || x === 25;
+        const tone = y < 6 ? '#f0cf6a' : y > 13 ? '#b98a34' : '#dcae4a';
+        pixel(g, x, y, edge ? '#5c421c' : twine ? '#8a6428' : tone);
+      }
+    }
+  });
+}
+
+// Small pumpkin with ribs and a green stem, for Autumn Valley.
+function pumpkin() {
+  const W = 16;
+  const H = 13;
+  return spriteTexture(W, H, (g) => {
+    for (let y = 0; y < H; y++) {
+      for (let x = 0; x < W; x++) {
+        const dx = (x + 0.5 - 8) / 6.6;
+        const dy = (y + 0.5 - 8.2) / (y < 7 ? 5.4 : 4.2);
+        const d = dx * dx + dy * dy;
+        if (d > 1) continue;
+        const edge = d > 0.78 || y === H - 1;
+        const rib = x % 3 === 0;
+        pixel(g, x, y, edge ? '#6e3414' : rib ? '#c8531a' : y < 6 ? '#f28b34' : '#e0702a');
+      }
+    }
+    pixel(g, 7, 1, '#4d6b2a', 2, 3);
+    pixel(g, 5, 1, '#6f8f3a', 2, 2);
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /*  Road signs                                                         */
 /* ------------------------------------------------------------------ */
@@ -483,6 +526,10 @@ export const SPRITE_H = {
   scrub1: 1.3,
   scrub2: 1.3,
   pine3: 9.2,
+  maple1: 6.8,
+  maple2: 7.2,
+  hay1: 1.5,
+  pumpkin1: 0.85,
   fern1: 1.3,
   log1: 1.9,
   stump1: 1.2,
@@ -516,6 +563,8 @@ export function makeSprites() {
   const coldTree = { out: '#293b40', shades: ['#3a4f52', '#4c6462', '#617b74', '#7d978c', '#a5bdb0'] };
   const snowBush = { out: '#4a5a66', shades: ['#8296a4', '#9db1bf', '#b9cbd7', '#d8e5ed', '#f3f8fb'] };
   const rockCold = { out: '#354248', shades: ['#4e5e66', '#66777f', '#82939c', '#a1b2ba', '#c3d2d8'] };
+  const mapleRed = { out: '#5a2416', shades: ['#8a2f1a', '#b33c1e', '#d4501f', '#e8752a', '#f59a3c'] };
+  const mapleGold = { out: '#5c3a18', shades: ['#8a5a1e', '#b37a24', '#d49a2a', '#ecb83c', '#f7d268'] };
   return {
     round1: roundTree(11, green, true),
     round2: roundTree(29, green, false),
@@ -531,6 +580,10 @@ export function makeSprites() {
     scrub1: bush(197, scrubDry),
     scrub2: bush(223, scrubDry),
     pine3: pineTree(211, spruce),
+    maple1: roundTree(251, mapleRed, true),
+    maple2: roundTree(263, mapleGold, false),
+    hay1: hayBale(),
+    pumpkin1: pumpkin(),
     fern1: bush(229, fern),
     log1: logPile(),
     stump1: stump(),

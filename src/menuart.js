@@ -299,6 +299,29 @@ function modeDaily(g, W, H) {
   P(g, 92, 58, 34, 2, '#fffaf2');
 }
 
+function modeFree(g, W, H) {
+  bands(g, W, [[10, '#2f6fb8'], [10, '#4f93d4'], [10, '#8fc8ea'], [8, '#ffe1a8']]);
+  P(g, 0, 38, W, H - 38, '#5f9e4e');
+  // Open road to the horizon, with no gate and no clock.
+  sideRoad(g, 64, 38, H, '#4a5262', '#f4f0e2', '#ffe6a8');
+  // Sun and clouds.
+  disc(g, 104, 16, 9, '#ffe08a');
+  disc(g, 104, 16, 6, '#fff3c2');
+  P(g, 10, 12, 16, 3, '#f3f8fc');
+  P(g, 16, 9, 14, 3, '#f3f8fc');
+  P(g, 40, 20, 10, 2, '#f3f8fc');
+  // Trees along the road.
+  pine(g, 12, 58, 22, '#24553a', '#367448');
+  pine(g, 24, 52, 16, '#24553a', '#367448');
+  pine(g, 112, 56, 20, '#24553a', '#367448');
+  pine(g, 100, 50, 14, '#24553a', '#367448');
+  // Breeze lines to say: no clock, just drive.
+  P(g, 6, 30, 18, 2, '#fffaf2');
+  P(g, 10, 34, 12, 2, '#fffaf2');
+  P(g, 84, 28, 20, 2, '#fffaf2');
+  miniCar(g, 55, 54, '#e12a1c', '#ff8a5c');
+}
+
 export function paintModeArt(canvas, id) {
   const g = ctx(canvas);
   if (!g) return;
@@ -309,7 +332,8 @@ export function paintModeArt(canvas, id) {
   else if (id === 'goal') modeGoal(g, W, H);
   else if (id === 'race') modeRace(g, W, H);
   else if (id === 'cup') modeCup(g, W, H);
-  else modeDaily(g, W, H);
+  else if (id === 'daily') modeDaily(g, W, H);
+  else modeFree(g, W, H);
 }
 
 /* ------------------------------------------------------------------ */
@@ -434,6 +458,42 @@ function courseTundra(g, W, H) {
   courseRoad(g, 80, 52, H, W, '#7f97b0', '#ffffff', '#e8f2fc');
 }
 
+// Round maple tree with amber or red crowns, for the Autumn Valley card.
+function maple(g, x, baseY, h, dark, light) {
+  P(g, x - 1, baseY - 6, 3, 6, '#4a3020');
+  disc(g, x, baseY - h + 7, Math.round(h * 0.32), dark);
+  disc(g, x - Math.round(h * 0.16), baseY - h + 5, Math.round(h * 0.24), light);
+  disc(g, x + Math.round(h * 0.17), baseY - h + 8, Math.round(h * 0.2), dark);
+}
+
+function courseAutumn(g, W, H) {
+  bands(g, W, [[14, '#3f6a9e'], [14, '#7d88b4'], [13, '#d99a86'], [11, '#ffcf8c']]);
+  disc(g, 126, 44, 13, '#ffe6a8');
+  // Rolling amber valley walls.
+  tri(g, -20, 56, 40, 34, 100, 56, '#c78a4c');
+  tri(g, 72, 56, 128, 36, 184, 56, '#c78a4c');
+  P(g, 0, 52, W, H - 52, '#a8863f');
+  tri(g, -24, 68, 28, 46, 80, 68, '#987436');
+  tri(g, 90, 68, 136, 46, 186, 68, '#987436');
+  // Rows of maples beside the road.
+  maple(g, 10, 72, 26, '#a8381c', '#e0702a');
+  maple(g, 26, 66, 20, '#b87620', '#f0b040');
+  maple(g, 42, 74, 28, '#a8381c', '#e0702a');
+  maple(g, 56, 66, 17, '#b87620', '#f0b040');
+  maple(g, 148, 72, 26, '#a8381c', '#e0702a');
+  maple(g, 134, 66, 20, '#b87620', '#f0b040');
+  maple(g, 120, 72, 24, '#a8381c', '#e0702a');
+  maple(g, 108, 64, 15, '#b87620', '#f0b040');
+  // A hay bale and fallen leaves.
+  P(g, 64, 84, 13, 7, '#e0b44c');
+  P(g, 66, 84, 2, 7, '#8a6428');
+  P(g, 73, 84, 2, 7, '#8a6428');
+  for (const [x, y, c] of [[14, 16, '#e88532'], [48, 26, '#d4622a'], [92, 14, '#f2b84c'], [146, 30, '#d4622a'], [106, 24, '#e88532'], [70, 10, '#c0471f']]) {
+    P(g, x, y, 2, 2, c);
+  }
+  courseRoad(g, 80, 52, H, W, '#5a5a60', '#f4f0e2', '#ffe6a8');
+}
+
 export function paintCourseArt(canvas, id) {
   const g = ctx(canvas);
   if (!g) return;
@@ -443,6 +503,7 @@ export function paintCourseArt(canvas, id) {
   if (id === 'desert') courseDesert(g, W, H);
   else if (id === 'forest') courseForest(g, W, H);
   else if (id === 'tundra') courseTundra(g, W, H);
+  else if (id === 'autumn') courseAutumn(g, W, H);
   else courseHills(g, W, H);
 }
 

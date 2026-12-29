@@ -5,7 +5,8 @@ import { TAU, clamp, mulberry32, activeCourse } from './track.js';
 /* ------------------------------------------------------------------ */
 
 // Each course has its own weather: rain on Sunset Hills, a dust storm on
-// Desert Dusk, rain and low mist on Forest Road, and snow on Frozen Tundra.
+// Desert Dusk, rain and low mist on Forest Road and Autumn Valley, and snow
+// on Frozen Tundra.
 // `rain.update` steps this state every frame; the other modules read the
 // live values so the sky, haze, road, lights and particles all agree.
 //
@@ -31,7 +32,7 @@ export function weatherNow() {
   return weather;
 }
 
-const KIND = { hills: 'rain', desert: 'dust', forest: 'rain', tundra: 'snow' };
+const KIND = { hills: 'rain', desert: 'dust', forest: 'rain', tundra: 'snow', autumn: 'rain' };
 
 // Dusk value where the weather starts and the dusk span to full strength.
 const RAMP = {
@@ -39,6 +40,7 @@ const RAMP = {
   desert: { start: 0.1, span: 0.32 },
   forest: { start: 0.06, span: 0.3 },
   tundra: { start: 0.08, span: 0.3 },
+  autumn: { start: 0.07, span: 0.3 },
 };
 
 export function weatherKind(courseId = activeCourse().id) {
@@ -51,9 +53,10 @@ export function weatherRamp(dusk, courseId = activeCourse().id) {
   return clamp((dusk - r.start) / r.span, 0, 1);
 }
 
-// Extra mist that hangs in Forest Road before the rain gets heavy.
+// Extra mist that hangs in Forest Road and Autumn Valley before the rain
+// gets heavy.
 export function weatherMist(courseId = activeCourse().id) {
-  return courseId === 'forest' ? 0.22 : 0;
+  return courseId === 'forest' ? 0.22 : courseId === 'autumn' ? 0.18 : 0;
 }
 
 /* ------------------------------------------------------------------ */

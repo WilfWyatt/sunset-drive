@@ -256,6 +256,63 @@ function makeTundraTexture() {
   return t;
 }
 
+// Autumn Valley floor: dry gold-green grass under fallen maple leaves,
+// twigs and pale seed heads.
+function makeAutumnTexture() {
+  const S = 32;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9a8a4a';
+  g.fillRect(0, 0, S, S);
+  const r = mulberry32(8383);
+  const put = (x, y, col) => {
+    g.fillStyle = col;
+    g.fillRect(mod(x, S), mod(y, S), 1, 1);
+  };
+  // Dry grass patches.
+  for (let i = 0; i < 9; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const col = r() < 0.5 ? '#a69654' : '#8a7a40';
+    put(x, y, col);
+    put(x + 1, y, col);
+    put(x + 2, y, col);
+    put(x, y + 1, col);
+    put(x + 1, y + 1, col);
+  }
+  // Fallen leaves in red, orange and gold, a few with a darker centre vein.
+  const leaves = ['#d4622a', '#e88532', '#c0471f', '#f2b84c', '#a83a1e'];
+  for (let i = 0; i < 44; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    const col = leaves[(r() * leaves.length) | 0];
+    put(x, y, col);
+    put(x + 1, y, col);
+    if (r() < 0.4) put(x, y + 1, col);
+    if (r() < 0.25) put(x + 1, y + 1, '#8a3a18');
+  }
+  // Twigs and pale grass blades.
+  for (let i = 0; i < 8; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    put(x, y, '#5f4a26');
+    put(x + 1, y + (r() < 0.5 ? 1 : -1), '#5f4a26');
+  }
+  for (let i = 0; i < 20; i++) {
+    const x = (r() * S) | 0;
+    const y = (r() * S) | 0;
+    put(x, y, r() < 0.5 ? '#b8aa64' : '#7c6f3a');
+    put(x, y - 1, '#c7ba76');
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestMipmapNearestFilter;
+  return t;
+}
+
 function buildGround(scene, renderer) {
   const quadCount = SCOUNT - 1;
   const geo = new THREE.BufferGeometry();
@@ -275,6 +332,7 @@ function buildGround(scene, renderer) {
   const sandTex = makeSandTexture();
   const forestTex = makeForestTexture();
   const snowTex = makeTundraTexture();
+  const autumnTex = makeAutumnTexture();
   const groundMat = new THREE.MeshLambertMaterial({ map: grassTex });
 
   const mesh = new THREE.Mesh(geo, groundMat);
@@ -324,9 +382,10 @@ function buildGround(scene, renderer) {
   }
 
   // Grass for Sunset Hills, sand for Desert Dusk, forest floor for Forest
-  // Road and snow for Frozen Tundra.
+  // Road, snow for Frozen Tundra and leaf litter for Autumn Valley.
   function setCourse(id) {
-    const tex = id === 'desert' ? sandTex : id === 'forest' ? forestTex : id === 'tundra' ? snowTex : grassTex;
+    const tex =
+      id === 'desert' ? sandTex : id === 'forest' ? forestTex : id === 'tundra' ? snowTex : id === 'autumn' ? autumnTex : grassTex;
     if (groundMat.map !== tex) {
       groundMat.map = tex;
       groundMat.needsUpdate = true;

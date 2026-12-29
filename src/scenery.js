@@ -40,10 +40,11 @@ const SPEED_SIGNS = {
   desert: [[64, 1], [672, -1], [1575, -1], [1946, -1]],
   forest: [[62, -1], [735, 1], [1975, 1]],
   tundra: [[62, 1], [900, -1], [1965, 1]],
+  autumn: [[64, 1], [900, -1], [1245, 1], [1946, -1]],
 };
 
 // Fixed seed for the roadside layout of each course.
-const SET_SEEDS = { hills: 51807, desert: 64921, forest: 73311, tundra: 88247 };
+const SET_SEEDS = { hills: 51807, desert: 64921, forest: 73311, tundra: 88247, autumn: 94173 };
 
 // Half the length of the clear strip at a junction mouth: the rounded
 // corners, the side road and a small verge on each side.
@@ -109,6 +110,24 @@ function placeItems(course, r) {
         if (r() < 0.14) {
           add(pick(['round1', 'gold']), s + (r() - 0.5) * 7, side * (edge + 8 + r() * 12), 0.9 + r() * 0.4);
         }
+      } else if (terrain === 'autumn') {
+        // An autumn valley: rows of amber maples and gold trees, ferns and
+        // bushes at the road edge, and hay bales and pumpkins on the verges.
+        if (r() < 0.78) {
+          add(pick(['maple1', 'maple2', 'gold', 'maple1']), s + (r() - 0.5) * 4, side * (edge + 2.4 + r() * 1.9), 0.68 + r() * 0.32);
+        }
+        if (r() < 0.62) {
+          add(pick(['maple1', 'maple2', 'gold', 'round1']), s + 2 + (r() - 0.5) * 5, side * (edge + 5 + r() * 4.6), 0.88 + r() * 0.4);
+        }
+        if (r() < 0.5) {
+          add(pick(['maple2', 'gold', 'maple1', 'round2']), s + (r() - 0.5) * 7, side * (edge + 11 + r() * 18), 1.0 + r() * 0.48);
+        }
+        if (r() < 0.22) {
+          add(pick(['fern1', 'bush1', 'bush2']), s + (r() - 0.5) * 5, side * (edge + 1.6 + r() * 0.8), 0.8 + r() * 0.4);
+        }
+        if (r() < 0.16) {
+          add(pick(['hay1', 'pumpkin1', 'hay1']), s + (r() - 0.5) * 5, side * (edge + 2.8 + r() * 2.2), 0.85 + r() * 0.3);
+        }
       } else if (terrain === 'tundra') {
         // Open snow with marker poles along the road, snow-dusted bushes,
         // cold boulders and small dwarf trees scattered wide over the hills.
@@ -140,7 +159,7 @@ function placeItems(course, r) {
         }
       }
     }
-    s += terrain === 'desert' ? 7 + r() * 7 : terrain === 'forest' ? 4.5 + r() * 4.5 : terrain === 'tundra' ? 6 + r() * 7 : 6 + r() * 6;
+    s += terrain === 'desert' ? 7 + r() * 7 : terrain === 'forest' ? 4.5 + r() * 4.5 : terrain === 'tundra' ? 6 + r() * 7 : terrain === 'autumn' ? 5.5 + r() * 5.5 : 6 + r() * 6;
   }
 
   // Signs on the straights.

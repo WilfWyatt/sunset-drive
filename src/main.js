@@ -66,6 +66,7 @@ const SKID_MIN = 0.2; // slide or lock needed before tyre marks show
 const SKID_EVERY = 0.05; // seconds between tyre mark segments
 const REAR_WHEEL_X = 0.92; // rear wheel offset from the centre line
 const REAR_WHEEL_Z = 2.0; // rear wheel position behind the car
+const FREE_CYCLE = TRACK_LEN * 2; // Free drive: one full day-to-night-to-day loop of road
 
 /* ------------------------------------------------------------------ */
 /*  Renderer, scene, camera                                            */
@@ -759,7 +760,9 @@ function postcardLines() {
           ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}`
           : runMode === 'daily'
             ? `Daily · ${state.score} pts`
-            : `Score run · ${state.score} pts`;
+            : runMode === 'free'
+              ? `Free drive · ${formatKm(state.dist)}`
+              : `Score run · ${state.score} pts`;
       return [`${type.name} · ${colour.name}`, `${cup}${mode} · ${formatKm(state.dist)}`];
     }
   }
@@ -1206,6 +1209,7 @@ function beginDrive() {
   running = true;
   holdScreen(true);
   if (state.mode === 'cup') showToast(`Sunset Cup · Round ${state.cupRound + 1} of ${CUP_COUNT}`, 'pass');
+  else if (activeMode(state) === 'free') showToast('Free drive · no clock', 'pass');
   else if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
   else if (activeMode(state) === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
   goal.hide();
@@ -1532,6 +1536,7 @@ function fastCarsForTraffic() {
 }
 
 function updateTrafficPlay(dt) {
+  const scoring = activeMode(state) !== 'race' && activeMode(state) !== 'free';
   traffic.advance(dt, fastCarsForTraffic());
   for (const t of traffic.cars) {
     const delta = wrapDelta(t.s - state.pos);
@@ -1555,10 +1560,10 @@ function updateTrafficPlay(dt) {
       const gap = lateral - hitW;
       if (gap < NEAR_MISS_GAP) {
         sound.nearMiss();
-        if (activeMode(state) !== 'race') goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
+        if (scoring) goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
       } else {
         sound.pass();
-        if (activeMode(state) !== 'race') goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
+        if (scoring) goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
       }
     }
     t.prevDelta = delta;
@@ -1599,13 +1604,17 @@ function updateScene(t, dt) {
   // The sun drops with the run clock, from day at the start to night at the
   // end. Rain starts a little later and wets the road.
   // Sprint and GT Race tie dusk to distance, so every run goes from day into night.
+  // Free drive has no clock, so the sky cycles day to night and back over
+  // two laps of the road.
   const runMode = activeMode(state);
   state.dusk =
     runMode === 'sprint'
       ? clamp(state.dist / SPRINT_DUSK, 0, 1)
       : runMode === 'race'
         ? clamp(state.dist / RACE_DIST, 0, 1)
-        : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
+        : runMode === 'free'
+          ? 0.5 - 0.5 * Math.cos((TAU * state.dist) / FREE_CYCLE)
+          : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
   // Music follows the mode, course and time of day: the fast loop for Sprint
   // and GT Race or Desert Dusk, the slow loop for Frozen Tundra or once
   // night falls, and the original loop elsewhere. In the garage the clock
@@ -1619,7 +1628,7 @@ function updateScene(t, dt) {
   traffic.setNight(night, wet);
   gates.update(pos, dusk.tint, (runMode === 'sprint' || runMode === 'race') && running && !ended, state.dist, runMode === 'race');
   race.place(pos, night, running && runMode === 'race');
-  ghost.place(pos, running && !ended && runMode !== 'race');
+  ghost.place(pos, running && !ended && runMode !== 'race' && runMode !== 'free');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;

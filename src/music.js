@@ -155,7 +155,8 @@ export const NIGHT_DUSK = 0.58; // dusk level where the midnight loop takes over
 //   - Sprint and GT Race get the fast 'drive' loop.
 //   - Desert Dusk gets 'drive' in the other modes; Frozen Tundra gets the
 //     slow 'midnight' loop.
-//   - Sunset Hills, Forest Road and the garage get 'cruise'.
+//   - Sunset Hills, Forest Road, Autumn Valley, Free drive and the garage
+//     get 'cruise'.
 export function pickTrack({ mode = 'goal', course = 'hills', dusk = 0 } = {}) {
   if (dusk >= NIGHT_DUSK) return 'midnight';
   if (mode === 'race' || mode === 'sprint') return 'drive';

@@ -41,6 +41,7 @@ const BADGES = [
   { id: 'desert', name: 'Desert Explorer', note: 'Set a best on Desert Dusk', test: (s) => s.desertBest },
   { id: 'forest', name: 'Forest Ranger', note: 'Set a best on Forest Road', test: (s) => s.forestBest },
   { id: 'tundra', name: 'Tundra Trekker', note: 'Set a best on Frozen Tundra', test: (s) => s.tundraBest },
+  { id: 'autumn', name: 'Autumn Explorer', note: 'Set a best on Autumn Valley', test: (s) => s.autumnBest },
   { id: 'garage', name: 'Full Garage', note: 'Open all four cars', test: (s) => s.carsOpen >= CAR_TYPES.length },
   { id: 'medals', name: 'Medal Collector', note: 'Win 20 medals in total', test: (s) => s.medals >= 20 },
   { id: 'cup', name: 'Cup Champion', note: 'Win a Gold trophy in the Sunset Cup', test: (s) => s.cupTrophy >= 3 },
@@ -94,6 +95,7 @@ export function readDriverProgress() {
     desertBest: false,
     forestBest: false,
     tundraBest: false,
+    autumnBest: false,
   };
   const carMedalTotals = {};
   for (const t of CAR_TYPES) {
@@ -121,6 +123,7 @@ export function readDriverProgress() {
       if (c.id === 'desert' && hasBest) s.desertBest = true;
       if (c.id === 'forest' && hasBest) s.forestBest = true;
       if (c.id === 'tundra' && hasBest) s.tundraBest = true;
+      if (c.id === 'autumn' && hasBest) s.autumnBest = true;
     }
     carMedalTotals[t.id] = carTotal;
   }
@@ -322,7 +325,7 @@ export function setupShell({ onCupReset } = {}) {
         const name = TROPHY_NAMES[p.cupTrophy] || TROPHY_NAMES[1];
         text = `Cup complete! ${name} with ${p.cupTotal} points. Best cup: ${p.cupBest} points.`;
       } else if (p.cupRound === 0) {
-        text = `Four rounds, one per course. Gold trophy at ${CUP_GOLD} points, Silver at ${CUP_SILVER}, Bronze for finishing.`;
+        text = `Four rounds, each on its own course. Gold trophy at ${CUP_GOLD} points, Silver at ${CUP_SILVER}, Bronze for finishing.`;
       } else {
         const next = roundInfo(p.cupRound);
         text = `Next: round ${p.cupRound + 1}, ${next.label}. ${p.cupTotal} points so far.`;

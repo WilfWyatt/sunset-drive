@@ -133,11 +133,39 @@ const TUNDRA = {
   shade: [[0, '#ffffff'], [0.3, '#fff2de'], [0.55, '#d8b0b2'], [0.8, '#8b88b2'], [1, '#6a73a8']],
 };
 
+// Autumn Valley: warm gold and amber heights under a pale blue to rose
+// sky, with round maple crowns on the skyline and a dry golden shade.
+const AUTUMN = {
+  id: 'autumn',
+  ridges: 'maples',
+  sky: {
+    top: [[0, '#2f6fb0'], [0.3, '#3f549a'], [0.55, '#5a3a7c'], [0.8, '#281f52'], [1, '#11102e']],
+    mid: [[0, '#6aa3d8'], [0.3, '#c08a9e'], [0.55, '#d86a5e'], [0.8, '#5a3466'], [1, '#1f1c4c']],
+    low: [[0, '#b9d6ea'], [0.3, '#ffd08a'], [0.55, '#ff9048'], [0.8, '#9c4e5c'], [1, '#372e62']],
+    hz: [[0, '#f0ead8'], [0.3, '#ffe0aa'], [0.55, '#ffa65e'], [0.8, '#bd6e68'], [1, '#54476e']],
+    sun: [[0, '#fff8e4'], [0.35, '#fff0c2'], [0.6, '#ffc06a'], [0.85, '#ff8c4e'], [1, '#ff8c4e']],
+    far: [[0, '#d9b48e'], [0.3, '#e09a78'], [0.55, '#b8625c'], [0.8, '#63406a'], [1, '#2c2854']],
+    near: [[0, '#b07a4c'], [0.3, '#b8704c'], [0.55, '#8c4648'], [0.8, '#46345a'], [1, '#211d42']],
+    cloud: [[0, '#fff6e6'], [0.3, '#ffe6c4'], [0.55, '#ffbc96'], [0.8, '#c48494'], [1, '#66568a']],
+  },
+  glow: [
+    [0, [255, 234, 176]],
+    [0.35, [255, 198, 122]],
+    [0.6, [255, 134, 72]],
+    [0.8, [216, 100, 96]],
+    [1, [136, 84, 124]],
+  ],
+  hemiSky: [[0, '#f4f1e4'], [0.3, '#ffe2c2'], [0.55, '#e8a37c'], [0.8, '#6f6a9e'], [1, '#4a558c']],
+  hemiGround: [[0, '#8a7a4a'], [0.3, '#7c6648'], [0.55, '#6a5046'], [0.8, '#3a3346'], [1, '#252636']],
+  sunLight: [[0, '#fff1dc'], [0.3, '#ffd9a6'], [0.55, '#ff9a5e'], [0.78, '#c06a7a'], [1, '#7f8ac8']],
+  shade: [[0, '#ffffff'], [0.3, '#fff0d4'], [0.55, '#d6aa9c'], [0.8, '#847ca4'], [1, '#656a9c']],
+};
+
 // Light strength is the same on every course.
 const HEMI_POWER = [[0, 1.55], [0.3, 1.45], [0.55, 1.15], [0.8, 0.75], [1, 0.5]];
 const SUN_POWER = [[0, 2.1], [0.3, 1.95], [0.55, 1.35], [0.78, 0.8], [1, 0.42]];
 
-const PALETTES = { hills: HILLS, desert: DESERT, forest: FOREST, tundra: TUNDRA };
+const PALETTES = { hills: HILLS, desert: DESERT, forest: FOREST, tundra: TUNDRA, autumn: AUTUMN };
 
 // Dust storm haze, keyed by run progress: pale sand by day, deep rose-brown
 // at night. A dust storm mixes this into the fog and the painted sky.
@@ -309,6 +337,22 @@ function drawPines(g, baseY, amp, color, seed) {
   }
 }
 
+// Round maple crowns along the skyline for Autumn Valley.
+function drawMaples(g, baseY, amp, color, seed) {
+  const r = mulberry32(seed);
+  g.fillStyle = color;
+  g.fillRect(0, baseY - 4, SKY_W, 12);
+  let x = -22;
+  while (x < SKY_W + 22) {
+    const rad = 14 + r() * 18;
+    const h = amp * (0.34 + r() * 0.66);
+    g.beginPath();
+    g.arc(x + rad, baseY - h, rad, 0, TAU);
+    g.fill();
+    x += rad * (0.9 + r() * 0.7);
+  }
+}
+
 // Low snow peaks for Frozen Tundra. capColor paints the lit snow caps.
 function drawPeaks(g, baseY, amp, color, seed, capColor) {
   const r = mulberry32(seed);
@@ -430,6 +474,9 @@ function makeSkyTexture(t, pal) {
   } else if (pal.ridges === 'peaks') {
     drawPeaks(g, HORIZON, 72, far, 23, cloudHex);
     drawPeaks(g, HORIZON, 38, near, 41, null);
+  } else if (pal.ridges === 'maples') {
+    drawMaples(g, HORIZON, 60, far, 29);
+    drawMaples(g, HORIZON, 34, near, 43);
   } else {
     drawRidge(g, HORIZON, 46, 7.2, 0.9, far);
     drawRidge(g, HORIZON, 25, 12.5, 2.4, near);
@@ -538,8 +585,8 @@ export function createDusk(scene, { hemi, sunLight }) {
 
     // Fog follows the horizon colour so far hills melt into the sky. Bad
     // weather pulls the haze in and mixes in its own colour: sand on the
-    // desert, pale snow on the tundra, cool low mist in the forest and a
-    // shorter view in heavy rain on the hills.
+    // desert, pale snow on the tundra, cool low mist in the forest and the
+    // autumn valley, and a shorter view in heavy rain on the hills.
     if (scene.fog) {
       scene.fog.color.copy(stopColor(pal.sky.hz, d));
       if (kind === 'dust' && r > 0) {
@@ -551,10 +598,10 @@ export function createDusk(scene, { hemi, sunLight }) {
         scene.fog.near = 45 - 24 * r;
         scene.fog.far = 275 - 150 * r;
       } else if (kind === 'rain' && r > 0) {
-        const forest = pal.id === 'forest';
+        const close = pal.id === 'forest' || pal.id === 'autumn';
         scene.fog.color.lerp(_b.setRGB(0.86, 0.9, 0.96), 0.18 * r);
-        scene.fog.near = 45 - (forest ? 22 : 13) * r;
-        scene.fog.far = 275 - (forest ? 115 : 70) * r;
+        scene.fog.near = 45 - (close ? 22 : 13) * r;
+        scene.fog.far = 275 - (close ? 115 : 70) * r;
       } else {
         scene.fog.near = 45 - 13 * r;
         scene.fog.far = 275 - 70 * r;

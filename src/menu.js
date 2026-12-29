@@ -49,7 +49,14 @@ const MODES = [
     note: 'Same run for all today',
     line: `Daily challenge: everyone drives the same car, course and traffic today. Score ${GOAL_POINTS} points in ${RUN_TIME} seconds, then copy your result line.`,
   },
+  {
+    id: 'free',
+    name: 'Free drive',
+    note: 'No clock, no rivals',
+    line: 'Free drive: no clock, no records and no rivals. Just the road, weather, traffic and music. Pause and pick Garage when you are done.',
+  },
 ];
+
 
 const STEPS = ['title', 'mode', 'course', 'car', 'style'];
 const PICK_KEY = 'sunset-drive-pick-v1'; // local storage key for the last pick
@@ -405,11 +412,13 @@ export function createMenu({ state, car, onStart, onLayout }) {
     if (startLabelEl) {
       startLabelEl.textContent = mode.id === 'race'
         ? 'Start race'
-        : daily
-          ? 'Start daily'
-          : cupMode
-            ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
-            : 'Start drive';
+        : mode.id === 'free'
+          ? 'Start free drive'
+          : daily
+            ? 'Start daily'
+            : cupMode
+              ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
+              : 'Start drive';
     }
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));

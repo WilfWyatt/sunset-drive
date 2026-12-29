@@ -29,15 +29,17 @@ const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
-const VERSION = 6; // version 6 adds the Sunset Cup; older codes still load
+const VERSION = 7; // version 7 adds the Autumn Valley records; older codes still load
 const LEGACY_COURSES = ['hills', 'desert'];
+const OLD_COURSES = ['hills', 'desert', 'forest', 'tundra']; // the four courses in codes before version 7
 const OLD_CARS = 3; // car bodies in codes before version 4
 const LEGACY_COUNT = 1 + OLD_CARS * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
-const V2_COUNT = 1 + OLD_CARS * COURSES.length * FIELDS.length + COURSES.length * 2 + 3;
+const V2_COUNT = 1 + OLD_CARS * OLD_COURSES.length * FIELDS.length + OLD_COURSES.length * 2 + 3;
 const V3_COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
-const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4; // 122 tokens in version 4
-const V5_COUNT = COUNT + 1 + CAR_TYPES.length * 3; // 135 tokens in version 5: 1 + 3 car custom values per car
+const V4_COUNT = 1 + CAR_TYPES.length * OLD_COURSES.length * FIELDS.length + OLD_COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4; // 122 tokens
+const V5_COUNT = V4_COUNT + 1 + CAR_TYPES.length * 3; // 135 tokens in version 5: 1 + 3 car custom values per car
 const V6_COUNT = V5_COUNT + 1 + CUP_COUNT + 2; // 142 tokens in version 6: round, round points, best total, best trophy
+const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4 + 1 + CAR_TYPES.length * 3 + 1 + CUP_COUNT + 2; // 164 tokens in version 7
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
 
@@ -119,8 +121,9 @@ function readProgress() {
 // streak and results, version 4 adds the Roadster records, and version 5
 // adds the custom parts: medals spent, then for each car the owned-part bit
 // mask, the look and the XP spent. Version 6 adds the Sunset Cup: rounds
-// finished, points for each round, best total and best trophy. Version 1 to
-// 5 codes still load and start with the standard look and a fresh cup.
+// finished, points for each round, best total and best trophy. Version 7
+// uses five courses and adds the Autumn Valley records. Version 1 to 6
+// codes still load; missing parts start standard, fresh or empty.
 export function encodeProgress() {
   const p = readProgress();
   const out = [String(VERSION)];
@@ -174,7 +177,7 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (![V6_COUNT, V5_COUNT, COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
+  if (![COUNT, V6_COUNT, V5_COUNT, V4_COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
     return { ok: false, reason: BAD_CODE };
   }
   const nums = [];
@@ -194,19 +197,22 @@ export function decodeProgress(text) {
     return { ok: false, reason: 'This code comes from a newer version of the game.' };
   }
   const legacy = version === 1;
-  const expected = legacy
-    ? LEGACY_COUNT
-    : version === 2
-      ? V2_COUNT
-      : version === 3
-        ? V3_COUNT
-        : version === 4
-          ? COUNT
-          : version === 5
-            ? V5_COUNT
-            : V6_COUNT;
+  const expected =
+    version === 1
+      ? LEGACY_COUNT
+      : version === 2
+        ? V2_COUNT
+        : version === 3
+          ? V3_COUNT
+          : version === 4
+            ? V4_COUNT
+            : version === 5
+              ? V5_COUNT
+              : version === 6
+                ? V6_COUNT
+                : COUNT;
   if (tokens.length !== expected) return { ok: false, reason: BAD_CODE };
-  const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
+  const courseIds = legacy ? LEGACY_COURSES : version >= 7 ? COURSES.map((c) => c.id) : OLD_COURSES;
   const cars = version >= 4 ? CAR_TYPES : CAR_TYPES.slice(0, OLD_CARS);
   let i = 1;
   const garage = {};
@@ -264,7 +270,7 @@ export function decodeProgress(text) {
     custom = unpackCustom(packed);
   }
   let cup = emptyCup();
-  if (version === 6) {
+  if (version >= 6) {
     const round = nums[i++];
     const pts = [];
     for (let k = 0; k < CUP_COUNT; k++) pts.push(nums[i++]);

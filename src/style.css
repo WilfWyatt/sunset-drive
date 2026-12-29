@@ -539,6 +539,26 @@ body.run-over #pad-hint {
   white-space: nowrap;
 }
 
+/* Free drive: no clock, no goal bar and no best line. The top pill shows
+   the distance driven, and the score pill is hidden. */
+#goal.free #time-val,
+#goal.free .goal-bar,
+#goal.free #best {
+  display: none;
+}
+
+#goal.free .goal-top {
+  justify-content: center;
+}
+
+#goal.free #goal-val {
+  font-size: 19px;
+}
+
+body.free-drive #score {
+  display: none;
+}
+
 /* GT Race: the place, a live order of all four cars, and no best line. */
 #goal.race #best {
   display: none;

@@ -168,6 +168,38 @@ export const COURSES = [
       { s: 1395, kind: 't', side: -1 },
     ],
   },
+  {
+    // Autumn Valley: an open valley run through amber trees. Three gentle
+    // sweeps, a pair of quick left-right flicks and two tighter bends on
+    // the way back to the line. The junctions sit on the straights between
+    // the bends: two T junctions and one crossroads.
+    id: 'autumn',
+    name: 'Autumn Valley',
+    note: 'Amber maples, hay bales and mist',
+    terrain: 'autumn',
+    curves: [
+      { start: 130, len: 300, amount: 0.003 },
+      { start: 520, len: 150, amount: -0.0044 },
+      { start: 720, len: 150, amount: 0.0044 },
+      { start: 980, len: 260, amount: -0.0032 },
+      { start: 1350, len: 140, amount: 0.0046 },
+      { start: 1580, len: 200, amount: -0.0038 },
+      { start: 1840, len: 110, amount: 0.0042 },
+    ],
+    hills: [
+      { start: 80, len: 300, amount: 8 },
+      { start: 440, len: 260, amount: -6 },
+      { start: 760, len: 280, amount: 8.5 },
+      { start: 1100, len: 260, amount: -7 },
+      { start: 1400, len: 300, amount: 10 },
+      { start: 1740, len: 200, amount: -5.5 },
+    ],
+    junctions: [
+      { s: 470, kind: 't', side: -1 },
+      { s: 920, kind: 'cross' },
+      { s: 1540, kind: 't', side: 1 },
+    ],
+  },
 ];
 
 export const DEFAULT_COURSE = COURSES[0].id;

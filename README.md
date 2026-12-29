@@ -2,19 +2,20 @@
 
 A small 3D browser racing game. Plain JavaScript, Three.js and Vite.
 
-Drive along a sunset road with bends and hills. Pick a race type, course, car and colour in the start steps, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills and Forest Road, a dust storm on Desert Dusk and snow on Frozen Tundra. There are four modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, and the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy.
+Drive along a sunset road with bends and hills. Pick a race type, course, car and colour in the start steps, then use the keyboard or the touch buttons. The brake lights glow when you brake. Slow traffic shares the road: overtake it, pass close for near-miss points, and try not to crash. Every run moves from day into night. Weather starts partway through and changes through each run: rain on Sunset Hills, Forest Road and Autumn Valley, a dust storm on Desert Dusk and snow on Frozen Tundra. There are five modes: **Sprint**, where checkpoint gates add time to the clock, **Score run**, where you score 1,000 points in 90 seconds, **GT Race**, where you race three rival cars over two laps to the finish gate, the **Daily** challenge: one fixed run for everyone each day, with a best for today and a result line you can copy, and **Free drive**: no clock, no records, no rivals.
 
 ## Courses
 
-There are four courses: **Sunset Hills**, **Desert Dusk**, **Forest Road** and **Frozen Tundra**. Pick one on the **Course** step of the start menu. The game remembers your last course. All four courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
+There are five courses: **Sunset Hills**, **Desert Dusk**, **Forest Road**, **Frozen Tundra** and **Autumn Valley**. Pick one on the **Course** step of the start menu. The game remembers your last course. All five courses use the same loop length, so gates, traffic, rivals, medals, bests and timers work the same on each one.
 
 - **Sunset Hills:** the green course. Six bends, five hills, five **60** speed signs and three junctions.
 - **Desert Dusk:** the sandy course. A long right sweep, a pair of quick left-right flicks, a long left sweep and three tighter bends, with taller hills than Sunset Hills. Eight bends, six hills, four **60** speed signs and three junctions. The sky turns deep rose and amber.
 - **Forest Road:** a forestry road through dense pines. Nine bends, six hills, three **60** speed signs, log piles, stumps, ferns, low mist and three junctions. The skyline is a wall of dark pines.
 - **Frozen Tundra:** a cold snow course. Seven bends, six hills, three **60** speed signs, snow-capped rocks, dwarf trees, marker posts and three junctions. Snow peaks line the skyline.
+- **Autumn Valley:** a warm valley run through amber trees. Three gentle sweeps, a pair of quick left-right flicks and two tighter bends, with seven bends, six hills, four **60** speed signs, amber maples, gold trees, hay bales, pumpkins, low mist and three junctions. Round maple crowns line the skyline.
 - **Junctions:** each course has three junctions: two T junctions and one crossroads. Each side road is a full road like the main road: same tarmac, red and white kerbs and centre dashes, with rounded corners at the mouth, a double broken give-way line and a yellow warning sign before it. Side roads are scenery only: the race line stays on the main road.
 - **Signs and barriers:** each course has its own bend warning signs, chevron boards, speed signs and red and white barriers, placed to match its own bends and junctions.
-- **Weather:** Sunset Hills gets rain, Desert Dusk a dust storm, Forest Road rain and mist, and Frozen Tundra snow. Weather changes through each run (see Weather below).
+- **Weather:** Sunset Hills gets rain, Desert Dusk a dust storm, Forest Road rain and mist, Frozen Tundra snow, and Autumn Valley rain and low mist. Weather changes through each run (see Weather below).
 - **Daily:** the Daily challenge picks the course for the day and locks the Course row.
 
 ## Play
@@ -48,7 +49,7 @@ Hatches, vans, pickups, buses, trucks and motorbikes drive in all three lanes, i
 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.
-- **Combo multiplier:** each overtake or near miss in a row raises the multiplier by one step, up to ×5. The first pass scores ×1, the second scores ×2, and the fifth and later passes score ×5. A badge in the score pill shows the combo from ×2 up. A crash resets the multiplier to ×1, and so does a new run. Sprint and the Daily challenge use the same combo; GT Race gives no score points.
+- **Combo multiplier:** each overtake or near miss in a row raises the multiplier by one step, up to ×5. The first pass scores ×1, the second scores ×2, and the fifth and later passes score ×5. A badge in the score pill shows the combo from ×2 up. A crash resets the multiplier to ×1, and so does a new run. Sprint and the Daily challenge use the same combo; GT Race and Free drive give no score points.
 - **Crash:** you lose most of your speed. The view shakes, the screen flashes red, and the car wobbles. You get no points for that car until it pulls ahead and you pass it again. A crash also resets your combo.
 
 ## Modes
@@ -87,7 +88,7 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 
 ### Sunset Cup
 
-The Sunset Cup is a saved series of four linked rounds, one on each course, with a trophy at the end.
+The Sunset Cup is a saved series of four linked rounds, each on its own course, with a trophy at the end.
 
 - **Rounds:** round 1 is Sprint on Sunset Hills, round 2 is Score run on Desert Dusk, round 3 is GT Race on Forest Road and round 4 is Sprint on Frozen Tundra. Each round starts with its own countdown on its own course.
 - **Car and look:** pick the car, colour and parts for the cup in the usual way. The car you pick drives every round unless you change it between rounds.
@@ -97,6 +98,10 @@ The Sunset Cup is a saved series of four linked rounds, one on each course, with
 - **Trophy:** finishing round 4 completes the cup. The trophy is Gold at 320 points or more, Silver at 220 or more, and Bronze for any finish. The end card shows the trophy; the driver card shows the rounds, points and your best trophy.
 - **New cup and restart:** after the trophy, **New cup** starts a new series from round 1 and keeps your best trophy. The driver card has **Restart** to start the current series again from round 1; the best trophy stays.
 - **Normal rewards:** cup rounds still save bests, medals, XP and ghosts under the round's mode and course, as a normal run does. The cup does not include the Daily challenge.
+
+### Free drive
+
+No clock, no records and no rivals. Pick any course, car and colour, then drive: the road, live weather, traffic and music are all on, and traffic still gives way to you. Overtakes and near misses give no points, bests are not saved and there is no ghost or end card. The sky cycles from day to night and back over two laps, so the weather builds and clears as you drive. To stop, pause and pick **Garage**, then **End run**. **Restart run** on the pause card puts you back on the road.
 
 ### Daily challenge
 
@@ -130,7 +135,7 @@ Each car can win nine medals on each course: three in Score run, three in Sprint
 
 When a run wins a new medal, the end card shows a gold tag, for example **Silver medal!**. The tag also names any car or colour that the medal opened. The Daily challenge gives no medals.
 
-The garage shows medals for the chosen course (for example **Medals 1/9**), plus the best score and Sprint gates for that car and course beside the Car type label (for example **Score 520 · Sprint 8**). Nine slots show the chosen car's medals on that course for **Score**, **Sprint** and **GT Race**, and the next unlock, for example **Next: Lagoon at 1 medal**. Car and colour unlocks count medals from all four courses.
+The garage shows medals for the chosen course (for example **Medals 1/9**), plus the best score and Sprint gates for that car and course beside the Car type label (for example **Score 520 · Sprint 8**). Nine slots show the chosen car's medals on that course for **Score**, **Sprint** and **GT Race**, and the next unlock, for example **Next: Lagoon at 1 medal**. Car and colour unlocks count medals from all five courses.
 
 - **Coupe:** open from the start.
 - **GT:** opens at 2 medals in total.
@@ -156,21 +161,21 @@ Stripe colour follows the paint: cream on darker paints, dark on brighter paints
 There are two wallets, shown on the Personalise screen:
 
 - **Spare medals:** all medals won minus medals spent on parts. Buying a part spends medals from this one wallet.
-- **XP with that car:** XP earned with that car minus XP spent on it. Per-car XP uses the same rules as the driver level (30 per medal, 1 per 50 points of best score, 3 per best Sprint gate, 1 per 100 m of best distance and GT Race places), counted for that car on all four courses. Saved bests only go up, so earned XP only goes up.
+- **XP with that car:** XP earned with that car minus XP spent on it. Per-car XP uses the same rules as the driver level (30 per medal, 1 per 50 points of best score, 3 per best Sprint gate, 1 per 100 m of best distance and GT Race places), counted for that car on all five courses. Saved bests only go up, so earned XP only goes up.
 
 Car and colour unlocks still count all medals won, so spending medals on parts never closes a car or colour. The Daily challenge locks the car and colour of the day; personalise parts still apply to the car you drive.
 
-The backup code (version 6) carries your owned parts, looks and spends, plus your Sunset Cup progress; Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
+The backup code (version 7) carries your owned parts, looks and spends, plus your Sunset Cup progress and the Autumn Valley records; Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
 
 ## Driver level and badges
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
 
-The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, your Sunset Cup rounds and best trophy, eleven badges and a medal total out of 144, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra), **Champion** (win a GT Race) and **Cup Champion** (win a Gold trophy in the Sunset Cup). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests, medals and the Sunset Cup, so backup codes keep them too.
+The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, your Sunset Cup rounds and best trophy, twelve badges and a medal total out of 180, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra), **Autumn Explorer** (set a best on Autumn Valley), **Champion** (win a GT Race) and **Cup Champion** (win a Gold trophy in the Sunset Cup). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests, medals and the Sunset Cup, so backup codes keep them too.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, and codes from before version 6 start a fresh Sunset Cup. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, codes from before version 6 start a fresh Sunset Cup, and codes from before version 7 start with empty Autumn Valley records. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
 The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; your own pick is kept for other modes.
 
@@ -222,16 +227,16 @@ Options are saved in the browser (local storage) and loaded next time.
 
 ## Dusk
 
-Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills; dusty rose and amber on Desert Dusk, with flat red mesas on its skyline; misty green and blue on Forest Road, with pine ridges; cold white and blue on Frozen Tundra, with snow peaks. Live weather sets the haze, dims the light and adds lightning flashes.
+Every run starts in daylight and ends at night. In Score run the sun sinks toward the skyline and sets as the timer counts down; in Sprint it sinks as you drive. The sky turns from blue to gold, orange and then deep blue, and stars come out. Each course has its own colours: cool blue and green on Sunset Hills; dusty rose and amber on Desert Dusk, with flat red mesas on its skyline; misty green and blue on Forest Road, with pine ridges; cold white and blue on Frozen Tundra, with snow peaks; gold and amber on Autumn Valley, with round maple crowns. Live weather sets the haze, dims the light and adds lightning flashes.
 
 - **Headlights:** as the light fades, your headlights come on and throw two pools of light on the road ahead. The beams point straight ahead, so on a bend they reach past the road edge. Traffic cars switch on their lights too.
 - **Brake lights:** your rear lamps glow red in the dark. They glow much brighter when you brake, so your car and the cars ahead stand out.
 
 ## Weather
 
-Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Dusk, rain and low mist on Forest Road, and snow on Frozen Tundra. Weather starts a little after the run begins and builds as the sun sinks, but every run gets a new plan. It swings between lulls and squalls, the wind shifts across the road and gusts with the squalls, and road wetness rises and falls with the showers. Pause holds the weather still. Weather is random each run, Daily too.
+Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Dusk, rain and low mist on Forest Road and Autumn Valley, and snow on Frozen Tundra. Weather starts a little after the run begins and builds as the sun sinks, but every run gets a new plan. It swings between lulls and squalls, the wind shifts across the road and gusts with the squalls, and road wetness rises and falls with the showers. Pause holds the weather still. Weather is random each run, Daily too.
 
-- **Rain:** pale streaks fall around the view on Sunset Hills and Forest Road, tilting with the wind. On the rain courses, heavy squalls bring lightning: a flash lights the sky and a jagged bolt shows over the horizon. Forest Road also has a low mist before the rain gets heavy.
+- **Rain:** pale streaks fall around the view on Sunset Hills, Forest Road and Autumn Valley, tilting with the wind. On the rain courses, heavy squalls bring lightning: a flash lights the sky and a jagged bolt shows over the horizon. Forest Road and Autumn Valley also have a low mist before the rain gets heavy.
 - **Snow:** slower, larger flakes drift sideways with the wind on Frozen Tundra, and the road picks up a light icy sheen.
 - **Dust:** on Desert Dusk, pale sand streaks gust sideways and low clouds of grit roll over the road. At full strength the haze closes in about half as far as on a clear road: read each bend early and brake sooner. The road stays dry, with no glossy sheen and no tail light streaks.
 - **Wet road:** in rain the road turns dark and glossy. Each traffic car leaves two red streaks behind it, your own rear lamps leave a red glow under the car, and the far road picks up the sky colour near the horizon. In a lull the road dries a little; in snow the sheen is lighter; in dust it stays dry.
@@ -240,12 +245,12 @@ Each course has its own weather: rain on Sunset Hills, a dust storm on Desert Du
 
 ## Pixel art
 
-The ground and road use small pixel-art tiles with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains; Forest Road uses a dark mossy forest floor with needles and leaves; Frozen Tundra uses a pale snow tile with blue shadows and icy patches. The tarmac tile adds grain. Dusk shade applies on top on all four courses; live wetness darkens the road in rain and adds the sky sheen. The trees, bushes, cacti, rocks, scrub and signs are 2D sprites.
+The ground and road use small pixel-art tiles with nearest-neighbour filtering, so the pixels stay sharp. Sunset Hills uses a grass tile with tufts and blades; Desert Dusk uses a sand tile with soft patches, wind ripples, pebbles and grains; Forest Road uses a dark mossy forest floor with needles and leaves; Frozen Tundra uses a pale snow tile with blue shadows and icy patches; Autumn Valley uses dry gold grass strewn with red, orange and gold leaves. The tarmac tile adds grain. Dusk shade applies on top on all five courses; live wetness darkens the road in rain and adds the sky sheen. The trees, bushes, cacti, rocks, scrub and signs are 2D sprites.
 
 The car bodies are 3D models with pixel-art paint: each body colour is a palette texture in shade bands with checker steps, drawn with nearest-neighbour filtering. Your car, the traffic cars and the three GT Race rivals all use it. The glass, chrome, rims, rubber and lamps keep their smooth 3D materials. The ghost car uses one pale flat colour.
 
 ## Roadside
-The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand and farther out. Forest Road adds dense pines, log piles, stumps and ferns; Frozen Tundra adds snow-capped rocks, dwarf trees and marker posts. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. Yellow T and crossroads signs warn of each junction, and plants and props are kept clear of the side roads. The bend barriers stop the car and slow it when hit. The signs, trees and bushes do not block the car.
+The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and low bushes stand up to three rows deep. On Desert Dusk, saguaro cacti, warm boulders and dry scrub sit on the sand and farther out. Forest Road adds dense pines, log piles, stumps and ferns; Frozen Tundra adds snow-capped rocks, dwarf trees and marker posts; Autumn Valley adds red and gold maples, hay bales and pumpkins. The straights have road signs: a **SUNSET DRIVE** route sign and **60** speed signs. Each bend has a yellow warning sign before it, red and white barriers on the outside of the turn, and chevron boards that point the way through it. Yellow T and crossroads signs warn of each junction, and plants and props are kept clear of the side roads. The bend barriers stop the car and slow it when hit. The signs, trees and bushes do not block the car.
 
 ## Sound
 
@@ -258,7 +263,7 @@ The game makes its own sounds with the Web Audio API; there are no sound files. 
 - **Crash:** a thump and a crunch. A barrier hit is a lighter bump.
 - **Checkpoint gate:** a bright two-note blip when a Sprint gate adds time.
 - **Goal:** a rising chime when you reach 1,000 points, and a tone when the timer runs out.
-- **Music:** three synthwave loops with kick, snare, hi-hat, bass, arpeggio and pad, plus a lead line on the faster and slower loops. **Cruise** (96 BPM, A minor) plays in the garage, on Sunset Hills and on Forest Road. **Drive** (124 BPM, E minor) plays in Sprint and GT Race, and on Desert Dusk in the other modes. **Midnight** (84 BPM, D minor) plays on Frozen Tundra, and on every road once night falls (at dusk 0.58 of the run). A new loop starts on the next bar line, so it never cuts into the middle of a beat. In the garage the loop follows the race type and course picked in the menu. The Music switch and Music level apply to all three.
+- **Music:** three synthwave loops with kick, snare, hi-hat, bass, arpeggio and pad, plus a lead line on the faster and slower loops. **Cruise** (96 BPM, A minor) plays in the garage, on Sunset Hills, Forest Road and Autumn Valley, and in Free drive. **Drive** (124 BPM, E minor) plays in Sprint and GT Race, and on Desert Dusk in the other modes. **Midnight** (84 BPM, D minor) plays on Frozen Tundra, and on every road once night falls (at dusk 0.58 of the run). A new loop starts on the next bar line, so it never cuts into the middle of a beat. In the garage the loop follows the race type and course picked in the menu. The Music switch and Music level apply to all three.
 
 Sound starts on the first tap or key press. M or the speaker button mutes; **Sound level**, **Music** and **Music level** set the mix and are saved.
 

@@ -160,6 +160,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   let lastBestDist = -1;
   let lastPlace = '';
   let lastStand = '';
+  let lastFree = '';
 
   // A new calendar day starts with a fresh daily best.
   function rollDay() {
@@ -233,6 +234,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
 
   const isSprint = () => runMode === 'sprint';
   const isDaily = () => runMode === 'daily';
+  const isFree = () => runMode === 'free';
 
   // Cup round result: points, next round and the trophy on the end card.
   function showCupEnd(state, level) {
@@ -277,6 +279,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       const sprint = isSprint();
       const race = runMode === 'race';
       const daily = isDaily();
+      const free = isFree();
       state.goalHit = false;
       state.gates = 0;
       state.combo = 0;
@@ -315,11 +318,24 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       lastBestDist = -1;
       lastPlace = '';
       lastStand = '';
+      lastFree = '';
       goalEl.classList.remove('done');
       goalEl.classList.toggle('sprint', sprint);
       goalEl.classList.toggle('race', race);
+      goalEl.classList.toggle('free', free);
+      document.body.classList.toggle('free-drive', free);
       timeValEl.classList.remove('low');
-      if (race) {
+      if (free) {
+        // Free drive: no clock, goal bar or bests. The top pill shows the
+        // distance driven; leaving is through the pause card.
+        state.timeLeft = 0;
+        goalLabelEl.textContent = 'Free drive';
+        goalSepEl.hidden = true;
+        goalTargetEl.hidden = true;
+        if (scoreLabelEl) scoreLabelEl.textContent = 'Score';
+        if (hintTailEl) hintTailEl.textContent = 'no clock, no records';
+        if (againLabelEl) againLabelEl.textContent = 'Drive again';
+      } else if (race) {
         state.timeLeft = 0;
         goalLabelEl.textContent = 'Place';
         goalSepEl.hidden = false;
@@ -346,7 +362,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
     // Score run, the first time the goal is reached, it says so. A GT Race
     // gives no score points, so it skips this.
     award(state, points, label, kind, showToast) {
-      if (runMode === 'race') return;
+      if (runMode === 'race' || runMode === 'free') return;
       state.combo = Math.min(MAX_COMBO, (state.combo || 0) + 1);
       const mult = state.combo;
       const gained = points * mult;
@@ -369,6 +385,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
 
     // Run the clock, the gates and the saved bests while driving. Returns true when the run is over.
     tick(state, dt) {
+      if (runMode === 'free') return false;
       if (runMode === 'race') {
         state.raceTime += dt;
         const reached = Math.min(RACE_GATE_COUNT, Math.floor(state.dist / SPRINT_GAP));
@@ -472,7 +489,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
 
     // Draw the goal card: timer, progress (points, next gate or race place) and bests.
     update(state, driving) {
-      const combo = runMode === 'race' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
+      const combo = runMode === 'race' || runMode === 'free' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
       if (combo !== lastCombo) {
         const grew = combo > lastCombo;
         lastCombo = combo;
@@ -519,6 +536,15 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
               return span;
             })
           );
+        }
+        return;
+      }
+
+      if (isFree()) {
+        const text = formatDist(Math.floor(state.dist * M_PER_UNIT));
+        if (text !== lastFree) {
+          goalValEl.textContent = text;
+          lastFree = text;
         }
         return;
       }
