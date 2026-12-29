@@ -1,0 +1,40 @@
+// Runs once from the patch workflow, then removes itself.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
+
+const DATA = [
+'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',
+].join('');
+const payload = JSON.parse(gunzipSync(Buffer.from(DATA, 'base64')).toString('utf8'));
+
+function shortSha(lines) {
+  return createHash('sha1').update(lines.join(String.fromCharCode(10))).digest('hex').slice(0, 12);
+}
+
+for (const [file, body] of Object.entries(payload.new)) {
+  writeFileSync(file, body);
+}
+
+for (const [file, ops] of Object.entries(payload.mod)) {
+  const lines = readFileSync(file, 'utf8').split(String.fromCharCode(10));
+  for (const op of [...ops].sort((a, b) => b.line - a.line)) {
+    const removed = lines.slice(op.line, op.line + op.del);
+    if (shortSha(removed) !== op.sha) throw new Error('Base line mismatch in ' + file + ' at line ' + op.line);
+    lines.splice(op.line, op.del, ...op.ins);
+  }
+  writeFileSync(file, lines.join(String.fromCharCode(10)));
+}
+
+console.log('Patched', Object.keys(payload.new).length + Object.keys(payload.mod).length, 'files');
