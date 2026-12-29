@@ -21,17 +21,21 @@ import { weatherNow } from './weather.js';
 
 const PER_LANE = 4;
 const BASE_S = [118, 286, 202];
+// Slot 0 of each lane is the fast car in Sprint, so it stays a small car.
 const KIND_POOL = [
-  ['hatch', 'van', 'pickup', 'hatch'],
-  ['pickup', 'hatch', 'van', 'pickup'],
-  ['van', 'pickup', 'hatch', 'van'],
+  ['pickup', 'bus', 'hatch', 'truck'],
+  ['hatch', 'bike', 'van', 'bike'],
+  ['van', 'truck', 'pickup', 'bus'],
 ];
 const PAINT_POOL = [
-  [0, 2, 4, 5],
-  [1, 3, 0, 6],
-  [2, 4, 5, 1],
+  [8, 7, 4, 9],
+  [0, 11, 3, 7],
+  [1, 10, 2, 6],
 ];
-const PAINT_COLORS = [0xe9b62c, 0x3f6fc0, 0xece6d6, 0x2f9c88, 0x7e6ab2, 0xcdd5dd, 0x6f8f4a];
+const PAINT_COLORS = [
+  0xe9b62c, 0x3f6fc0, 0xece6d6, 0x2f9c88, 0x7e6ab2, 0xcdd5dd, 0x6f8f4a, 0xc8402f, 0xe28a2e, 0x28466e,
+  0x9a6b4f, 0x4fa3c7,
+];
 
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
@@ -71,6 +75,13 @@ function makeMaterials(env) {
     trim: new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.82, metalness: 0.08 }),
     chrome: standard({ color: 0xdfe3e9, metalness: 0.7, roughness: 0.26, envMapIntensity: 0.9 }),
     plate: new THREE.MeshStandardMaterial({ color: 0xf1ecdc, roughness: 0.62, metalness: 0 }),
+    cargo: standard({
+      map: makePixelPaint(0xe7e2d8),
+      color: 0xffffff,
+      metalness: 0,
+      roughness: 0.6,
+      envMapIntensity: 0.18,
+    }),
     head: new THREE.MeshStandardMaterial({
       color: 0xd8d0b4,
       emissive: 0xffe6b0,
@@ -408,6 +419,199 @@ function buildPickup(M, paint) {
   return { group: g, halfLen: halfL, halfW };
 }
 
+// A city bus: tall slab body, large raked windscreen, a band of side windows
+// with paint pillars, a roof air unit and two axles.
+function buildBus(M, paint) {
+  const g = new THREE.Group();
+  const L = 8.6;
+  const W = 2.32;
+  const halfL = L / 2;
+  const halfW = W / 2;
+  const flank = halfW;
+
+  g.add(
+    extrude(
+      [
+        [-4.21, 0.42], [-4.21, 0.68], [-4.17, 0.95], [-4.0, 1.1], [-3.82, 1.16],
+        [-3.5, 2.98], [-3.3, 3.08], [3.82, 3.08], [4.08, 3.0], [4.21, 2.72],
+        [4.21, 0.56], [4.1, 0.4], [-4.05, 0.36],
+      ],
+      W,
+      0.09,
+      paint
+    )
+  );
+  addWindscreen(g, M, -3.82, 1.18, -3.5, 2.95, 1.9, 0.1);
+
+  for (const s of [-1, 1]) {
+    box(g, M.glass, 0.035, 0.78, 6.1, s * (flank + 0.004), 2.32, 0.45);
+    for (const z of [-2.2, -1.25, -0.3, 0.65, 1.6, 2.55, 3.45]) {
+      box(g, paint, 0.05, 0.86, 0.11, s * (flank + 0.02), 2.32, z);
+    }
+    box(g, M.trim, 0.04, 0.1, 6.6, s * (flank + 0.012), 1.2, 0.1);
+  }
+  // Tall folding door on the right, in front of the window band.
+  box(g, M.glass, 0.035, 1.72, 0.72, flank + 0.004, 1.52, -2.98);
+  box(g, M.trim, 0.03, 1.84, 0.05, flank + 0.03, 1.52, -2.6);
+  box(g, M.trim, 0.03, 1.84, 0.05, flank + 0.03, 1.52, -3.36);
+
+  // Roof: route board at the front, air unit and hatches.
+  box(g, M.trim, 1.5, 0.2, 0.56, 0, 3.2, -3.3);
+  box(g, M.plate, 1.3, 0.1, 0.03, 0, 3.2, -3.59);
+  box(g, M.trim, 1.4, 0.18, 2.4, 0, 3.24, 1.0);
+  for (const z of [-0.9, 3.0]) box(g, M.trim, 0.66, 0.06, 0.66, 0, 3.18, z);
+
+  // Lamps, bumpers, grille and rear window.
+  for (const s of [-1, 1]) {
+    box(g, M.head, 0.36, 0.2, 0.08, s * (flank - 0.3), 0.82, -4.27);
+    box(g, M.tail, 0.2, 0.46, 0.07, s * (flank - 0.22), 1.35, 4.27);
+  }
+  box(g, M.trim, W * 0.98, 0.22, 0.16, 0, 0.54, 4.24);
+  box(g, M.trim, W * 0.98, 0.22, 0.16, 0, 0.52, -4.24);
+  box(g, M.trim, 1.0, 0.26, 0.06, 0, 0.8, -4.29);
+  box(g, M.chrome, 0.3, 0.06, 0.03, 0, 0.8, -4.32);
+  box(g, M.glass, 1.5, 0.62, 0.04, 0, 2.62, 4.28);
+  addPlate(g, M, 0.62, 4.33);
+  addIndicators(g, M, flank, halfL, 1.75, 0.98);
+  addMirror(g, paint, M, flank + 0.22, 2.3, -3.5);
+
+  addWheels(g, M, paint, flank, [-2.62, 2.55], 0.5, 0.32);
+  addShadow(g, M, flank, halfL);
+  return { group: g, halfLen: halfL, halfW };
+}
+
+// A box lorry: painted cab with a raked windscreen, a pale cargo box with
+// rear doors, an exhaust stack and three axles.
+function buildTruck(M, paint) {
+  const g = new THREE.Group();
+  const L = 8.6;
+  const W = 2.34;
+  const halfL = L / 2;
+  const halfW = W / 2;
+  const flank = halfW;
+
+  g.add(
+    extrude(
+      [
+        [0.75, 1.02], [0.75, 3.34], [0.9, 3.47], [4.02, 3.47], [4.23, 3.3],
+        [4.23, 1.2], [4.08, 1.06],
+      ],
+      W,
+      0.06,
+      M.cargo
+    )
+  );
+  for (const s of [-1, 1]) {
+    box(g, M.cargo, 0.98, 2.06, 0.04, s * 0.52, 2.24, 4.28);
+    box(g, M.chrome, 0.05, 0.42, 0.05, s * 0.16, 2.12, 4.31);
+    box(g, M.trim, 0.035, 0.08, 3.4, s * (flank + 0.012), 1.35, 2.45);
+    box(g, M.trim, 0.035, 0.06, 3.4, s * (flank + 0.012), 3.15, 2.45);
+    box(g, M.tail, 0.26, 0.16, 0.07, s * (flank - 0.24), 0.92, 4.26);
+  }
+  box(g, M.trim, 0.04, 2.14, 0.05, 0, 2.24, 4.29);
+  box(g, M.trim, 2.0, 0.14, 0.12, 0, 0.55, 4.2);
+  addPlate(g, M, 0.76, 4.3);
+
+  // Chassis, fuel tanks and the exhaust stack in the gap behind the cab.
+  box(g, M.trim, 1.9, 0.28, 7.9, 0, 0.8, 0.05);
+  for (const s of [-1, 1]) box(g, M.chrome, 0.16, 0.42, 1.3, s * 1.02, 0.72, -0.95);
+  box(g, M.chrome, 0.1, 2.1, 0.1, 0.92, 1.75, 0.12);
+
+  // Cab.
+  g.add(
+    extrude(
+      [
+        [-4.23, 0.52], [-4.23, 0.8], [-4.18, 1.06], [-4.0, 1.22], [-3.84, 1.28],
+        [-3.44, 2.6], [-3.18, 2.7], [-0.48, 2.7], [-0.4, 0.58], [-4.0, 0.46],
+      ],
+      2.2,
+      0.06,
+      paint
+    )
+  );
+  addWindscreen(g, M, -3.84, 1.3, -3.44, 2.58, 1.7, 0.08);
+  for (const s of [-1, 1]) {
+    box(g, M.glass, 0.035, 0.68, 1.2, s * 1.1, 1.95, -2.45);
+    box(g, M.glass, 0.035, 0.68, 0.7, s * 1.1, 1.95, -1.25);
+    box(g, M.trim, 0.03, 0.04, 0.16, s * 1.11, 1.52, -1.95);
+    box(g, M.head, 0.3, 0.2, 0.07, s * (1.1 - 0.26), 0.84, -4.27);
+  }
+  box(g, M.trim, 1.3, 0.36, 0.06, 0, 0.95, -4.2);
+  box(g, M.chrome, 1.34, 0.06, 0.04, 0, 1.0, -4.235);
+  box(g, M.chrome, 2.1, 0.22, 0.16, 0, 0.5, -4.21);
+  addPlate(g, M, 0.62, -4.31);
+  for (const x of [-0.5, 0, 0.5]) box(g, M.head, 0.14, 0.06, 0.08, x, 2.74, -3.3);
+  addIndicators(g, M, flank, halfL, 1.12, 0.84);
+  addMirror(g, paint, M, 1.24, 2.05, -3.55);
+
+  addWheels(g, M, paint, flank, [-3.2, 2.35, 3.55], 0.48, 0.32);
+  addShadow(g, M, flank, halfL);
+  return { group: g, halfLen: halfL, halfW };
+}
+
+// A motorbike and rider: narrow wheels, painted tank and jacket, a leaning
+// rider with a helmet, a headlamp and a tail lamp.
+function buildBike(M, paint) {
+  const g = new THREE.Group();
+  const halfL = 1.05;
+  const halfW = 0.5;
+
+  const tire = new THREE.CylinderGeometry(0.3, 0.3, 0.13, 14);
+  const hub = new THREE.CylinderGeometry(0.11, 0.11, 0.16, 10);
+  for (const z of [-0.68, 0.68]) {
+    const t = new THREE.Mesh(tire, M.tire);
+    t.position.set(0, 0.3, z);
+    t.rotation.z = Math.PI / 2;
+    g.add(t);
+    const h = new THREE.Mesh(hub, M.hub);
+    h.position.set(0, 0.3, z);
+    h.rotation.z = Math.PI / 2;
+    g.add(h);
+  }
+
+  // Engine, frame, exhaust and forks.
+  box(g, M.trim, 0.28, 0.32, 0.8, 0, 0.52, 0.02);
+  box(g, M.trim, 0.3, 0.08, 0.5, 0, 0.4, 0.45);
+  box(g, M.chrome, 0.09, 0.09, 0.72, 0.18, 0.36, 0.36);
+  box(g, M.chrome, 0.12, 0.12, 0.3, 0.2, 0.42, 0.72);
+  for (const s of [-1, 1]) box(g, M.chrome, 0.035, 0.76, 0.035, s * 0.1, 0.68, -0.58, 0.3);
+
+  // Tank, seat and tail.
+  box(g, paint, 0.36, 0.26, 0.62, 0, 0.86, -0.08);
+  box(g, paint, 0.28, 0.1, 0.5, 0, 0.99, -0.1);
+  box(g, M.trim, 0.3, 0.1, 0.62, 0, 0.93, 0.42);
+  box(g, paint, 0.26, 0.14, 0.3, 0, 0.9, 0.8);
+  box(g, M.tail, 0.16, 0.07, 0.05, 0, 0.9, 0.96);
+  box(g, M.plate, 0.2, 0.11, 0.02, 0, 0.68, 0.98);
+  box(g, paint, 0.16, 0.05, 0.46, 0, 0.64, 0.72, -0.3);
+
+  // Front: mudguard, headlamp, bars, speedo and small indicators.
+  box(g, paint, 0.16, 0.05, 0.44, 0, 0.63, -0.68, 0.28);
+  box(g, M.head, 0.17, 0.15, 0.1, 0, 1.0, -0.72);
+  box(g, M.trim, 0.6, 0.045, 0.045, 0, 1.08, -0.46);
+  box(g, M.trim, 0.16, 0.1, 0.06, 0, 1.11, -0.56);
+  box(g, M.indL, 0.06, 0.06, 0.04, -0.15, 0.96, -0.68);
+  box(g, M.indR, 0.06, 0.06, 0.04, 0.15, 0.96, -0.68);
+  box(g, M.indL, 0.07, 0.05, 0.04, -0.15, 0.84, 0.96);
+  box(g, M.indR, 0.07, 0.05, 0.04, 0.15, 0.84, 0.96);
+
+  // Rider: legs, leaning torso, arms and helmet.
+  for (const s of [-1, 1]) {
+    box(g, M.trim, 0.12, 0.12, 0.42, s * 0.2, 0.95, 0.08, -0.25);
+    box(g, M.trim, 0.1, 0.42, 0.1, s * 0.24, 0.66, -0.12, 0.25);
+    box(g, M.trim, 0.1, 0.12, 0.24, s * 0.25, 0.48, -0.02);
+    box(g, paint, 0.09, 0.09, 0.62, s * 0.21, 1.3, -0.17, -0.62);
+  }
+  box(g, paint, 0.4, 0.54, 0.26, 0, 1.34, 0.16, -0.22);
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), paint);
+  helmet.position.set(0, 1.69, 0.02);
+  g.add(helmet);
+  box(g, M.glass, 0.22, 0.09, 0.06, 0, 1.7, -0.13);
+
+  addShadow(g, M, 0.42, halfL);
+  return { group: g, halfLen: halfL, halfW };
+}
+
 /* ------------------------------------------------------------------ */
 /*  Traffic system                                                     */
 /* ------------------------------------------------------------------ */
@@ -444,7 +648,7 @@ function makeBeamGeometry() {
 // the loop; `place` puts visible cars on the road for the camera.
 export function buildTraffic(scene, env) {
   const M = makeMaterials(env);
-  const builders = { hatch: buildHatch, van: buildVan, pickup: buildPickup };
+  const builders = { hatch: buildHatch, van: buildVan, pickup: buildPickup, bus: buildBus, truck: buildTruck, bike: buildBike };
   const rand = mulberry32(60142);
   const cars = [];
   let time = 0;
@@ -567,9 +771,9 @@ export function buildTraffic(scene, env) {
       }
     },
 
-    advance(dt) {
+    advance(dt, fast = null) {
       time += dt;
-      flow.advance(dt);
+      flow.advance(dt, fast);
       for (const t of cars) {
         t.jolt = Math.max(0, t.jolt - dt * 2.4);
         if (t.laneKick !== 0) {

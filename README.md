@@ -44,7 +44,7 @@ There are four bodies: **Coupe**, **GT**, **Muscle** and **Roadster**. Each come
 
 ## Traffic and score
 
-Slow cars, vans and pickups drive in all three lanes. Each is a rounded 3D model with slanted screens, glass, painted arch lips and bumpers: the hatch has a raked windscreen and hatch screen, the van has a short bonnet, a deeply raked windscreen, a roof rack and split rear doors, and the pickup has an open cargo bed with rails. They are slower than you, so weave past them. Cars blink an amber indicator, then change lanes slowly. Their brake lights glow when they slow for traffic.
+Hatches, vans, pickups, buses, trucks and motorbikes drive in all three lanes, in twelve paint colours. Each is a rounded 3D model with slanted screens, glass, painted arch lips and bumpers: the hatch has a raked windscreen and hatch screen, the van has a short bonnet, a deeply raked windscreen, a roof rack and split rear doors, and the pickup has an open cargo bed with rails. The bus has a long body with side windows and a rear window, the truck has a cab and a box cargo body, and the motorbike has a rider with a helmet, one tail lamp and indicators. Lane 2 (right) and the centre lane carry the long vehicles; the left lane keeps a small car in the first slot. They are slower than you, so weave past them. Cars blink an amber indicator, then change lanes slowly. Their brake lights glow when they slow for traffic. When a faster car comes up behind, a slow car moves over to a free side lane, or eases off with its brake lights on if both side lanes are taken.
 
 - **Overtake:** +50 points.
 - **Near miss:** +250 points. Pass close to a car without touching it.
@@ -59,7 +59,7 @@ Pick a mode at the start menu.
 
 Race the clock from gate to gate. The run starts with 20 seconds on the clock. Checkpoint gates stand across the road at fixed steps: two striped posts and a **CHECKPOINT** banner. The start-line gate stays hidden at the start, so it never sits over your car. Each gate you drive under adds 3 seconds, with a big gold toast and a short chime. If the clock reaches zero, the run ends. A full-throttle, clean drive slowly loses time, because a gate takes about 3.6 seconds to reach; a crash or a slow patch costs more.
 
-- **Faster traffic:** three cars drive faster than the rest and pass slower cars.
+- **Faster traffic:** three cars drive faster than the rest and pass slower cars; slower cars move over for them, or ease off when boxed in.
 - **Drift bonus:** each half second you hold a slide at speed (with the handbrake or a hard bend) adds 0.3 seconds to the clock, with a blue **Drift +0.3s** toast.
 - The sun drops with distance, not with the clock: the further you drive, the lower it gets, so every Sprint runs from day into night. Weather starts later on the road; its type depends on the course.
 - The top of the screen shows the clock, the number of gates reached, a gold bar that fills toward the next gate, and your best gate count and best distance.
@@ -69,7 +69,7 @@ Race the clock from gate to gate. The run starts with 20 seconds on the clock. C
 
 Race three computer rivals over 2 laps, from day into night. You start on the back row of the grid at the start line, and the rivals start ahead of you. The first car to cross the finish line at the end of lap 2 wins.
 
-- **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over when you catch them. Their brake lamps glow; a rival that runs into your rear slows itself, while one ahead or alongside is a crash.
+- **Rivals:** Blaze (GT, Tangerine), Nova (Coupe, Ocean Blue) and Tank (Muscle, Lagoon). They brake for bends, steer around traffic and move over when you catch them. They read the road further ahead the faster they go, start a lane change early to pass traffic, leave a longer gap around buses and trucks, and pass on the other side of a car that is moving over. Their brake lamps glow; a rival that runs into your rear slows itself, while one ahead or alongside is a crash.
 - **Rival pace:** the **Rival pace** option sets how fast the rivals drive in GT Race: **Easy**, **Normal** (the default) or **Fast**. Easy slows every rival and Fast speeds every rival up. The game remembers the choice.
 - **Finish line:** the start/finish line has a red **FINISH** gantry with chequered posts and a chequered strip across the road; it stays hidden at the start. The other gates are checkpoints. A gold toast says **Final lap!** on the last lap.
 - **Top of the screen:** the race clock counts up, the place shows 1st to 4th, the bar fills toward the finish gate, and the row below shows all four cars in order. The right pill shows the lap.

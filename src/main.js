@@ -1514,8 +1514,25 @@ function onRivalHit() {
   flashEl.classList.add('on');
 }
 
+// Fast cars that slow traffic gives way to: the player and, in GT Race, the
+// rivals coming up behind.
+function fastCarsForTraffic() {
+  const fast = [];
+  if (state.speed > 0.5) {
+    // `target` is the lane the car is heading for, so traffic does not move
+    // over into the same lane at the same moment.
+    fast.push({ s: state.pos, lane: state.playerX, speed: state.speed, target: clamp(state.playerX + state.vx * 0.6, -X_LIMIT, X_LIMIT) });
+  }
+  if (activeMode(state) === 'race') {
+    for (const r of race.rivals) {
+      if (!r.finished) fast.push({ s: r.s, lane: r.x, speed: r.speed, target: r.laneTarget });
+    }
+  }
+  return fast;
+}
+
 function updateTrafficPlay(dt) {
-  traffic.advance(dt);
+  traffic.advance(dt, fastCarsForTraffic());
   for (const t of traffic.cars) {
     const delta = wrapDelta(t.s - state.pos);
     const lateral = Math.abs(state.playerX - t.lane) * ROAD_HALF;
