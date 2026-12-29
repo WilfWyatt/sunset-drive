@@ -1473,7 +1473,7 @@ function updateDrive(dt) {
   const brake = !spinning && (input.brake || pad.brake);
   state.steer += (steerIn - state.steer) * Math.min(1, dt * 9);
   // The car body angle eases in and out of the drift.
-  state.driftYaw += ((state.drift ? state.driftDir * DRIFT_YAW : 0) - state.driftYaw) * Math.min(1, dt * 9);
+  state.driftYaw += ((state.drift ? DRIFT_YAW : 0) - state.driftYaw) * Math.min(1, dt * 9);
 
   // Crash timers run down as the car recovers.
   state.crashT = Math.max(0, state.crashT - dt);
