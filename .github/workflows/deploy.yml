@@ -13,6 +13,11 @@ on:
       - .github/scripts/patch-music.mjs
       - .github/scripts/patch-music-b.mjs
       - .github/workflows/patch-music.yml
+      - .github/scripts/patch-custom.mjs
+      - .github/scripts/patch-custom-b.mjs
+      - .github/scripts/patch-custom-c.mjs
+      - .github/scripts/patch-custom-d.mjs
+      - .github/workflows/patch-custom.yml
   workflow_dispatch:
 
 permissions:
