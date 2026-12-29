@@ -80,7 +80,21 @@
             <h2 id='mode-title'>Race type</h2>
             <p class='screen-sub'>Pick how you want to drive.</p>
           </div>
-          <div class='modes' id='modes' role='group' aria-label='Race type'></div>
+          <div class='carousel' data-carousel='mode'>
+            <div class='carousel-window' id='mode-window'>
+              <button type='button' class='carousel-btn prev' data-carousel='mode' data-dir='-1' aria-label='Previous race type'>
+                <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 5l-7 7 7 7' /></svg>
+              </button>
+              <div class='modes' id='modes' role='group' aria-label='Race type'></div>
+              <button type='button' class='carousel-btn next' data-carousel='mode' data-dir='1' aria-label='Next race type'>
+                <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5l7 7-7 7' /></svg>
+              </button>
+            </div>
+            <div class='carousel-meta'>
+              <span class='carousel-dots' id='mode-dots' aria-hidden='true'></span>
+              <span class='carousel-count' id='mode-count'>1 / 7</span>
+            </div>
+          </div>
           <p class='menu-note' data-note='mode'></p>
           <button type='button' id='mode-next' class='start'>
             <span>Next: course</span>
@@ -100,7 +114,21 @@
             <h2 id='course-title'>Course</h2>
             <p class='screen-sub'>Pick the road for this run.</p>
           </div>
-          <div class='courses' id='courses' role='group' aria-label='Course'></div>
+          <div class='carousel' data-carousel='course'>
+            <div class='carousel-window' id='course-window'>
+              <button type='button' class='carousel-btn prev' data-carousel='course' data-dir='-1' aria-label='Previous course'>
+                <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M15 5l-7 7 7 7' /></svg>
+              </button>
+              <div class='courses' id='courses' role='group' aria-label='Course'></div>
+              <button type='button' class='carousel-btn next' data-carousel='course' data-dir='1' aria-label='Next course'>
+                <svg viewBox='0 0 24 24' aria-hidden='true'><path d='M9 5l7 7-7 7' /></svg>
+              </button>
+            </div>
+            <div class='carousel-meta'>
+              <span class='carousel-dots' id='course-dots' aria-hidden='true'></span>
+              <span class='carousel-count' id='course-count'>1 / 5</span>
+            </div>
+          </div>
           <p class='menu-note' data-note='course'></p>
           <button type='button' id='course-next' class='start'>
             <span>Next: car &amp; colour</span>
@@ -289,17 +317,23 @@
       <section class='pause-card options-card' role='dialog' aria-modal='true' aria-labelledby='options-title'>
         <span class='kicker'>Sunset Drive</span>
         <h2 id='options-title'>Options</h2>
-        <div class='opt-row'>
-          <span class='opt-text'><b>Reduce screen shake</b><small>Softer camera shake on crashes and grass</small></span>
-          <button type='button' id='opt-shake' class='switch' role='switch' aria-checked='false' aria-label='Reduce screen shake'><i></i></button>
-        </div>
-        <div class='opt-row'>
-          <span class='opt-text'><b>Vibration and rumble</b><small>Phone vibration and gamepad rumble on hits</small></span>
-          <button type='button' id='opt-rumble' class='switch' role='switch' aria-checked='true' aria-label='Vibration and rumble'><i></i></button>
-        </div>
-        <div class='opt-row'>
-          <span class='opt-text'><b>Weather grip</b><small>Snow and heavy rain cut tyre grip; off keeps full grip</small></span>
-          <button type='button' id='opt-weather' class='switch' role='switch' aria-checked='true' aria-label='Weather grip'><i></i></button>
+        <div class='opt-toggles'>
+          <div class='opt-row'>
+            <span class='opt-text'><b>Reduce screen shake</b><small>Softer camera shake on crashes and grass</small></span>
+            <button type='button' id='opt-shake' class='switch' role='switch' aria-checked='false' aria-label='Reduce screen shake'><i></i></button>
+          </div>
+          <div class='opt-row'>
+            <span class='opt-text'><b>Vibration and rumble</b><small>Phone vibration and gamepad rumble on hits</small></span>
+            <button type='button' id='opt-rumble' class='switch' role='switch' aria-checked='true' aria-label='Vibration and rumble'><i></i></button>
+          </div>
+          <div class='opt-row'>
+            <span class='opt-text'><b>Weather grip</b><small>Snow and heavy rain cut tyre grip; off keeps full grip</small></span>
+            <button type='button' id='opt-weather' class='switch' role='switch' aria-checked='true' aria-label='Weather grip'><i></i></button>
+          </div>
+          <div class='opt-row'>
+            <span class='opt-text'><b>Music</b><small>Synthwave loop in the garage and on the road</small></span>
+            <button type='button' id='opt-music' class='switch' role='switch' aria-checked='true' aria-label='Music'><i></i></button>
+          </div>
         </div>
         <div class='opt-row opt-pace opt-steer' role='group' aria-label='Touch steering'>
           <div class='opt-steer-top'>
@@ -327,10 +361,6 @@
             <input type='range' id='opt-volume' min='0' max='100' step='5' value='100' aria-label='Sound level' />
             <output id='opt-volume-val' for='opt-volume'>100%</output>
           </div>
-        </div>
-        <div class='opt-row'>
-          <span class='opt-text'><b>Music</b><small>Synthwave loop in the garage and on the road</small></span>
-          <button type='button' id='opt-music' class='switch' role='switch' aria-checked='true' aria-label='Music'><i></i></button>
         </div>
         <div class='opt-row opt-volume'>
           <span class='opt-text'><b>Music level</b><small>How loud the music is</small></span>

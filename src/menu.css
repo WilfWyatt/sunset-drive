@@ -302,19 +302,172 @@
   color: var(--ink-soft);
 }
 
-/* Art cards for race type and course. */
-.menu[data-step] .modes,
-.menu[data-step] .courses {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 11px;
+/* Race type and course: a one-card carousel with side arrows, position
+   dots and a counter, so both lists fit without scrolling. */
+.menu[data-step] .carousel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
 }
 
-/* Five race types and five courses: three across on wide screens so they
-   fit in two rows. */
+.menu[data-step] .carousel-window {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  width: min(100%, 468px);
+  min-width: 0;
+  margin-inline: auto;
+  perspective: 900px;
+  touch-action: pan-y;
+}
+
 .menu[data-step] .modes,
 .menu[data-step] .courses {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+}
+
+.menu[data-step] .carousel .art-card {
+  flex: 0 0 auto;
+  width: min(100%, 440px);
+}
+
+.menu[data-step] .carousel-btn {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(31, 42, 58, 0.14);
+  border-radius: 50%;
+  background: rgba(255, 251, 242, 0.92);
+  color: var(--ink);
+  box-shadow: 0 6px 16px rgba(22, 46, 82, 0.24);
+  transform: translateY(-50%);
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.menu[data-step] .carousel-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.menu[data-step] .carousel-btn.prev {
+  left: 6px;
+}
+
+.menu[data-step] .carousel-btn.next {
+  right: 6px;
+}
+
+.menu[data-step] .carousel-btn:hover {
+  background: #fffdf7;
+}
+
+.menu[data-step] .carousel-btn:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.menu[data-step] .carousel-btn:focus-visible {
+  outline: 3px solid rgba(31, 42, 58, 0.4);
+  outline-offset: 2px;
+}
+
+.menu[data-step] .carousel-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+  box-shadow: 0 4px 10px rgba(22, 46, 82, 0.12);
+}
+
+.menu[data-step] .carousel-btn:disabled:active {
+  transform: translateY(-50%);
+}
+
+.menu[data-step] .carousel-meta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 14px;
+}
+
+.menu[data-step] .carousel-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.menu[data-step] .carousel-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(31, 42, 58, 0.2);
+  transition: width 0.2s ease, background 0.2s ease;
+}
+
+.menu[data-step] .carousel-dots i.on {
+  width: 16px;
+  background: #e8452a;
+}
+
+.menu[data-step] .carousel-count {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+@keyframes car-turn-next {
+  from {
+    opacity: 0.15;
+    transform: perspective(900px) translateX(26px) rotateY(-16deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes car-turn-prev {
+  from {
+    opacity: 0.15;
+    transform: perspective(900px) translateX(-26px) rotateY(16deg) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.menu[data-step] .carousel[data-turn='next'] .art-card:not([hidden]) {
+  animation: car-turn-next 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.menu[data-step] .carousel[data-turn='prev'] .art-card:not([hidden]) {
+  animation: car-turn-prev 0.26s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu[data-step] .carousel .art-card:not([hidden]) {
+    animation: none;
+  }
 }
 
 /* The Course step keeps the other set's cards out of the grid: only the
@@ -1084,6 +1237,30 @@ body.counting #pause {
     font-size: 13px;
   }
 
+  /* Short landscape: the carousel card sits sideways, art left and text
+     right, so the whole card stays low. */
+  .menu[data-step] .carousel-window {
+    width: min(100%, 380px);
+  }
+
+  .menu[data-step] .carousel .art-card {
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+  }
+
+  .menu[data-step] .carousel .art-card .card-art {
+    flex: 0 0 46%;
+    width: 46%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+  }
+
+  .menu[data-step] .carousel .art-card .card-body {
+    flex: 1 1 auto;
+    padding: 6px 10px;
+  }
+
   .menu[data-step] .start {
     height: 38px;
     font-size: 14.5px;
@@ -1190,6 +1367,92 @@ body.counting #pause {
 
   .menu[data-step] .types .art-card .type-note {
     display: none;
+  }
+}
+
+/* Short portrait phones: compact Car & colour and Personalise so the
+   Start and Done buttons stay in view without scrolling. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu[data-step] .screen {
+    gap: 3px;
+  }
+
+  .menu[data-step] .screen-title h2 {
+    font-size: 20px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    gap: 2px;
+  }
+
+  .menu[data-step='car'] .screen-sub {
+    font-size: 11px;
+    line-height: 1.2;
+  }
+
+  .menu[data-step] .types {
+    gap: 4px;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    min-height: 0;
+    gap: 2px;
+    padding: 5px 7px 6px;
+  }
+
+  .menu[data-step] .types .art-card .type-meta {
+    padding-top: 1px;
+  }
+
+  .menu[data-step] .medal-box {
+    gap: 1px;
+    padding: 3px 7px 4px;
+  }
+
+  .menu[data-step] .medal-row {
+    gap: 1px 5px;
+  }
+
+  .menu[data-step] .colour-pick {
+    gap: 3px 8px;
+  }
+
+  .menu[data-step] .colour-pick .colors {
+    gap: 4px;
+    padding: 1px 2px;
+  }
+
+  .menu[data-step] .swatch {
+    width: 22px;
+    height: 22px;
+  }
+
+  .menu[data-step] .start {
+    height: 38px;
+    font-size: 15px;
+  }
+
+  /* Personalise: drop the top bar and tighten the part rows. */
+  .menu[data-screen='style'] .menu-bar {
+    display: none;
+  }
+
+  .menu[data-step] .style-rows {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-row {
+    gap: 2px;
+  }
+
+  .menu[data-step] .style-opts {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 22px;
+    padding: 2px 7px;
+    font-size: 10.5px;
   }
 }
 
@@ -1391,5 +1654,247 @@ body.counting #pause {
     min-height: 24px;
     padding: 3px 9px;
     font-size: 10.5px;
+  }
+}
+
+/* Short portrait phones: the Personalise rows come last so they outrank
+   the general portrait size rules above and keep Done on screen. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 700px) {
+  .menu[data-step] .style-rows {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-row {
+    gap: 2px;
+  }
+
+  .menu[data-step] .style-opts {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 22px;
+    padding: 2px 7px;
+    font-size: 10.5px;
+  }
+}
+
+/* Short landscape: slightly smaller title art so the Press start button
+   stays above the fold on phones that are short and wide. */
+@media (max-height: 400px) and (orientation: landscape) {
+  .menu[data-step] .title-art {
+    max-width: 400px;
+  }
+
+  .menu[data-step] .title-foot {
+    min-height: 0;
+  }
+}
+
+/* Very short landscape phones: compact screens so every button stays in
+   view without scrolling. The Personalise screen uses the full width in
+   two columns so its four part rows stay low. */
+@media (max-height: 380px) and (orientation: landscape) {
+  .menu[data-step] .menu-card {
+    gap: 4px;
+    padding: 5px 10px;
+  }
+
+  .menu[data-step] .title-art {
+    max-width: 292px;
+  }
+
+  .menu[data-step] .screen {
+    gap: 3px;
+  }
+
+  .menu[data-step] .screen-title h2 {
+    font-size: 18px;
+  }
+
+  .menu[data-step] .back-btn {
+    padding: 3px 9px 4px 6px;
+  }
+
+  .menu[data-step] .style-open {
+    min-height: 22px;
+    padding: 2px 8px;
+    font-size: 10px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    width: min(360px, 58vw);
+    gap: 2px;
+    padding: 4px 10px;
+  }
+
+  .menu[data-step='car'] .screen-title {
+    display: none;
+  }
+
+  .menu[data-step] .pick {
+    gap: 2px;
+  }
+
+  .menu[data-step] .pick .pick-label {
+    font-size: 9.5px;
+  }
+
+  .menu[data-step] .types {
+    gap: 3px 5px;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    gap: 1px;
+    min-height: 0;
+    padding: 2px 6px 3px;
+  }
+
+  .menu[data-step] .types .art-card .type-name {
+    font-size: 12px;
+  }
+
+  .menu[data-step] .types .art-card .type-meta {
+    padding-top: 1px;
+    font-size: 9.5px;
+  }
+
+  .menu[data-step] .medal-box {
+    gap: 1px;
+    padding: 2px 6px 3px;
+  }
+
+  .menu[data-step] .next-goal {
+    font-size: 10px;
+  }
+
+  .menu[data-step] .colour-pick {
+    gap: 2px 6px;
+  }
+
+  .menu[data-step] .colour-pick .colors {
+    gap: 3px;
+    padding: 1px;
+  }
+
+  .menu[data-step] .swatch {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu[data-step] .start {
+    height: 32px;
+    font-size: 13.5px;
+  }
+
+  .menu[data-step] .start-key {
+    display: none;
+  }
+
+  /* Personalise: full-width panel, two columns of part rows. */
+  .menu[data-screen='style'] .menu-card {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-right: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .menu[data-step] .style-rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 10px;
+    align-content: start;
+  }
+
+  .menu[data-step] .style-row {
+    gap: 2px 6px;
+  }
+
+  .menu[data-step] .style-row .style-label {
+    min-width: 58px;
+  }
+
+  .menu[data-step] .style-opts {
+    gap: 3px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 22px;
+    padding: 2px 6px;
+    font-size: 10px;
+  }
+}
+
+/* Very short portrait phones: a last tighten of the Car & colour and
+   Personalise screens so Start and Done stay in view without scrolling. */
+@media (max-width: 760px) and (orientation: portrait) and (max-height: 520px) {
+  .menu[data-step] .screen {
+    gap: 2px;
+  }
+
+  .menu[data-step] .screen-title h2 {
+    font-size: 18px;
+  }
+
+  .menu[data-step] .back-btn {
+    padding: 3px 9px 4px 6px;
+  }
+
+  .menu[data-step='car'] .menu-card {
+    gap: 1px;
+  }
+
+  .menu[data-step='car'] .screen-sub {
+    font-size: 10.5px;
+  }
+
+  .menu[data-step] .types .art-card .card-body {
+    padding: 3px 6px 4px;
+  }
+
+  .menu[data-step] .medal-box {
+    padding: 2px 6px 3px;
+  }
+
+  .menu[data-step] .next-goal {
+    font-size: 10px;
+  }
+
+  .menu[data-step] .colour-pick {
+    gap: 2px 6px;
+  }
+
+  .menu[data-step] .colour-pick .colors {
+    gap: 3px;
+    padding: 1px;
+  }
+
+  .menu[data-step] .swatch {
+    width: 20px;
+    height: 20px;
+  }
+
+  .menu[data-step] .start {
+    height: 36px;
+  }
+
+  .menu[data-step] .style-rows {
+    gap: 2px;
+  }
+
+  .menu[data-step] .style-row {
+    gap: 1px;
+  }
+
+  .menu[data-step] .style-opts {
+    gap: 2px;
+  }
+
+  .menu[data-step] .style-btn {
+    min-height: 21px;
+    padding: 2px 6px;
+    font-size: 10px;
   }
 }

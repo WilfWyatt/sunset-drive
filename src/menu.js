@@ -131,6 +131,21 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const screenEls = [...menuEl.querySelectorAll('.screen')];
   const modesEl = document.getElementById('modes');
   const coursesEl = document.getElementById('courses');
+  const modeBtns = [];
+  const modeCarousel = {
+    prev: document.querySelector(".carousel-btn[data-carousel='mode'][data-dir='-1']"),
+    next: document.querySelector(".carousel-btn[data-carousel='mode'][data-dir='1']"),
+    dots: document.getElementById('mode-dots'),
+    count: document.getElementById('mode-count'),
+    window: document.getElementById('mode-window'),
+  };
+  const courseCarousel = {
+    prev: document.querySelector(".carousel-btn[data-carousel='course'][data-dir='-1']"),
+    next: document.querySelector(".carousel-btn[data-carousel='course'][data-dir='1']"),
+    dots: document.getElementById('course-dots'),
+    count: document.getElementById('course-count'),
+    window: document.getElementById('course-window'),
+  };
   const typesEl = document.getElementById('types');
   const colorsEl = document.getElementById('colors');
   const colorNameEl = document.getElementById('color-name');
@@ -184,6 +199,28 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const typeBtns = [];
   const colorBtns = [];
   const courseBtns = [];
+  let modeIndex = 0; // the card shown in the Race type carousel
+  let courseIndex = 0; // the card shown in the Course carousel
+  let courseList = []; // course cards listed in the current mode
+  let swipeStamp = 0; // time of the last swipe that turned a carousel
+  const swipedRecently = () => performance.now() - swipeStamp < 350;
+
+  // Fill a carousel's dots and counter for its list and position.
+  function paintCarousel(box, total, index) {
+    if (box.dots) {
+      if (box.dots.children.length !== total) {
+        box.dots.replaceChildren(...Array.from({ length: total }, () => document.createElement('i')));
+      }
+      [...box.dots.children].forEach((dot, i) => dot.classList.toggle('on', i === index));
+    }
+    if (box.count) box.count.textContent = `${index + 1} / ${total}`;
+  }
+
+  // Set the turn direction of the next card animation.
+  function turnCarousel(name, dir) {
+    const el = menuEl.querySelector(`.carousel[data-carousel='${name}']`);
+    if (el) el.dataset.turn = dir > 0 ? 'next' : 'prev';
+  }
 
   function setNote(which, text) {
     const el = noteEls[which];
@@ -387,14 +424,23 @@ export function createMenu({ state, car, onStart, onLayout }) {
         btn.setAttribute('aria-label', name);
       }
     });
-    // The Course step shows the drift loops in Drift mode and the main
-    // courses otherwise. The daily challenge locks the course to today's
-    // road; the cup locks it to the course of the next round.
+    // The Course carousel shows the drift loops in Drift mode and the main
+    // courses otherwise, one card at a time. The daily challenge locks the
+    // course to today's road; the cup locks it to the next round's course.
+    courseList = courseBtns.filter((btn) => (btn.dataset.drift === 'true') === driftMode);
+    courseIndex = courseList.findIndex((btn) => btn.dataset.course === state.course);
+    if (courseIndex < 0) courseIndex = 0;
+    const activeCourseBtn = courseList[courseIndex] || null;
+    const courseLocked = locked || cupLock;
     for (const btn of courseBtns) {
-      const isDriftCard = btn.dataset.drift === 'true';
-      btn.hidden = isDriftCard !== driftMode;
-      btn.disabled = !btn.hidden && (locked || cupLock);
-      btn.setAttribute('aria-disabled', String(btn.disabled));
+      const shown = btn === activeCourseBtn;
+      btn.hidden = !shown;
+      btn.disabled = shown && courseLocked;
+      btn.setAttribute('aria-disabled', String(courseLocked));
+    }
+    paintCarousel(courseCarousel, courseList.length, courseIndex);
+    for (const side of [courseCarousel.prev, courseCarousel.next]) {
+      if (side) side.disabled = courseLocked || courseList.length < 2;
     }
     const r = recordOf(state.type);
     paintMedals(r);
@@ -463,9 +509,13 @@ export function createMenu({ state, car, onStart, onLayout }) {
                 ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
                 : 'Start drive';
     }
-    for (const btn of modesEl.children) {
-      btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
-    }
+    // The Race type carousel shows only the chosen card.
+    modeIndex = Math.max(0, MODES.findIndex((m) => m.id === mode.id));
+    modeBtns.forEach((btn, i) => {
+      btn.hidden = i !== modeIndex;
+      btn.setAttribute('aria-pressed', String(i === modeIndex));
+    });
+    paintCarousel(modeCarousel, MODES.length, modeIndex);
     // Driver level, rank, XP bar and badges follow the saved bests.
     shell.refresh();
     // The card changes height with the note, so the garage view refits.
@@ -604,6 +654,19 @@ export function createMenu({ state, car, onStart, onLayout }) {
     syncAll();
   }
 
+  function rotateMode(dir) {
+    turnCarousel('mode', dir);
+    const next = (modeIndex + dir + MODES.length) % MODES.length;
+    pickMode(MODES[next].id);
+  }
+
+  function rotateCourse(dir) {
+    if (locked || cupLock || courseList.length < 2) return;
+    turnCarousel('course', dir);
+    const next = (courseIndex + dir + courseList.length) % courseList.length;
+    pickCourse(courseList[next].dataset.course);
+  }
+
   function pickType(id) {
     playMenuSound('pick');
     if (locked) return;
@@ -657,8 +720,12 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
     body.append(name, note);
     btn.append(art, makeTick(), body);
-    btn.addEventListener('click', () => pickMode(mode.id));
+    btn.addEventListener('click', () => {
+      if (swipedRecently()) return;
+      pickMode(mode.id);
+    });
     modesEl.appendChild(btn);
+    modeBtns.push(btn);
   }
 
   // Course cards: the five main courses and the five drift loops. Hidden
@@ -687,7 +754,10 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
     body.append(name, note);
     btn.append(art, makeTick(), body);
-    btn.addEventListener('click', () => pickCourse(course.id));
+    btn.addEventListener('click', () => {
+      if (swipedRecently()) return;
+      pickCourse(course.id);
+    });
     coursesEl.appendChild(btn);
     courseBtns.push(btn);
   }
@@ -742,6 +812,41 @@ export function createMenu({ state, car, onStart, onLayout }) {
   if (styleOpenBtn) styleOpenBtn.addEventListener('click', () => setScreen('style', true));
   if (styleDoneBtn) styleDoneBtn.addEventListener('click', () => setScreen('car', true));
 
+  // Race type and course carousels: side arrows and a swipe turn the card.
+  if (modeCarousel.prev) modeCarousel.prev.addEventListener('click', () => rotateMode(-1));
+  if (modeCarousel.next) modeCarousel.next.addEventListener('click', () => rotateMode(1));
+  if (courseCarousel.prev) courseCarousel.prev.addEventListener('click', () => rotateCourse(-1));
+  if (courseCarousel.next) courseCarousel.next.addEventListener('click', () => rotateCourse(1));
+
+  function swipe(el, turn) {
+    if (!el) return;
+    let sx = 0;
+    let sy = 0;
+    let pid = null;
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target instanceof Element && e.target.closest('.carousel-btn')) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pid = e.pointerId;
+      sx = e.clientX;
+      sy = e.clientY;
+    });
+    el.addEventListener('pointerup', (e) => {
+      if (pid !== e.pointerId) return;
+      pid = null;
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        swipeStamp = performance.now();
+        turn(dx < 0 ? 1 : -1);
+      }
+    });
+    el.addEventListener('pointercancel', () => {
+      pid = null;
+    });
+  }
+  swipe(modeCarousel.window, rotateMode);
+  swipe(courseCarousel.window, rotateCourse);
+
   // Keyboard: Enter moves to the next screen or starts the drive on the last
   // screen, and Escape or Backspace goes back one screen. This runs before
   // the game key handler so Enter does not skip the menus.
@@ -750,6 +855,14 @@ export function createMenu({ state, car, onStart, onLayout }) {
     (e) => {
       if (e.defaultPrevented) return;
       if (menuEl.classList.contains('hide') || panelOpen()) return;
+      if ((screen === 'mode' || screen === 'course') && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        const dir = e.code === 'ArrowLeft' ? -1 : 1;
+        if (screen === 'mode') rotateMode(dir);
+        else rotateCourse(dir);
+        return;
+      }
       if (e.code === 'Enter') {
         // A focused button gets its own Enter press from the browser.
         if (e.target instanceof Element && e.target.closest('button')) return;

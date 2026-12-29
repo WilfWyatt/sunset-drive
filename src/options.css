@@ -2,6 +2,12 @@
 /*  Options: rival pace picker, sound level and music level            */
 /* ------------------------------------------------------------------ */
 
+/* The four toggle switches share a group. In the normal flow it has no
+   box of its own, so each row sits with the other option rows. */
+.opt-toggles {
+  display: contents;
+}
+
 .opt-pace,
 .opt-volume {
   flex-direction: column;
@@ -432,5 +438,175 @@
 @media (max-height: 480px) and (min-width: 520px) {
   .options-card > .opt-progress {
     grid-column: 1 / -1;
+  }
+}
+
+/* Wide screens: the toggle switches sit as a two-by-two block above the
+   other rows, still inside the two-column options grid. */
+@media (min-width: 720px) and (min-height: 481px) {
+  .options-card .opt-toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    gap: 6px 10px;
+  }
+}
+
+/* Short landscape: four toggle tiles in one row, so every option and Done
+   fit without scrolling. */
+@media (max-height: 480px) and (min-width: 520px) {
+  .options-card .opt-toggles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-column: 1 / -1;
+    gap: 3px 6px;
+  }
+
+  .options-card .opt-toggles .opt-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 2px 7px 3px;
+  }
+
+  .options-card .opt-toggles .opt-text b {
+    font-size: 11px;
+    line-height: 1.12;
+  }
+}
+
+/* Short portrait phones: compact Options card so every switch, picker,
+   progress button and Done stay on screen without scrolling. */
+@media (max-width: 760px) and (max-height: 700px) and (orientation: portrait) {
+  .options-card {
+    gap: 4px;
+    padding: 8px 12px 6px;
+  }
+
+  .options-card h2 {
+    font-size: 20px;
+  }
+
+  .options-card .opt-row {
+    padding: 4px 9px 5px;
+  }
+
+  .options-card .opt-toggles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .options-card .opt-toggles .opt-row {
+    gap: 4px;
+    padding: 4px 7px 5px;
+  }
+
+  .options-card .opt-toggles .opt-text b {
+    font-size: 11px;
+    line-height: 1.12;
+  }
+
+  .options-card .opt-toggles .switch {
+    width: 36px;
+    height: 22px;
+  }
+
+  .options-card .opt-toggles .switch i {
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+  }
+
+  .options-card .opt-toggles .switch[aria-checked='true'] i {
+    transform: translateX(14px);
+  }
+
+  .options-card .opt-pace,
+  .options-card .opt-volume {
+    gap: 4px;
+  }
+
+  .options-card .pace-btn {
+    height: 29px;
+  }
+
+  .options-card .opt-steer {
+    gap: 4px;
+  }
+
+  .options-card .opt-steer-top .opt-text b {
+    font-size: 13px;
+  }
+
+  /* Sound level and Music level: label on the left, slider on the right. */
+  .options-card .opt-row.opt-volume {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .options-card .opt-row.opt-volume .opt-volume-row {
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .options-card #opt-volume-val,
+  .options-card .opt-volume .opt-val {
+    min-width: 2.9em;
+    font-size: 12px;
+  }
+
+  .options-card .opt-progress {
+    gap: 4px;
+    padding: 4px 8px 5px;
+  }
+
+  .options-card .opt-progress .opt-head {
+    display: none;
+  }
+
+  .options-card .progress-row .pill {
+    height: 32px;
+    font-size: 12.5px;
+  }
+
+  .options-card .start {
+    height: 38px;
+    font-size: 15px;
+  }
+}
+
+/* Short landscape phones: horizontal toggle tiles and the Music level row
+   shares its grid row with the Progress buttons, so Done stays on screen. */
+@media (max-height: 480px) and (min-width: 520px) {
+  .options-card .opt-toggles .opt-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 3px 7px 4px;
+  }
+
+  .options-card .opt-toggles .switch {
+    width: 34px;
+    height: 20px;
+  }
+
+  .options-card .opt-toggles .switch i {
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+  }
+
+  .options-card .opt-toggles .switch[aria-checked='true'] i {
+    transform: translateX(14px);
+  }
+
+  .options-card > .opt-progress {
+    grid-column: auto;
   }
 }
