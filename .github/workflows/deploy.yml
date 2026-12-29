@@ -18,6 +18,11 @@ on:
       - .github/scripts/patch-custom-c.mjs
       - .github/scripts/patch-custom-d.mjs
       - .github/workflows/patch-custom.yml
+      - .github/scripts/patch-cup.mjs
+      - .github/scripts/patch-cup-b.mjs
+      - .github/scripts/patch-cup-c.mjs
+      - .github/scripts/patch-cup-d.mjs
+      - .github/workflows/patch-cup.yml
   workflow_dispatch:
 
 permissions:
