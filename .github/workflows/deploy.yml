@@ -38,6 +38,11 @@ on:
       - .github/workflows/patch-free.yml
       - .github/scripts/patch-small.mjs
       - .github/workflows/patch-small.yml
+      - .github/scripts/patch-slide.mjs
+      - .github/scripts/patch-slide-b.mjs
+      - .github/scripts/patch-slide-c.mjs
+      - .github/scripts/patch-slide-d.mjs
+      - .github/workflows/patch-slide.yml
   workflow_dispatch:
 
 permissions:
