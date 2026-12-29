@@ -36,6 +36,8 @@ on:
       - .github/scripts/patch-free-c.mjs
       - .github/scripts/patch-free-d.mjs
       - .github/workflows/patch-free.yml
+      - .github/scripts/patch-small.mjs
+      - .github/workflows/patch-small.yml
   workflow_dispatch:
 
 permissions:
