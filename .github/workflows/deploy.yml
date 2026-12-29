@@ -23,6 +23,8 @@ on:
       - .github/scripts/patch-cup-c.mjs
       - .github/scripts/patch-cup-d.mjs
       - .github/workflows/patch-cup.yml
+      - .github/scripts/patch-feel.mjs
+      - .github/workflows/patch-feel.yml
       - .github/scripts/patch-drift.mjs
       - .github/scripts/patch-drift-b.mjs
       - .github/scripts/patch-drift-c.mjs
