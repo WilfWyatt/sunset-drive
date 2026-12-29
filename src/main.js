@@ -680,16 +680,27 @@ const VIEWS = [
   { id: 'hood', name: 'Hood' },
   { id: 'far', name: 'Far chase' },
 ];
-let viewIdx = 0;
+const savedView = VIEWS.findIndex((v) => v.id === settings.view);
+let viewIdx = savedView >= 0 ? savedView : 0;
 const viewBtn = document.getElementById('view-btn');
 const snapBtn = document.getElementById('snap-btn');
 
-function setView(idx) {
-  viewIdx = (idx + VIEWS.length) % VIEWS.length;
+function showView() {
   const name = VIEWS[viewIdx].name;
   viewBtn.setAttribute('aria-label', `Camera view: ${name}`);
   viewBtn.title = `Camera view: ${name} (C)`;
 }
+
+function setView(idx) {
+  viewIdx = (idx + VIEWS.length) % VIEWS.length;
+  showView();
+  // Remember the view for the next run.
+  settings.view = VIEWS[viewIdx].id;
+  saveSettings(settings);
+}
+
+// Show the saved view on the eye button at load, before the first change.
+showView();
 
 viewBtn.addEventListener('click', () => {
   if (!starting) setView(viewIdx + 1);
@@ -1219,6 +1230,7 @@ function beginDrive() {
   menu.hide();
   // Every run start goes through the countdown race-start state.
   starting = true;
+  sound.ignition();
   countdown.start();
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 }

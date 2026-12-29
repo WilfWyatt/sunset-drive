@@ -9,8 +9,9 @@ const KEY = 'sunset-drive-settings-v1'; // local storage key for the options
 
 export const PACES = ['easy', 'normal', 'fast']; // rival pace levels for GT Race
 export const STEER_MODES = ['wheel', 'half', 'tilt']; // touch steering: wheel, steering half or tilt
+export const CAMERA_VIEWS = ['chase', 'hood', 'far']; // driving camera views: chase, hood or far chase
 
-const DEFAULTS = { shake: false, rumble: true, weatherGrip: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5, steer: 'wheel', leftHand: false };
+const DEFAULTS = { shake: false, rumble: true, weatherGrip: true, volume: 1, pace: 'normal', music: true, musicVolume: 0.5, steer: 'wheel', leftHand: false, view: 'chase' };
 
 // One shared settings object. The options panel changes it, and the race
 // reads the rival pace from it every frame, so a change applies at once.
@@ -48,6 +49,7 @@ export function readSettings() {
       if (Number.isFinite(saved.musicVolume)) s.musicVolume = clamp01(saved.musicVolume);
       if (STEER_MODES.includes(saved.steer)) s.steer = saved.steer;
       if (typeof saved.leftHand === 'boolean') s.leftHand = saved.leftHand;
+      if (CAMERA_VIEWS.includes(saved.view)) s.view = saved.view;
     }
   } catch {
     /* The game still works without storage. */
@@ -59,7 +61,7 @@ export function saveSettings(s) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ shake: s.shake, rumble: s.rumble, weatherGrip: s.weatherGrip, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume, steer: s.steer, leftHand: s.leftHand })
+      JSON.stringify({ shake: s.shake, rumble: s.rumble, weatherGrip: s.weatherGrip, volume: s.volume, pace: s.pace, music: s.music, musicVolume: s.musicVolume, steer: s.steer, leftHand: s.leftHand, view: s.view })
     );
   } catch {
     /* The options still work without storage. */

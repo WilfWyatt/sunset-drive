@@ -30,10 +30,10 @@ It works on desktop and phone. To install it, use the browser menu or tap **Inst
 - **Steer:** ← and → (or A and D) for full lock. Touch: drag the knob behind the steering wheel. A small slide steers gently, the full width gives a sharp turn, and letting go centres the wheel. In Options, **Touch steering** can change touch steering to drag on the steering half of the screen or tilt the phone, and **Left-handed layout** swaps the wheel and the pedals.
 - **Brake:** ↓ or S. Touch: **BRAKE**.
 - **Handbrake (drift):** hold SHIFT (left or right). Touch: **DRIFT**, above the brake. It locks the rear wheels: the car loses speed and grips less, so the tail slides out. Release it to grip again.
-- **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown.
+- **Start:** step through the full-screen menu to the car and start the drive. Each run opens with a 3-2-1-GO!! countdown and a short tip under the numbers.
 - **Drive again:** press ENTER on the end card, or click **Drive again**.
 - **Mute:** press M, or tap the speaker button. All sound, music too, stays off until you turn it back on.
-- **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase.
+- **Camera view:** press C, or tap the eye button, while driving to switch between chase, hood and far chase. The game remembers your last view.
 - **Snapshot:** press P, or tap the camera button, to save a postcard picture of the current view. It works in the garage and while driving. On a phone, it opens the share sheet with the PNG when supported.
 - **Garage:** tap the garage button while driving. The game asks **End this run?** first, so a wrong tap does not end the run. Tap **Keep driving** to stay on the road, or **End run** to go back to the start menu. Your best results are kept, and you can swap car, colour or mode without reloading.
 - **Pause:** press ESC, press Start on a gamepad, or tap the pause button while driving. Press ESC or Start again to resume. See Pause and options below.
@@ -177,7 +177,7 @@ The menu bar shows level, rank and XP. Tap it to open the driver card with your 
 
 The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, codes from before version 6 start a fresh Sunset Cup, and codes from before version 7 start with empty Autumn Valley records. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
-The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; your own pick is kept for other modes.
+The game remembers your last mode, course, car, colour and camera view for the next run. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; your own pick is kept for other modes.
 
 ## Pause and options
 
@@ -202,6 +202,7 @@ Options are saved in the browser (local storage) and loaded next time.
 - **Chase:** the default view, behind and above the car.
 - **Hood:** a low view from the windscreen. The car is hidden and the road fills the screen.
 - **Far chase:** further back and higher, so more of the road and traffic shows.
+- **Remembered view:** the game saves the view you picked last (chase by default) and uses it for the next run.
 - **Postcard:** the camera button saves a PNG picture called `sunset-drive-postcard.png`. It frames the view in a cream postcard with a title and the car and run details.
 
 ## Gamepad and phone feedback
@@ -256,6 +257,7 @@ The roadside has 2D pixel-art scenery. On Sunset Hills, round trees, pines and l
 
 The game makes its own sounds with the Web Audio API; there are no sound files. Cards and screens give soft blips; the count ticks 3, 2, 1, GO!!.
 
+- **Engine start:** a short starter crank and a low rev when a run begins, in the note of the chosen car.
 - **Engine:** a low note that rises in pitch with speed. The GT note is higher and smoother; the Muscle is lower and deeper, and the Roadster is light and bright.
 - **Tyre squeal:** a hiss that rises when the car slides on the road.
 - **Overtake:** a short, soft whoosh as a traffic car goes by.

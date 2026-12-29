@@ -16,6 +16,20 @@ const STEPS = [
   { text: 'GO!!', dur: 650, sound: 'go' },
 ];
 
+// Short tips shown under the count. Each run shows the next one in the list.
+const TIPS = [
+  'Pass close to traffic for near-miss points.',
+  'Press C or tap the eye button to change the camera view.',
+  'Hold Shift or DRIFT to slide, then let go to grip again.',
+  'Each Sprint checkpoint gate adds 3 seconds to the clock.',
+  'Pass traffic in a row to raise your combo, up to ×5.',
+  'A crash resets your combo and costs most of your speed.',
+  'The Daily is the same run for everyone today.',
+  'Free drive has no clock, no records and no rivals.',
+  'Each Sunset Cup round adds points on its own course.',
+  'Press Esc or Start on a pad to pause a run.',
+];
+
 export function createCountdown() {
   const body = document.body;
   const box = document.createElement('div');
@@ -28,12 +42,15 @@ export function createCountdown() {
   label.textContent = 'Get ready';
   const num = document.createElement('span');
   num.className = 'cd-num';
-  box.append(label, num);
+  const tip = document.createElement('span');
+  tip.className = 'cd-tip';
+  box.append(label, num, tip);
   body.appendChild(box);
 
   let active = false;
   let elapsed = 0;
   let shown = -1;
+  let tipIdx = Math.floor(Math.random() * TIPS.length);
 
   function render(i) {
     const s = STEPS[i];
@@ -60,6 +77,8 @@ export function createCountdown() {
     active = true;
     elapsed = 0;
     shown = 0;
+    tip.textContent = TIPS[tipIdx % TIPS.length];
+    tipIdx += 1;
     body.classList.add('counting');
     render(0);
   }

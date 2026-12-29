@@ -299,6 +299,56 @@ export function createSound(initialVolume = 1) {
     tone(1318.5, now + 0.07, 0.22, 0.16);
   }
 
+  // Engine start blip when a run begins: a short starter crank in three
+  // pulses, then the engine catches with a low rev. The engine hum takes
+  // over at GO!!. It uses the same master gain, so Mute and Sound level apply.
+  function ignition() {
+    if (!ctx || muted) return;
+    const now = ctx.currentTime + 0.01;
+    const ev = engineVoice(engineCar());
+
+    // Starter crank: three rough pulses through a band-pass filter.
+    const crank = ctx.createOscillator();
+    crank.type = 'square';
+    crank.frequency.setValueAtTime(64, now);
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 200;
+    bp.Q.value = 1.2;
+    const cg = ctx.createGain();
+    cg.gain.setValueAtTime(0.0001, now);
+    for (let i = 0; i < 3; i++) {
+      const t0 = now + i * 0.11;
+      cg.gain.setValueAtTime(0.0001, t0);
+      cg.gain.exponentialRampToValueAtTime(0.2, t0 + 0.02);
+      cg.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+    }
+    crank.connect(bp).connect(cg).connect(master);
+    crank.start(now);
+    crank.stop(now + 0.38);
+
+    // The engine catches: a short rev that rises and settles back down.
+    const rev = ctx.createOscillator();
+    rev.type = ev.wave;
+    rev.frequency.setValueAtTime(ev.base, now + 0.32);
+    rev.frequency.exponentialRampToValueAtTime(ev.base * 2.2, now + 0.52);
+    rev.frequency.exponentialRampToValueAtTime(ev.base * 1.15, now + 0.8);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(ev.cut * 2.2, now + 0.32);
+    lp.frequency.exponentialRampToValueAtTime(ev.cut * 3.4, now + 0.52);
+    lp.frequency.exponentialRampToValueAtTime(ev.cut * 1.6, now + 0.8);
+    lp.Q.value = ev.q;
+    const rg = ctx.createGain();
+    rg.gain.setValueAtTime(0.0001, now + 0.32);
+    rg.gain.exponentialRampToValueAtTime(0.16 * ev.trim, now + 0.4);
+    rg.gain.exponentialRampToValueAtTime(0.08 * ev.trim, now + 0.62);
+    rg.gain.exponentialRampToValueAtTime(0.0001, now + 0.84);
+    rev.connect(lp).connect(rg).connect(master);
+    rev.start(now + 0.32);
+    rev.stop(now + 0.86);
+  }
+
   // Goal reached: a short rising chime.
   function goal() {
     if (!ctx || muted) return;
@@ -422,6 +472,7 @@ export function createSound(initialVolume = 1) {
     nearMiss,
     crash,
     gate,
+    ignition,
     goal,
     timeUp,
     toggle,
