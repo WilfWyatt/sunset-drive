@@ -31,6 +31,11 @@ on:
       - .github/scripts/patch-craft-b.mjs
       - .github/scripts/patch-craft-c.mjs
       - .github/workflows/patch-craft.yml
+      - .github/scripts/patch-free.mjs
+      - .github/scripts/patch-free-b.mjs
+      - .github/scripts/patch-free-c.mjs
+      - .github/scripts/patch-free-d.mjs
+      - .github/workflows/patch-free.yml
   workflow_dispatch:
 
 permissions:
