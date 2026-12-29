@@ -82,6 +82,19 @@ Each run lasts 90 seconds. Score 1,000 points before the timer runs out.
 - The sun drops with the timer: the sky turns from blue to gold, orange and then deep blue.
 - When time runs out, the end card shows the result, your score, your distance, and your best results. Choose **Drive again** or **Change car**.
 
+### Sunset Cup
+
+The Sunset Cup is a saved series of four linked rounds, one on each course, with a trophy at the end.
+
+- **Rounds:** round 1 is Sprint on Sunset Hills, round 2 is Score run on Desert Dusk, round 3 is GT Race on Forest Road and round 4 is Sprint on Frozen Tundra. Each round starts with its own countdown on its own course.
+- **Car and look:** pick the car, colour and parts for the cup in the usual way. The car you pick drives every round unless you change it between rounds.
+- **Locked course:** the Course step shows the course of the next round and locks the course cards, like the Daily challenge. The car and colour stay open.
+- **Cup points:** each round adds points from the medal you win in that run: Bronze 40, Silver 70, Gold 100, no medal 0. The medal targets are the normal per-car targets.
+- **Linked runs:** after each round the end card shows the round points, your cup total and the next round. Press **Next round** to start it, or **Change car** to go back to the menu. Your cup progress is saved, so you can leave and carry on at the next round later.
+- **Trophy:** finishing round 4 completes the cup. The trophy is Gold at 320 points or more, Silver at 220 or more, and Bronze for any finish. The end card shows the trophy; the driver card shows the rounds, points and your best trophy.
+- **New cup and restart:** after the trophy, **New cup** starts a new series from round 1 and keeps your best trophy. The driver card has **Restart** to start the current series again from round 1; the best trophy stays.
+- **Normal rewards:** cup rounds still save bests, medals, XP and ghosts under the round's mode and course, as a normal run does. The cup does not include the Daily challenge.
+
 ### Daily challenge
 
 One fixed run for everyone each day. The game uses your device date to pick it: everyone on the same date gets the same car, course and traffic. No server is needed.
@@ -144,19 +157,19 @@ There are two wallets, shown on the Personalise screen:
 
 Car and colour unlocks still count all medals won, so spending medals on parts never closes a car or colour. The Daily challenge locks the car and colour of the day; personalise parts still apply to the car you drive.
 
-The backup code (version 5) carries your owned parts, looks and spends, and Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
+The backup code (version 6) carries your owned parts, looks and spends, plus your Sunset Cup progress; Reset progress clears them too. Codes from before version 5 still load and start with the standard look.
 
 ## Driver level and badges
 
 Your driver level rises with XP from medals (30 each), best scores (1 per 50 points), best Sprint gates (3 each), GT Race places, best distances (1 per 100 m) and today's Daily best. There are nine ranks, from Rookie to Sunset Legend.
 
-The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, ten badges and a medal total out of 144, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra) and **Champion** (win a GT Race). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests and medals, so backup codes keep them too.
+The menu bar shows level, rank and XP. Tap it to open the driver card with your stats, your Daily streak and a week row for the last seven days, your Sunset Cup rounds and best trophy, eleven badges and a medal total out of 144, such as **Gate Runner** (8 gates in one Sprint), **Forest Ranger** (set a best on Forest Road), **Tundra Trekker** (set a best on Frozen Tundra), **Champion** (win a GT Race) and **Cup Champion** (win a Gold trophy in the Sunset Cup). The end card shows your level and run XP, with a **Level up!** tag at a new rank. Level and badges come from saved bests, medals and the Sunset Cup, so backup codes keep them too.
 
 ## Best results
 
-The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
+The game saves your best results in your browser (local storage). Score run and Sprint keep bests for every car and course: a score and distance, or a gate count and distance. GT Race keeps a best place and time per course, plus a best place for each car as its race medal. The Daily challenge keeps a best score and distance for today only, plus your Daily streak and last seven Daily results for the driver card. Old bests count on Sunset Hills and Desert Dusk. Backup codes from before the two new courses, before the Daily streak and before the Roadster still load; the new courses, the Daily history and the Roadster start empty. Codes from before version 5 start with the standard look, and codes from before version 6 start a fresh Sunset Cup. The top of the screen shows bests for the current car, mode and course; the **New best!** tag shows on the end card when you beat one.
 
-The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; your own pick is kept for other modes.
+The game remembers your last mode, course, car and colour for the next menu. In Daily, the Course step shows the daily course; in Sunset Cup, it shows the course of the next round; your own pick is kept for other modes.
 
 ## Pause and options
 
@@ -172,7 +185,7 @@ The game remembers your last mode, course, car and colour for the next menu. In 
   - **Sound level:** sets how loud the engine and effects are, 0% to 100%. Mute still turns all sound off, music too; raising the slider above 0% unmutes.
   - **Music:** a switch that turns the music on or off. It is on by default.
   - **Music level:** sets how loud the music is, 0% to 100%; it starts at 50%.
-  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak, last seven Daily results, custom parts and spent medals and XP; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, custom parts, ghosts and Daily history too. Ghosts, options and mute are not in the code; level, badges and per-car XP come from bests and medals. The game reloads after a load or reset.
+  - **Progress:** **Backup code** shows a code with your bests, medals, unlocks, today's Daily result, Daily streak, last seven Daily results, custom parts, spent medals and XP, and Sunset Cup rounds, points and best trophy; **Copy code** copies it and **Load code** restores a pasted code. **Reset progress** asks for a second tap, then clears all of it, custom parts, the Sunset Cup, ghosts and Daily history too. Ghosts, options and mute are not in the code; level, badges and per-car XP come from bests and medals. The game reloads after a load or reset.
 
 Options are saved in the browser (local storage) and loaded next time.
 

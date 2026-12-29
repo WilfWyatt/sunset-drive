@@ -183,6 +183,7 @@
           <div class='stat'><span>Best distance</span><b id='end-best-dist'>0 m</b></div>
         </div>
         <p id='end-streak' class='end-streak' hidden></p>
+        <p id='end-cup' class='end-cup' role='status' hidden></p>
         <div id='end-driver' class='end-driver' hidden>
           <div class='end-driver-top'>
             <span class='end-driver-lv' id='end-level'>Lv 1</span>
@@ -341,14 +342,14 @@
             <button type='button' id='progress-reset' class='pill danger'>Reset progress</button>
           </div>
           <div id='reset-confirm' class='progress-box' hidden>
-            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, custom parts and spent medals and XP, ghosts, daily results and Daily history on this device. It cannot be undone. The game reloads.</small></p>
+            <p class='opt-text'><b>Reset all progress?</b><small>This removes bests, medals, unlocks, custom parts and spent medals and XP, the Sunset Cup and best trophy, ghosts, daily results and Daily history on this device. It cannot be undone. The game reloads.</small></p>
             <div class='progress-row'>
               <button type='button' id='reset-yes' class='pill danger'>Reset</button>
               <button type='button' id='reset-no' class='pill'>Cancel</button>
             </div>
           </div>
           <div id='backup-box' class='progress-box' hidden>
-            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. It also holds your Daily streak, last seven Daily results and custom parts. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
+            <p class='opt-text'><b>Backup code</b><small>Copy this code to keep your progress safe. It also holds your Daily streak, last seven Daily results, custom parts and Sunset Cup. Paste a code here and press Load code to restore it. Ghosts and options stay on this device. The game reloads.</small></p>
             <textarea id='backup-code' rows='3' spellcheck='false' autocomplete='off' autocapitalize='off' aria-label='Backup code'></textarea>
             <div class='progress-row'>
               <button type='button' id='backup-copy' class='pill'>Copy code</button>
@@ -389,7 +390,16 @@
           <div class='driver-week' id='driver-week' role='group' aria-labelledby='driver-streak-label'></div>
           <p class='driver-daily-note' id='driver-daily-note'>Play today's Daily to start a streak.</p>
         </div>
-        <div class='driver-badges-head'><span class='opt-head'>Badges</span><b id='driver-badge-count'>0/10</b></div>
+        <div class='driver-cup'>
+          <div class='driver-daily-head driver-cup-head'>
+            <span class='opt-head' id='driver-cup-label'>Sunset Cup</span>
+            <button type='button' id='cup-restart' class='cup-restart' title='Start this cup again from round 1. The best trophy stays.' hidden>Restart</button>
+            <b id='driver-cup-state'>Round 1 of 4</b>
+          </div>
+          <div class='driver-cup-rounds' id='driver-cup-rounds' role='group' aria-labelledby='driver-cup-label'></div>
+          <p class='driver-daily-note' id='driver-cup-note'>Four rounds, one per course. Gold trophy at 320 points, Silver at 220, Bronze for finishing.</p>
+        </div>
+        <div class='driver-badges-head'><span class='opt-head'>Badges</span><b id='driver-badge-count'>0/11</b></div>
         <div class='driver-badges' id='driver-badges'></div>
         <button type='button' id='driver-done' class='start'>
           <span>Done</span>

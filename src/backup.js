@@ -4,16 +4,17 @@ import { CAR_BEST_KEY } from './medals.js';
 import { RACE_KEY } from './racebest.js';
 import { DAILY_KEY, DAILY_LOG_KEY, DAILY_KEEP, dayKey, dayNumber, readDailyLog, restoreDailyLog } from './daily.js';
 import { STYLE_KEY, readStyle, writeStyle, packCustom, unpackCustom } from './customise.js';
+import { CUP_KEY, CUP_COUNT, CUP_MAX, readCup, writeCup, cleanCup, emptyCup } from './cup.js';
 
 /* ------------------------------------------------------------------ */
 /*  Progress: backup code and reset                                    */
 /* ------------------------------------------------------------------ */
 
 // Progress lives in browser storage: garage records (bests and medals),
-// GT Race bests, today's Daily best, the Daily streak and past results, and
-// the custom parts and looks for each car. A backup code packs those values
-// into a short text code with a checksum. Ghost replays, options and the
-// last pick stay on the device.
+// GT Race bests, today's Daily best, the Daily streak and past results, the
+// custom parts and looks for each car, and the Sunset Cup series and best
+// trophy. A backup code packs those values into a short text code with a
+// checksum. Ghost replays, options and the last pick stay on the device.
 
 const PREFIX = 'SD1';
 const GHOST_KEY = 'sunset-drive-ghost-v1';
@@ -23,12 +24,12 @@ const LEGACY_KEYS = [
   'sunset-drive-sprint-best-v1',
   'sunset-drive-race-best-v1',
 ];
-const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, DAILY_LOG_KEY, GHOST_KEY, STYLE_KEY, ...LEGACY_KEYS];
+const RESET_KEYS = [CAR_BEST_KEY, RACE_KEY, DAILY_KEY, DAILY_LOG_KEY, GHOST_KEY, STYLE_KEY, CUP_KEY, ...LEGACY_KEYS];
 const FIELDS = ['score', 'dist', 'gates', 'sdist', 'rplace'];
 const MAX = 100000000; // upper limit for one number in a code
 const MAX_DAY = 100000; // upper limit for a day number
 const DAY_MS = 86400000;
-const VERSION = 5; // version 5 adds custom parts and looks; older codes still load
+const VERSION = 6; // version 6 adds the Sunset Cup; older codes still load
 const LEGACY_COURSES = ['hills', 'desert'];
 const OLD_CARS = 3; // car bodies in codes before version 4
 const LEGACY_COUNT = 1 + OLD_CARS * LEGACY_COURSES.length * FIELDS.length + LEGACY_COURSES.length * 2 + 3;
@@ -36,6 +37,7 @@ const V2_COUNT = 1 + OLD_CARS * COURSES.length * FIELDS.length + COURSES.length 
 const V3_COUNT = V2_COUNT + 2 + DAILY_KEEP * 4; // 102 tokens in a version 3 code
 const COUNT = 1 + CAR_TYPES.length * COURSES.length * FIELDS.length + COURSES.length * 2 + 3 + 2 + DAILY_KEEP * 4; // 122 tokens in version 4
 const V5_COUNT = COUNT + 1 + CAR_TYPES.length * 3; // 135 tokens in version 5: 1 + 3 car custom values per car
+const V6_COUNT = V5_COUNT + 1 + CUP_COUNT + 2; // 142 tokens in version 6: round, round points, best total, best trophy
 
 const BAD_CODE = 'That code is not valid. Check that the whole code was copied.';
 
@@ -106,7 +108,8 @@ function readProgress() {
   };
   const dailyLog = readDailyLog(dayKey());
   const custom = readStyle();
-  return { garage, race, daily, dailyLog, custom };
+  const cup = readCup();
+  return { garage, race, daily, dailyLog, custom, cup };
 }
 
 // One code: SD1-<checksum>-<values>. Values are base36 numbers joined by
@@ -115,8 +118,9 @@ function readProgress() {
 // distance, goal reached) from oldest to newest. Version 3 adds the Daily
 // streak and results, version 4 adds the Roadster records, and version 5
 // adds the custom parts: medals spent, then for each car the owned-part bit
-// mask, the look and the XP spent. Version 1, 2, 3 and 4 codes still load
-// and start with the standard look.
+// mask, the look and the XP spent. Version 6 adds the Sunset Cup: rounds
+// finished, points for each round, best total and best trophy. Version 1 to
+// 5 codes still load and start with the standard look and a fresh cup.
 export function encodeProgress() {
   const p = readProgress();
   const out = [String(VERSION)];
@@ -150,11 +154,15 @@ export function encodeProgress() {
     out.push(c.look.toString(36));
     out.push(c.xp.toString(36));
   }
+  out.push(Math.min(CUP_COUNT, p.cup.round).toString(36));
+  for (let i = 0; i < CUP_COUNT; i++) out.push(Math.min(100, p.cup.pts[i] || 0).toString(36));
+  out.push(Math.min(CUP_MAX, p.cup.best).toString(36));
+  out.push(Math.min(3, p.cup.trophy).toString(36));
   const payload = out.join('.');
   return `${PREFIX}-${checksum(payload)}-${payload}`;
 }
 
-// Check and unpack a pasted code. Returns { ok, garage, race, daily, dailyLog, custom }
+// Check and unpack a pasted code. Returns { ok, garage, race, daily, dailyLog, custom, cup }
 // or { ok: false, reason } with a short note for the player.
 export function decodeProgress(text) {
   const clean = String(text == null ? '' : text).toLowerCase().split('').filter((ch) => ch.trim() !== '').join('');
@@ -166,7 +174,7 @@ export function decodeProgress(text) {
   const payload = parts[2];
   if (checksum(payload) !== parts[1]) return { ok: false, reason: BAD_CODE };
   const tokens = payload.split('.');
-  if (![V5_COUNT, COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
+  if (![V6_COUNT, V5_COUNT, COUNT, V3_COUNT, V2_COUNT, LEGACY_COUNT].includes(tokens.length)) {
     return { ok: false, reason: BAD_CODE };
   }
   const nums = [];
@@ -181,11 +189,22 @@ export function decodeProgress(text) {
     nums.push(n);
   }
   const version = nums[0];
-  if (version !== 1 && version !== 2 && version !== 3 && version !== 4 && version !== VERSION) {
+  if (version < 1) return { ok: false, reason: BAD_CODE };
+  if (version > VERSION) {
     return { ok: false, reason: 'This code comes from a newer version of the game.' };
   }
   const legacy = version === 1;
-  const expected = legacy ? LEGACY_COUNT : version === 2 ? V2_COUNT : version === 3 ? V3_COUNT : version === 4 ? COUNT : V5_COUNT;
+  const expected = legacy
+    ? LEGACY_COUNT
+    : version === 2
+      ? V2_COUNT
+      : version === 3
+        ? V3_COUNT
+        : version === 4
+          ? COUNT
+          : version === 5
+            ? V5_COUNT
+            : V6_COUNT;
   if (tokens.length !== expected) return { ok: false, reason: BAD_CODE };
   const courseIds = legacy ? LEGACY_COURSES : COURSES.map((c) => c.id);
   const cars = version >= 4 ? CAR_TYPES : CAR_TYPES.slice(0, OLD_CARS);
@@ -237,20 +256,34 @@ export function decodeProgress(text) {
     dailyLog = { streak, best, days };
   }
   let custom = null;
-  if (version === 5) {
+  if (version >= 5) {
     const packed = { medals: nums[i++], cars: {} };
     for (const t of CAR_TYPES) {
       packed.cars[t.id] = { own: nums[i++], look: nums[i++], xp: nums[i++] };
     }
     custom = unpackCustom(packed);
   }
+  let cup = emptyCup();
+  if (version === 6) {
+    const round = nums[i++];
+    const pts = [];
+    for (let k = 0; k < CUP_COUNT; k++) pts.push(nums[i++]);
+    const best = nums[i++];
+    const trophy = nums[i++];
+    if (round > CUP_COUNT || best > CUP_MAX || trophy > 3) return { ok: false, reason: BAD_CODE };
+    for (const v of pts) {
+      if (v > 100) return { ok: false, reason: BAD_CODE };
+    }
+    cup = cleanCup({ round, pts, best, trophy });
+  }
   if (i !== tokens.length) return { ok: false, reason: BAD_CODE };
-  return { ok: true, garage, race, daily, dailyLog, custom };
+  return { ok: true, garage, race, daily, dailyLog, custom, cup };
 }
 
 // Write a decoded code over the saved progress. Today's Daily best counts
 // only when the code was made today; a code from another day clears it.
 // The Daily streak and past results are restored from the code as they were.
+// The Sunset Cup comes from version 6 codes; older codes start a fresh cup.
 function writeProgress(data) {
   try {
     localStorage.setItem(CAR_BEST_KEY, JSON.stringify(data.garage));
@@ -265,6 +298,9 @@ function writeProgress(data) {
     // A version 5 code carries the custom parts; older codes reset them.
     if (data.custom) writeStyle(data.custom);
     else localStorage.removeItem(STYLE_KEY);
+    // A version 6 code carries the Sunset Cup; older codes start a fresh cup.
+    if (data.cup) writeCup(data.cup);
+    else localStorage.removeItem(CUP_KEY);
     return true;
   } catch {
     return false;
@@ -272,8 +308,9 @@ function writeProgress(data) {
 }
 
 // Clear progress: bests, medals and unlocks, race bests, daily best, Daily
-// streak and history, custom parts and spent medals and XP, ghosts and older
-// saved records. Options, mute and the last pick stay.
+// streak and history, custom parts and spent medals and XP, the Sunset Cup
+// and its best trophy, ghosts and older saved records. Options, mute and the
+// last pick stay.
 export function resetProgress() {
   try {
     for (const k of RESET_KEYS) localStorage.removeItem(k);

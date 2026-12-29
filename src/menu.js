@@ -8,6 +8,7 @@ import { dayKey, dayName, dailyRide } from './daily.js';
 import { paintTitle, paintModeArt, paintCourseArt } from './menuart.js';
 import { playMenuSound } from './sound.js';
 import { CUSTOM_SLOTS, lookFor, walletFor, choosePart, itemById, partKey, readStyle } from './customise.js';
+import { readCup, nextIndex, roundInfo, cupTotal, CUP_COUNT, TROPHY_NAMES } from './cup.js';
 import {
   readGarage, emptyRecord, carMedals, carTotalMedals, totalMedals, carOpen, colorOpen,
   carNeeds, colorNeeds, MEDALS_PER_CAR, MEDAL_NAMES, scoreMedal, gatesMedal, raceMedal, nextGoal,
@@ -35,6 +36,12 @@ const MODES = [
     name: 'GT Race',
     note: `${RACE_LAPS} laps, 3 rivals`,
     line: `Pick a body and a colour. Race three rivals over ${RACE_LAPS} laps. First to the finish gate wins.`,
+  },
+  {
+    id: 'cup',
+    name: 'Sunset Cup',
+    note: `${CUP_COUNT} rounds · trophy`,
+    line: `Sunset Cup: ${CUP_COUNT} linked rounds, one on each course. Each round adds cup points: Bronze 40, Silver 70, Gold 100. Finish all ${CUP_COUNT} for a trophy.`,
   },
   {
     id: 'daily',
@@ -125,7 +132,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const styleWalletEl = document.getElementById('style-wallet');
   const styleNoteEl = document.getElementById('style-note');
   const styleDoneBtn = document.getElementById('style-done');
-  const shell = setupShell();
+  const shell = setupShell({ onCupReset: () => syncAll() });
   let screen = 'title';
 
   const titleCanvas = document.getElementById('title-canvas');
@@ -134,7 +141,8 @@ export function createMenu({ state, car, onStart, onLayout }) {
   const todayKey = dayKey();
   const todayRide = dailyRide(todayKey);
   let garage = readGarage();
-  let locked = false; // true while the daily car and course are fixed
+  let locked = false; // true while the daily car, colour and course are fixed
+  let cupLock = false; // true while the Sunset Cup fixes the course of the next round
   let chosenCourse = readPick().course; // the player's own course pick
 
   const recordOf = (id) => garage[id] || emptyRecord();
@@ -216,11 +224,25 @@ export function createMenu({ state, car, onStart, onLayout }) {
     if (!colorOpen(garage, state.type, state.color)) state.color = openColor(state.type);
   }
 
+  // The Sunset Cup note: the next round, or the finished trophy and how to
+  // start a new cup.
+  function cupNote() {
+    const cup = readCup();
+    if (cup.round >= CUP_COUNT) {
+      const name = TROPHY_NAMES[cup.trophy] || TROPHY_NAMES[1];
+      return `Sunset Cup complete: ${name} with ${cupTotal(cup)} points. Pick Sunset Cup to start a new cup.`;
+    }
+    const info = roundInfo(cup.round);
+    const best = cup.trophy > 0 ? ` Best: ${TROPHY_NAMES[cup.trophy]}, ${cup.best} pts.` : '';
+    return `Sunset Cup · Round ${cup.round + 1} of ${CUP_COUNT}: ${info.label}. ${cupTotal(cup)} pts so far.${best}`;
+  }
+
   const modeNote = () => {
-    if (locked) {
+    if (state.mode === 'daily') {
       const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
       return `Daily · ${dayName(todayKey)}. Everyone drives the ${type.name} in ${CAR_COLORS[state.color].name} on the ${courseName(state.course)} course. Same traffic, ${RUN_TIME} s, ${GOAL_POINTS} pts.`;
     }
+    if (state.mode === 'cup') return cupNote();
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     return mode.line;
   };
@@ -244,7 +266,16 @@ export function createMenu({ state, car, onStart, onLayout }) {
   function syncNotes() {
     const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
     setNote('mode', modeNote());
-    setNote('course', locked ? `Daily: today's course is fixed to ${course.name}. ${course.note}.` : `${course.name}: ${course.note}.`);
+    if (locked) {
+      setNote('course', `Daily: today's course is fixed to ${course.name}. ${course.note}.`);
+    } else if (cupLock) {
+      const cup = readCup();
+      setNote('course', cup.round >= CUP_COUNT
+        ? `Sunset Cup complete. A new cup starts on ${courseName(roundInfo(0).course)}. ${course.note}.`
+        : `Sunset Cup: round ${cup.round + 1} of ${CUP_COUNT} is on ${course.name}. ${course.note}.`);
+    } else {
+      setNote('course', `${course.name}: ${course.note}.`);
+    }
     setNote('car', modeNote());
   }
 
@@ -320,10 +351,11 @@ export function createMenu({ state, car, onStart, onLayout }) {
         btn.setAttribute('aria-label', name);
       }
     });
-    // The daily challenge locks the course to today's road.
+    // The daily challenge locks the course to today's road; the cup locks
+    // it to the course of the next round.
     for (const btn of courseBtns) {
-      btn.disabled = locked;
-      btn.setAttribute('aria-disabled', String(locked));
+      btn.disabled = locked || cupLock;
+      btn.setAttribute('aria-disabled', String(locked || cupLock));
     }
     const r = recordOf(state.type);
     paintMedals(r);
@@ -338,11 +370,19 @@ export function createMenu({ state, car, onStart, onLayout }) {
   function syncAll() {
     garage = readGarage();
     const daily = state.mode === 'daily';
+    const cupMode = state.mode === 'cup';
     locked = daily;
+    cupLock = cupMode;
     if (daily) {
       state.type = todayRide.type;
       state.color = todayRide.color;
       state.course = todayRide.course;
+    } else if (cupMode) {
+      fixPick();
+      // The course follows the next round of the cup; the player's own
+      // course pick stays saved for the other modes.
+      state.cupRound = nextIndex();
+      state.course = roundInfo(state.cupRound).course;
     } else {
       fixPick();
       state.course = chosenCourse;
@@ -355,8 +395,22 @@ export function createMenu({ state, car, onStart, onLayout }) {
     syncNotes();
     const mode = MODES.find((m) => m.id === state.mode) || MODES[0];
     const course = COURSES.find((c) => c.id === state.course) || COURSES[0];
-    if (runSummaryEl) runSummaryEl.textContent = `${mode.name} · ${course.name}`;
-    if (startLabelEl) startLabelEl.textContent = mode.id === 'race' ? 'Start race' : daily ? 'Start daily' : 'Start drive';
+    const cup = cupMode ? readCup() : null;
+    const cupDoneNow = Boolean(cup && cup.round >= CUP_COUNT);
+    if (runSummaryEl) {
+      runSummaryEl.textContent = cupMode
+        ? cupDoneNow ? 'Sunset Cup · New cup' : `Sunset Cup · Round ${state.cupRound + 1} of ${CUP_COUNT}`
+        : `${mode.name} · ${course.name}`;
+    }
+    if (startLabelEl) {
+      startLabelEl.textContent = mode.id === 'race'
+        ? 'Start race'
+        : daily
+          ? 'Start daily'
+          : cupMode
+            ? cupDoneNow ? 'Start new cup' : `Start round ${state.cupRound + 1}`
+            : 'Start drive';
+    }
     for (const btn of modesEl.children) {
       btn.setAttribute('aria-pressed', String(btn.dataset.mode === mode.id));
     }
@@ -487,7 +541,7 @@ export function createMenu({ state, car, onStart, onLayout }) {
 
   function pickCourse(id) {
     playMenuSound('pick');
-    if (locked) return;
+    if (locked || cupLock) return;
     const course = COURSES.find((c) => c.id === id);
     if (!course) return;
     chosenCourse = course.id;

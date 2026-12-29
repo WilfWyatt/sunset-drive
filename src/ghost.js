@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import './ghost.css';
 import { TRACK_LEN, ROAD_HALF, ROAD_Y, VISIBLE, mod, clamp, lerp, elevationAt, sampleX, activeCourse, COURSES, DEFAULT_COURSE } from './track.js';
 import { buildCar, CAR_TYPES } from './car.js';
+import { activeMode } from './cup.js';
 
 /* ------------------------------------------------------------------ */
 /*  Ghost car: a see-through car that repeats your best run            */
@@ -22,7 +23,7 @@ const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;
 
 // Saved runs are keyed by mode, car and course, for example goal:gt:desert.
 // The menu makes the run's course the active course before the run starts.
-const ghostKey = (state) => `${state.mode}:${state.type}:${activeCourse().id}`;
+const ghostKey = (state) => `${activeMode(state)}:${state.type}:${activeCourse().id}`;
 
 // One saved run is kept for each car in each mode and on each course, so
 // the ghost matches the car you drive, the road you drive and its bests.
@@ -169,7 +170,7 @@ export function buildGhost(scene, env) {
 
     // Start a new run: load the ghost for this mode, car and course, and clear the recording.
     reset(state) {
-      const playable = MODES.includes(state.mode);
+      const playable = MODES.includes(activeMode(state));
       const key = ghostKey(state);
       rec = playable && store[key] ? store[key] : null;
       active = Boolean(rec);
@@ -216,7 +217,7 @@ export function buildGhost(scene, env) {
       showGap(null);
       if (!recording) return false;
       recording = false;
-      if (!newBest || !MODES.includes(state.mode)) return false;
+      if (!newBest || !MODES.includes(activeMode(state))) return false;
       pts.push(state.dist, state.playerX);
       store[ghostKey(state)] = { type: state.type, dur: Math.max(recT, 0.001), pts };
       writeStore(store);

@@ -3,6 +3,7 @@ import { DAILY_KEY, dayKey, dayName, recordDailyRun } from './daily.js';
 import { readRaceBest, saveRaceBest } from './racebest.js';
 import { CAR_TYPES, CAR_COLORS } from './car.js';
 import { readGarage, saveGarage, emptyRecord, scoreMedal, gatesMedal, raceMedal, carOpen, colorOpen, MEDAL_NAMES } from './medals.js';
+import { activeMode, levelFor, finishRound, roundInfo, CUP_COUNT, TROPHY_NAMES } from './cup.js';
 
 /* ------------------------------------------------------------------ */
 /*  Run modes, saved bests and the end-of-run card                     */
@@ -127,6 +128,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
   const copyBtn = document.getElementById('copy-result');
   const endMedalEl = document.getElementById('end-medal');
   const endStreakEl = document.getElementById('end-streak');
+  const endCupEl = document.getElementById('end-cup');
 
   const garage = readGarage();
   const raceBest = readRaceBest();
@@ -225,15 +227,37 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     });
   }
 
-  const isSprint = (state) => state.mode === 'sprint';
-  const isDaily = (state) => state.mode === 'daily';
+  const isSprint = () => runMode === 'sprint';
+  const isDaily = () => runMode === 'daily';
+
+  // Cup round result: points, next round and the trophy on the end card.
+  function showCupEnd(state, level) {
+    const round = Math.max(0, Math.min(CUP_COUNT - 1, Math.round(Number(state.cupRound)) || 0));
+    const res = finishRound(round, level);
+    if (endKickerEl) endKickerEl.textContent = `Sunset Cup · Round ${round + 1} of ${CUP_COUNT}`;
+    if (endCupEl) {
+      if (res.ok && res.done) {
+        endCupEl.textContent = `Cup complete: ${TROPHY_NAMES[res.trophy] || TROPHY_NAMES[1]} with ${res.total} points!`;
+        endCupEl.dataset.trophy = String(res.trophy);
+      } else if (res.ok) {
+        const next = roundInfo(res.next);
+        endCupEl.textContent = `Round ${round + 1}: +${res.points} points · Total ${res.total}. Next: round ${res.next + 1}, ${next.label}.`;
+        endCupEl.dataset.trophy = '0';
+      } else {
+        endCupEl.textContent = '';
+        endCupEl.dataset.trophy = '0';
+      }
+      endCupEl.hidden = !endCupEl.textContent;
+    }
+    if (againLabelEl && res.ok) againLabelEl.textContent = res.done ? 'New cup' : 'Next round';
+  }
 
   return {
     raceBest,
 
     // Start a run: fresh timer, gate count and HUD caches, and remember the bests to beat.
     reset(state) {
-      runMode = state.mode;
+      runMode = activeMode(state);
       flushBest();
       rollDay();
       record = recFor(state.type);
@@ -246,9 +270,9 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         runStartOpen.cars[t.id] = carOpen(garage, t.id);
         runStartOpen.colors[t.id] = CAR_COLORS.map((c, i) => colorOpen(garage, t.id, i));
       }
-      const sprint = isSprint(state);
-      const race = state.mode === 'race';
-      const daily = isDaily(state);
+      const sprint = isSprint();
+      const race = runMode === 'race';
+      const daily = isDaily();
       state.goalHit = false;
       state.gates = 0;
       state.combo = 0;
@@ -267,6 +291,11 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       if (copyBtn) copyBtn.hidden = true;
       if (endMedalEl) endMedalEl.hidden = true;
       if (endStreakEl) endStreakEl.hidden = true;
+      if (endCupEl) {
+        endCupEl.hidden = true;
+        endCupEl.textContent = '';
+        endCupEl.dataset.trophy = '0';
+      }
       lastTime = '';
       lastGoal = -1;
       lastGoalDone = false;
@@ -312,13 +341,13 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
     // Score run, the first time the goal is reached, it says so. A GT Race
     // gives no score points, so it skips this.
     award(state, points, label, kind, showToast) {
-      if (state.mode === 'race') return;
+      if (runMode === 'race') return;
       state.combo = Math.min(MAX_COMBO, (state.combo || 0) + 1);
       const mult = state.combo;
       const gained = points * mult;
       state.score += gained;
       let text = mult > 1 ? label + ' +' + gained + ' ×' + mult : label + ' +' + gained;
-      if (!isSprint(state) && !state.goalHit && state.score >= GOAL_POINTS) {
+      if (!isSprint() && !state.goalHit && state.score >= GOAL_POINTS) {
         state.goalHit = true;
         text += ' · Goal reached!';
         if (onGoal) onGoal();
@@ -335,7 +364,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
     // Run the clock, the gates and the saved bests while driving. Returns true when the run is over.
     tick(state, dt) {
-      if (state.mode === 'race') {
+      if (runMode === 'race') {
         state.raceTime += dt;
         const reached = Math.min(RACE_GATE_COUNT, Math.floor(state.dist / SPRINT_GAP));
         if (reached > state.gates) {
@@ -349,7 +378,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       state.timeLeft = Math.max(0, state.timeLeft - dt);
 
       let changed = false;
-      if (isSprint(state)) {
+      if (isSprint()) {
         // Every gate crossed adds time to the clock.
         const reached = Math.floor(state.dist / SPRINT_GAP);
         if (reached > state.gates) {
@@ -376,7 +405,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           if (sprintSaveT <= 0) flushBest();
         }
       } else {
-        const daily = isDaily(state);
+        const daily = isDaily();
         const b = daily ? dailyBest : record;
         if (state.score > b.score) {
           b.score = state.score;
@@ -412,7 +441,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
 
     // Draw the goal card: timer, progress (points, next gate or race place) and bests.
     update(state, driving) {
-      const combo = state.mode === 'race' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
+      const combo = runMode === 'race' ? 0 : Math.min(MAX_COMBO, state.combo || 0);
       if (combo !== lastCombo) {
         const grew = combo > lastCombo;
         lastCombo = combo;
@@ -428,7 +457,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           }
         }
       }
-      if (state.mode === 'race') {
+      if (runMode === 'race') {
         const time = formatRaceTime(state.raceTime);
         if (time !== lastTime) {
           timeValEl.textContent = time;
@@ -463,7 +492,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         return;
       }
 
-      const sprint = isSprint(state);
+      const sprint = isSprint();
       const time = formatTime(state.timeLeft);
       if (time !== lastTime) {
         timeValEl.textContent = time;
@@ -492,7 +521,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
           lastBestDist = record.sdist;
         }
       } else {
-        const b = isDaily(state) ? dailyBest : record;
+        const b = isDaily() ? dailyBest : record;
         const goalNow = Math.min(state.score, GOAL_POINTS);
         const done = state.score >= GOAL_POINTS;
         if (goalNow !== lastGoal || done !== lastGoalDone) {
@@ -519,9 +548,12 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       rollDay();
       const distM = Math.floor(state.dist * M_PER_UNIT);
       let newBest;
+      const race = runMode === 'race';
+      const sprint = isSprint();
+      const cupRound = state.mode === 'cup';
       if (endStreakEl) endStreakEl.hidden = true;
 
-      if (state.mode === 'race') {
+      if (race) {
         const place = Math.min(4, Math.max(1, Math.round(state.racePlace) || 4));
         const time = Math.max(0, state.raceTime);
         newBest = runStartRace.place === 0 || place < runStartRace.place || time < runStartRace.time;
@@ -545,6 +577,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         });
         const rm = raceMedal(record.rplace);
         medalChip(rm > runStartMedal.race ? rm : 0, state.type);
+        if (cupRound) showCupEnd(state, levelFor('race', state.type, place));
         endNewEl.hidden = !newBest;
         endEl.hidden = false;
         againBtn.focus({ preventScroll: true });
@@ -552,8 +585,7 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
       }
 
       if (endKickerEl) endKickerEl.textContent = `Time's up`;
-      const sprint = isSprint(state);
-      if (isDaily(state)) {
+      if (isDaily()) {
         const reached = state.score >= GOAL_POINTS;
         newBest = dailyBest.score > runStartBest.dscore || dailyBest.dist > runStartBest.ddist;
         if (endKickerEl) endKickerEl.textContent = `Daily · ${dayName(dailyToday)}`;
@@ -612,7 +644,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate }) {
         const sm = scoreMedal(state.type, record.score);
         medalChip(sm > runStartMedal.score ? sm : 0, state.type);
       }
-      if (copyBtn && !isDaily(state)) copyBtn.hidden = true;
+      if (cupRound) showCupEnd(state, sprint ? levelFor('sprint', state.type, state.gates) : levelFor('goal', state.type, state.score));
+      if (copyBtn && !isDaily()) copyBtn.hidden = true;
       endNewEl.hidden = !newBest;
       endEl.hidden = false;
       againBtn.focus({ preventScroll: true });

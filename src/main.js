@@ -11,6 +11,7 @@ import {
   mod,
   curveAt,
   elevationAt,
+  setCourse,
 } from './track.js';
 import { buildWorld } from './world.js';
 import { createDusk, HAZE, nightLevel } from './dusk.js';
@@ -18,6 +19,7 @@ import { buildCar, CAR_TYPES, CAR_COLORS, carHandling } from './car.js';
 import { buildTraffic } from './traffic.js';
 import { createMenu, readPick } from './menu.js';
 import { lookFor } from './customise.js';
+import { activeMode, beginRound, roundInfo, CUP_COUNT } from './cup.js';
 import { createGoal, RUN_TIME, GOAL_POINTS, SPRINT_GAP, SPRINT_BONUS, SPRINT_DUSK, RACE_LAPS, RACE_DIST, RACE_GATES_PER_LAP, placeName } from './goal.js';
 import { buildRace } from './race.js';
 import { buildGhost } from './ghost.js';
@@ -243,7 +245,8 @@ function setFov(fov) {
 const pick = readPick();
 
 const state = {
-  mode: pick.mode, // 'sprint', 'goal', 'race' or 'daily'
+  mode: pick.mode, // 'sprint', 'goal', 'race', 'cup' or 'daily'
+  cupRound: 0, // round of the Sunset Cup in the run, 0 .. 3
   pos: 0,
   speed: 0,
   playerX: 0,
@@ -733,18 +736,20 @@ function postcardLines() {
   const type = CAR_TYPES.find((t) => t.id === state.type) || CAR_TYPES[0];
   const colour = CAR_COLORS[state.color] || CAR_COLORS[0];
   if (running) {
-    if (state.mode === 'race') {
+    const runMode = activeMode(state);
+    const cup = state.mode === 'cup' ? 'Cup · ' : '';
+    if (runMode === 'race') {
       const place = state.racePlace ? ` · ${placeName(state.racePlace)} of 4` : '';
-      return [`${type.name} · ${colour.name}`, `GT Race${place}`];
+      return [`${type.name} · ${colour.name}`, `${cup}GT Race${place}`];
     }
     if (!ended) {
       const mode =
-        state.mode === 'sprint'
+        runMode === 'sprint'
           ? `Sprint · ${state.gates} ${state.gates === 1 ? 'gate' : 'gates'}`
-          : state.mode === 'daily'
+          : runMode === 'daily'
             ? `Daily · ${state.score} pts`
             : `Score run · ${state.score} pts`;
-      return [`${type.name} · ${colour.name}`, `${mode} · ${formatKm(state.dist)}`];
+      return [`${type.name} · ${colour.name}`, `${cup}${mode} · ${formatKm(state.dist)}`];
     }
   }
   return ['In the garage', `${type.name} · ${colour.name}`];
@@ -1033,7 +1038,7 @@ const goal = createGoal({
   onGoal: () => sound.goal(),
   onGate: (count) => {
     sound.gate();
-    if (state.mode === 'race') {
+    if (activeMode(state) === 'race') {
       if (count === RACE_GATES_PER_LAP) showToast('Final lap!', 'gate');
     } else {
       showToast(`Checkpoint ${count} +${SPRINT_BONUS}s`, 'gate');
@@ -1129,10 +1134,11 @@ function resetRun() {
   state.barrierCool = 0;
   state.shake = 0;
   state.dusk = 0;
-  if (state.mode === 'race') state.pos = 0;
+  const runMode = activeMode(state);
+  if (runMode === 'race') state.pos = 0;
   // The daily challenge uses today's car and today's traffic for everyone.
   // Other modes use the plain traffic layout, the same at the start of every run.
-  const daily = state.mode === 'daily';
+  const daily = runMode === 'daily';
   const today = dayKey();
   if (daily) {
     const ride = dailyRide(today);
@@ -1166,12 +1172,21 @@ function beginDrive() {
   pauseEl.hidden = true;
   quitEl.hidden = true;
   opts.close();
+  // A cup run plays the next round on its own course; a finished cup starts
+  // a new series from round 1.
+  if (state.mode === 'cup') {
+    state.cupRound = beginRound();
+    const info = roundInfo(state.cupRound);
+    state.course = info.course;
+    setCourse(info.course);
+  }
   resetRun();
   ended = false;
   running = true;
   holdScreen(true);
-  if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
-  else if (state.mode === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
+  if (state.mode === 'cup') showToast(`Sunset Cup · Round ${state.cupRound + 1} of ${CUP_COUNT}`, 'pass');
+  else if (ghost.hasGhost()) showToast('Racing your best run', 'pass');
+  else if (activeMode(state) === 'daily') showToast(`Daily · ${dayName(dayKey())}`, 'pass');
   goal.hide();
   document.body.classList.remove('run-over');
   hintEl.classList.remove('hide');
@@ -1263,14 +1278,15 @@ function endRun() {
   flashEl.classList.remove('on');
   toastT = 0;
   toastEl.classList.remove('show');
-  if (state.mode === 'race') {
+  const runMode = activeMode(state);
+  if (runMode === 'race') {
     const order = race.order(state, true, state.raceTime);
     state.racePlace = order.findIndex((o) => o.you) + 1;
     state.raceWinner = order[0].you ? 'You' : order[0].name;
   }
   const newBest = goal.end(state);
   ghost.finish(state, newBest);
-  const won = state.mode === 'race' ? state.racePlace === 1 : state.mode === 'goal' ? state.score >= GOAL_POINTS : newBest;
+  const won = runMode === 'race' ? state.racePlace === 1 : runMode === 'goal' ? state.score >= GOAL_POINTS : newBest;
   sound.timeUp(won);
   document.body.classList.add('run-over');
 }
@@ -1493,10 +1509,10 @@ function updateTrafficPlay(dt) {
       const gap = lateral - hitW;
       if (gap < NEAR_MISS_GAP) {
         sound.nearMiss();
-        if (state.mode !== 'race') goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
+        if (activeMode(state) !== 'race') goal.award(state, NEAR_MISS_POINTS, 'Near miss!', 'near', showToast);
       } else {
         sound.pass();
-        if (state.mode !== 'race') goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
+        if (activeMode(state) !== 'race') goal.award(state, OVERTAKE_POINTS, 'Overtake', 'pass', showToast);
       }
     }
     t.prevDelta = delta;
@@ -1514,7 +1530,7 @@ function updateHud() {
     lastKmh = kmh;
   }
   let scoreText;
-  if (state.mode === 'race') {
+  if (activeMode(state) === 'race') {
     const lap = Math.min(RACE_LAPS, Math.floor(state.dist / TRACK_LEN) + 1);
     scoreText = `${lap}/${RACE_LAPS}`;
     const order = race.order(state, ended, state.raceTime);
@@ -1537,26 +1553,27 @@ function updateScene(t, dt) {
   // The sun drops with the run clock, from day at the start to night at the
   // end. Rain starts a little later and wets the road.
   // Sprint and GT Race tie dusk to distance, so every run goes from day into night.
+  const runMode = activeMode(state);
   state.dusk =
-    state.mode === 'sprint'
+    runMode === 'sprint'
       ? clamp(state.dist / SPRINT_DUSK, 0, 1)
-      : state.mode === 'race'
+      : runMode === 'race'
         ? clamp(state.dist / RACE_DIST, 0, 1)
         : clamp(1 - state.timeLeft / RUN_TIME, 0, 1);
   // Music follows the mode, course and time of day: the fast loop for Sprint
   // and GT Race or Desert Dusk, the slow loop for Frozen Tundra or once
   // night falls, and the original loop elsewhere. In the garage the clock
   // is ignored, so the loop follows the chosen race type and course.
-  sound.setMusicScene({ mode: state.mode, course: state.course, dusk: running ? state.dusk : 0 });
+  sound.setMusicScene({ mode: runMode, course: state.course, dusk: running ? state.dusk : 0 });
   const night = nightLevel(state.dusk);
   const wet = rainLevel(state.dusk);
   dusk.update(state.dusk, wet);
   world.update(pos, dusk.tint, wet, dusk.sheen);
   traffic.place(pos);
   traffic.setNight(night, wet);
-  gates.update(pos, dusk.tint, (state.mode === 'sprint' || state.mode === 'race') && running && !ended, state.dist, state.mode === 'race');
-  race.place(pos, night, running && state.mode === 'race');
-  ghost.place(pos, running && !ended && state.mode !== 'race');
+  gates.update(pos, dusk.tint, (runMode === 'sprint' || runMode === 'race') && running && !ended, state.dist, runMode === 'race');
+  race.place(pos, night, running && runMode === 'race');
+  ghost.place(pos, running && !ended && runMode !== 'race');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;
@@ -1664,7 +1681,7 @@ function animate() {
   if (driving) {
     updateDrive(dt);
     updateTrafficPlay(dt);
-    if (state.mode === 'race') race.update(dt, state, traffic, onRivalHit);
+    if (activeMode(state) === 'race') race.update(dt, state, traffic, onRivalHit);
     ghost.tick(dt, state);
     if (goal.tick(state, dt)) endRun();
   }

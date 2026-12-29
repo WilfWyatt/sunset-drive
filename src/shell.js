@@ -6,6 +6,10 @@ import {
 } from './medals.js';
 import { DAILY_KEY, dayKey, dayName, dailyWeek, readDailyLog } from './daily.js';
 import { XP_MEDAL, XP_GATE, XP_SCORE_STEP, XP_DIST_STEP, XP_RACE } from './carxp.js';
+import {
+  readCup, cupTotal, cupDone, roundInfo, restartCup,
+  CUP_COUNT, CUP_ROUNDS, CUP_GOLD, CUP_SILVER, TROPHY_NAMES,
+} from './cup.js';
 
 /* ------------------------------------------------------------------ */
 /*  Driver level, badges, driver card and end-card progress            */
@@ -39,6 +43,7 @@ const BADGES = [
   { id: 'tundra', name: 'Tundra Trekker', note: 'Set a best on Frozen Tundra', test: (s) => s.tundraBest },
   { id: 'garage', name: 'Full Garage', note: 'Open all four cars', test: (s) => s.carsOpen >= CAR_TYPES.length },
   { id: 'medals', name: 'Medal Collector', note: 'Win 20 medals in total', test: (s) => s.medals >= 20 },
+  { id: 'cup', name: 'Cup Champion', note: 'Win a Gold trophy in the Sunset Cup', test: (s) => s.cupTrophy >= 3 },
 ];
 
 const WHOLE = (v) => {
@@ -132,6 +137,8 @@ export function readDriverProgress() {
     }
   }
   s.carsOpen = carsOpen;
+  const cup = readCup();
+  s.cupTrophy = cup.trophy;
   const badges = BADGES.map((b) => ({ id: b.id, name: b.name, note: b.note, won: Boolean(b.test(s)) }));
   const info = levelInfo(s.xp);
   const dailyLog = readDailyLog();
@@ -154,13 +161,19 @@ export function readDriverProgress() {
     dailyBestStreak: dailyLog.best,
     dailyPlayed: dailyLog.playedToday,
     dailyWeek: dailyWeek(dayKey(), dailyLog.days),
+    cupRound: cup.round,
+    cupDone: cupDone(cup),
+    cupTotal: cupTotal(cup),
+    cupPts: cup.pts,
+    cupBest: cup.best,
+    cupTrophy: cup.trophy,
   };
 }
 
 // Wire the driver chip in the start menu, the driver card panel and the
 // progression block on the end card. Returns { refresh, close } so the menu
 // can repaint it and close the panel when a run starts.
-export function setupShell() {
+export function setupShell({ onCupReset } = {}) {
   const chip = document.getElementById('driver-chip');
   const lvEl = document.getElementById('menu-level');
   const rankEl = document.getElementById('menu-rank');
@@ -179,6 +192,10 @@ export function setupShell() {
   const panelStreak = document.getElementById('driver-streak');
   const panelWeek = document.getElementById('driver-week');
   const panelDailyNote = document.getElementById('driver-daily-note');
+  const panelCupState = document.getElementById('driver-cup-state');
+  const panelCupRounds = document.getElementById('driver-cup-rounds');
+  const panelCupNote = document.getElementById('driver-cup-note');
+  const cupRestartBtn = document.getElementById('cup-restart');
   const doneBtn = document.getElementById('driver-done');
   const openBtn = document.getElementById('menu-driver');
   const endEl = document.getElementById('end');
@@ -260,6 +277,65 @@ export function setupShell() {
     }
   }
 
+  // Sunset Cup block on the driver card: the current round or best trophy,
+  // the points of each round and a short note.
+  const ROUND_SHORT = { sprint: 'Sprint', goal: 'Score', race: 'Race' };
+
+  function paintCup(p) {
+    if (panelCupState) {
+      const done = p.cupDone;
+      panelCupState.textContent = done
+        ? TROPHY_NAMES[p.cupTrophy] || TROPHY_NAMES[1]
+        : `Round ${p.cupRound + 1} of ${CUP_COUNT}`;
+      panelCupState.dataset.trophy = String(done ? p.cupTrophy : 0);
+    }
+    if (panelCupRounds) {
+      panelCupRounds.replaceChildren(
+        ...CUP_ROUNDS.map((r, i) => {
+          const info = roundInfo(i);
+          const played = i < p.cupRound;
+          const now = !p.cupDone && i === p.cupRound;
+          const cell = document.createElement('div');
+          cell.className = 'dcup-round';
+          cell.dataset.played = String(played);
+          cell.dataset.now = String(now);
+          cell.setAttribute('role', 'img');
+          const label = played
+            ? `Round ${i + 1}, ${info.label}: ${p.cupPts[i]} points`
+            : `Round ${i + 1}, ${info.label}: not played yet`;
+          cell.setAttribute('aria-label', label);
+          cell.title = label;
+          const name = document.createElement('b');
+          name.textContent = ROUND_SHORT[r.mode] || info.modeName;
+          name.setAttribute('aria-hidden', 'true');
+          const val = document.createElement('span');
+          val.textContent = played ? String(p.cupPts[i]) : '–';
+          val.setAttribute('aria-hidden', 'true');
+          cell.append(name, val);
+          return cell;
+        })
+      );
+    }
+    if (panelCupNote) {
+      let text;
+      if (p.cupDone) {
+        const name = TROPHY_NAMES[p.cupTrophy] || TROPHY_NAMES[1];
+        text = `Cup complete! ${name} with ${p.cupTotal} points. Best cup: ${p.cupBest} points.`;
+      } else if (p.cupRound === 0) {
+        text = `Four rounds, one per course. Gold trophy at ${CUP_GOLD} points, Silver at ${CUP_SILVER}, Bronze for finishing.`;
+      } else {
+        const next = roundInfo(p.cupRound);
+        text = `Next: round ${p.cupRound + 1}, ${next.label}. ${p.cupTotal} points so far.`;
+        if (p.cupTrophy > 0) text += ` Best: ${TROPHY_NAMES[p.cupTrophy]} ${p.cupBest} pts.`;
+      }
+      panelCupNote.textContent = text;
+    }
+    if (cupRestartBtn) {
+      cupRestartBtn.hidden = p.cupRound === 0;
+      cupRestartBtn.setAttribute('aria-label', 'Restart the Sunset Cup from round 1');
+    }
+  }
+
   function paint() {
     const p = readDriverProgress();
     if (chip) {
@@ -280,6 +356,7 @@ export function setupShell() {
     if (panelBadgeCount) panelBadgeCount.textContent = `${p.badgeCount}/${p.badges.length}`;
     paintBadges(p.badges);
     paintDaily(p);
+    paintCup(p);
     return p;
   }
 
@@ -323,6 +400,14 @@ export function setupShell() {
     const back = lastFocus && lastFocus.isConnected && lastFocus.getClientRects().length > 0 ? lastFocus : chip;
     lastFocus = null;
     if (back && typeof back.focus === 'function') back.focus({ preventScroll: true });
+  }
+
+  if (cupRestartBtn) {
+    cupRestartBtn.addEventListener('click', () => {
+      restartCup();
+      refresh();
+      if (onCupReset) onCupReset();
+    });
   }
 
   if (chip) chip.addEventListener('click', open);

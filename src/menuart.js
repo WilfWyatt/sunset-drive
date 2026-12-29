@@ -243,6 +243,36 @@ function modeRace(g, W, H) {
   P(g, 86, 38, 12, 2, '#fffaf2');
 }
 
+function modeCup(g, W, H) {
+  bands(g, W, [[10, '#241d52'], [10, '#3a2a70'], [10, '#7b3f8f'], [8, '#f0804a']]);
+  P(g, 0, 38, W, H - 38, '#2f5a3e');
+  sideRoad(g, 78, 40, H, '#3a3f52', '#ffe6a8', '#fff0c4');
+  // Stars in the sky.
+  for (const [x, y] of [[8, 6], [42, 4], [92, 6], [118, 4], [108, 20]]) P(g, x, y, 2, 2, '#ffe9b0');
+  // Four round flags above the trophy, one for each course.
+  for (let i = 0; i < 4; i++) {
+    P(g, 16 + i * 11, 12, 2, 12, '#fffaf2');
+    P(g, 18 + i * 11, 12, 7, 5, i % 2 ? '#ffd35c' : '#e8452a');
+  }
+  // Gold cup on a plinth.
+  P(g, 32, 28, 26, 4, '#ffe08a');
+  P(g, 35, 32, 20, 14, '#ffd35c');
+  P(g, 38, 33, 4, 12, '#fff3c2');
+  P(g, 35, 42, 20, 4, '#e3a71c');
+  P(g, 43, 46, 4, 6, '#e3a71c');
+  P(g, 38, 52, 14, 3, '#b5341f');
+  P(g, 40, 55, 10, 2, '#7a2412');
+  P(g, 28, 32, 4, 8, '#ffd35c');
+  P(g, 58, 32, 4, 8, '#ffd35c');
+  P(g, 29, 38, 4, 3, '#ffd35c');
+  P(g, 57, 38, 4, 3, '#ffd35c');
+  // Star on the cup.
+  P(g, 44, 36, 2, 6, '#b5341f');
+  P(g, 42, 38, 6, 2, '#b5341f');
+  // A car on the road to the cup.
+  miniCar(g, 70, 52, '#e12a1c', '#ff8a5c');
+}
+
 function modeDaily(g, W, H) {
   bands(g, W, [[10, '#241d52'], [10, '#3a2a70'], [10, '#63348a'], [8, '#c75076']]);
   sideRoad(g, 64, 38, H, '#1b1830', '#ffe6a8', '#fff0c4');
@@ -278,6 +308,7 @@ export function paintModeArt(canvas, id) {
   if (id === 'sprint') modeSprint(g, W, H);
   else if (id === 'goal') modeGoal(g, W, H);
   else if (id === 'race') modeRace(g, W, H);
+  else if (id === 'cup') modeCup(g, W, H);
   else modeDaily(g, W, H);
 }
 

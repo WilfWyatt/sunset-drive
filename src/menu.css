@@ -310,6 +310,11 @@
   gap: 11px;
 }
 
+/* Five race types: three across on wide screens so they fit in two rows. */
+.menu[data-step] .modes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 /* Four car bodies: a two-by-two grid of text tiles. */
 .menu[data-step] .types {
   display: grid;
@@ -754,6 +759,10 @@ body.counting #pause {
   .menu[data-step] .modes,
   .menu[data-step] .courses {
     gap: 8px;
+  }
+
+  .menu[data-step] .modes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .menu[data-step] .art-card {
