@@ -185,27 +185,27 @@ function clockIcon(g, cx, cy) {
 
 function modeSprint(g, W, H) {
   bands(g, W, [[10, '#2f6fb8'], [10, '#4f93d4'], [10, '#8fc8ea'], [8, '#cdeaf6']]);
+  P(g, 0, 38, W, H - 38, '#5f9e4e');
   sideRoad(g, 64, 38, H, '#4a5262', '#f4f0e2', '#ffe6a8');
-  P(g, 0, 38, W, H - 38, 'rgba(0, 0, 0, 0)');
-  // Checkpoint gate over the road.
-  for (const x of [44, 76]) {
-    P(g, x, 26, 4, 16, '#fffaf2');
-    P(g, x, 30, 4, 3, '#e8452a');
-    P(g, x, 36, 4, 3, '#e8452a');
+  // Checkpoint gate over the road: the legs stand on the road edges.
+  for (const x of [46, 78]) {
+    P(g, x, 24, 4, 34, '#fffaf2');
+    P(g, x, 31, 4, 4, '#e8452a');
+    P(g, x, 40, 4, 4, '#e8452a');
+    P(g, x, 49, 4, 4, '#e8452a');
   }
-  P(g, 42, 22, 40, 6, '#1f2a3a');
-  for (let i = 0; i < 10; i++) P(g, 42 + i * 4, 22, 4, 3, i % 2 ? '#fffaf2' : '#e8452a');
-  for (let i = 0; i < 10; i++) P(g, 42 + i * 4, 25, 4, 3, i % 2 ? '#e8452a' : '#fffaf2');
-  // Clock and a speed line.
+  P(g, 44, 22, 40, 6, '#1f2a3a');
+  for (let i = 0; i < 10; i++) P(g, 44 + i * 4, 22, 4, 3, i % 2 ? '#fffaf2' : '#e8452a');
+  for (let i = 0; i < 10; i++) P(g, 44 + i * 4, 25, 4, 3, i % 2 ? '#e8452a' : '#fffaf2');
+  // Clock.
   clockIcon(g, 22, 18);
-  P(g, 8, 34, 20, 2, '#fffaf2');
-  P(g, 12, 30, 12, 2, '#fffaf2');
-  // A car on the road.
-  miniCar(g, 57, 46, '#e12a1c', '#ff8a5c');
+  // A car on the road, past the gate.
+  miniCar(g, 57, 48, '#e12a1c', '#ff8a5c');
 }
 
 function modeGoal(g, W, H) {
   bands(g, W, [[10, '#4a2a70'], [10, '#7b3f8f'], [9, '#c75076'], [9, '#f0804a']]);
+  P(g, 0, 38, W, H - 38, '#3f5140');
   sideRoad(g, 64, 38, H, '#2c2a44', '#ffe6a8', '#fff0c4');
   // Target rings in the sky.
   disc(g, 92, 18, 13, '#fff3c2');
@@ -213,15 +213,11 @@ function modeGoal(g, W, H) {
   disc(g, 92, 18, 7, '#fff3c2');
   disc(g, 92, 18, 4, '#e8452a');
   disc(g, 92, 18, 1.5, '#fff3c2');
-  // Spark plus a shooting star.
-  P(g, 22, 9, 2, 9, '#ffd479');
-  P(g, 18, 12, 10, 2, '#ffd479');
-  P(g, 44, 18, 7, 2, '#ffd479');
-  P(g, 48, 14, 3, 3, '#ffd479');
-  // Score pops on the road.
-  P(g, 58, 52, 6, 6, '#ffd479');
-  P(g, 60, 50, 2, 10, '#ffd479');
-  P(g, 56, 54, 10, 2, '#ffd479');
+  // Sparkles in the sky.
+  for (const [x, y] of [[16, 8], [34, 22], [50, 12], [10, 26]]) P(g, x, y, 2, 2, '#ffd479');
+  // Score pop over the car.
+  P(g, 58, 45, 10, 2, '#ffd479');
+  P(g, 62, 41, 2, 10, '#ffd479');
   miniCar(g, 62, 58, '#e12a1c', '#ff8a5c');
 }
 
@@ -229,20 +225,18 @@ function modeRace(g, W, H) {
   bands(g, W, [[10, '#2f6fb8'], [10, '#4f93d4'], [10, '#8fc8ea'], [8, '#d6eef8']]);
   // Grass and track.
   P(g, 0, 38, W, H - 38, '#4c8a4a');
-  sideRoad(g, 64, 40, H, '#4a5262', '#f4f0e2', '#ffe6a8');
-  // Chequered flag in the corner.
-  P(g, 108, 8, 2, 20, '#e9edf2');
+  sideRoad(g, 64, 38, H, '#4a5262', '#f4f0e2', '#ffe6a8');
+  // Chequered flag on a pole that reaches the ground.
+  P(g, 108, 8, 2, 32, '#e9edf2');
   for (let r = 0; r < 3; r++) {
     for (let c = 0; c < 4; c++) {
       P(g, 110 + c * 4, 8 + r * 4, 4, 4, (r + c) % 2 ? '#1f2a3a' : '#fffaf2');
     }
   }
-  // A pack of three cars.
-  miniCar(g, 38, 42, '#2264d4', '#7fa9d8');
-  miniCar(g, 82, 42, '#f2bf2c', '#fff0a8');
-  miniCar(g, 57, 50, '#e12a1c', '#ff8a5c');
-  P(g, 30, 38, 12, 2, '#fffaf2');
-  P(g, 86, 38, 12, 2, '#fffaf2');
+  // A pack of three cars on the road.
+  miniCar(g, 44, 56, '#2264d4', '#7fa9d8');
+  miniCar(g, 68, 56, '#f2bf2c', '#fff0a8');
+  miniCar(g, 56, 48, '#e12a1c', '#ff8a5c');
 }
 
 // Drift: a car sliding through a corner with smoke and skid marks, with a
@@ -260,18 +254,22 @@ function modeDrift(g, W, H) {
   g.arc(32, 22, 10, 0.5, Math.PI * 1.75);
   g.stroke();
   tri(g, 28, 7, 39, 10, 31, 17, '#ffd456');
-  // Curving skid marks and tyre smoke.
-  for (let i = 0; i < 9; i++) {
-    P(g, 24 + i * 4, 70 - i * 2, 3, 2, '#1f2a3a');
-    P(g, 24 + i * 4, 65 - i * 2, 3, 2, '#1f2a3a');
+  // Curving skid marks on the road behind the car.
+  for (let i = 0; i <= 8; i++) {
+    const t = i / 8;
+    const y = Math.round(71 - t * 13);
+    const x = Math.round(70 + t * 8 + t * t * 6);
+    P(g, x, y, 3, 2, '#1f2a3a');
+    P(g, x + 8, y, 3, 2, '#1f2a3a');
   }
-  disc(g, 28, 55, 5, 'rgba(244, 244, 250, 0.78)');
-  disc(g, 20, 50, 4, 'rgba(244, 244, 250, 0.62)');
-  disc(g, 36, 59, 3, 'rgba(244, 244, 250, 0.55)');
+  // Tyre smoke behind the tail.
+  disc(g, 96, 58, 5, 'rgba(244, 244, 250, 0.78)');
+  disc(g, 101, 52, 4, 'rgba(244, 244, 250, 0.62)');
+  disc(g, 95, 47, 3, 'rgba(244, 244, 250, 0.55)');
   // The car, tail out.
   g.save();
-  g.translate(70, 58);
-  g.rotate(-0.3);
+  g.translate(84, 54);
+  g.rotate(-0.28);
   miniCar(g, -8, -5, '#e12a1c', '#ff8a5c');
   g.restore();
 }
@@ -282,10 +280,11 @@ function modeCup(g, W, H) {
   sideRoad(g, 78, 40, H, '#3a3f52', '#ffe6a8', '#fff0c4');
   // Stars in the sky.
   for (const [x, y] of [[8, 6], [42, 4], [92, 6], [118, 4], [108, 20]]) P(g, x, y, 2, 2, '#ffe9b0');
-  // Four round flags above the trophy, one for each course.
+  // Four flags planted behind the trophy, one for each course.
   for (let i = 0; i < 4; i++) {
-    P(g, 16 + i * 11, 12, 2, 12, '#fffaf2');
-    P(g, 18 + i * 11, 12, 7, 5, i % 2 ? '#ffd35c' : '#e8452a');
+    const fx = 16 + i * 14;
+    P(g, fx, 14, 2, 24, '#fffaf2');
+    P(g, fx + 2, 14, 9, 6, i % 2 ? '#ffd35c' : '#e8452a');
   }
   // Gold cup on a plinth.
   P(g, 32, 28, 26, 4, '#ffe08a');
@@ -300,18 +299,20 @@ function modeCup(g, W, H) {
   P(g, 29, 38, 4, 3, '#ffd35c');
   P(g, 57, 38, 4, 3, '#ffd35c');
   // Star on the cup.
-  P(g, 44, 36, 2, 6, '#b5341f');
-  P(g, 42, 38, 6, 2, '#b5341f');
+  P(g, 44, 33, 2, 2, '#b5341f');
+  P(g, 40, 35, 10, 2, '#b5341f');
+  P(g, 42, 37, 6, 2, '#b5341f');
+  P(g, 42, 39, 2, 2, '#b5341f');
+  P(g, 46, 39, 2, 2, '#b5341f');
   // A car on the road to the cup.
   miniCar(g, 70, 52, '#e12a1c', '#ff8a5c');
 }
 
 function modeDaily(g, W, H) {
-  bands(g, W, [[10, '#241d52'], [10, '#3a2a70'], [10, '#63348a'], [8, '#c75076']]);
-  sideRoad(g, 64, 38, H, '#1b1830', '#ffe6a8', '#fff0c4');
-  // Stars.
-  for (const [x, y] of [[8, 6], [44, 4], [78, 8], [118, 6], [96, 28]]) P(g, x, y, 2, 2, '#ffe9b0');
-  // Calendar page.
+  bands(g, W, [[10, '#2f2a62'], [10, '#63348a'], [10, '#c75076'], [8, '#ffb45c']]);
+  P(g, 0, 38, W, H - 38, '#3f5140');
+  sideRoad(g, 64, 38, H, '#2c2a44', '#ffe6a8', '#fff0c4');
+  // Calendar page for today.
   P(g, 10, 12, 28, 26, '#1f2a3a');
   P(g, 12, 14, 24, 22, '#fffaf2');
   P(g, 12, 14, 24, 6, '#e8452a');
@@ -322,14 +323,14 @@ function modeDaily(g, W, H) {
       P(g, 15 + c * 7, 23 + r * 5, 4, 3, r === 1 && c === 1 ? '#ff7a3d' : '#9aa7b8');
     }
   }
-  // Sun in the top corner.
+  // Rising sun in the top corner.
   disc(g, 106, 16, 8, '#ffd479');
   disc(g, 106, 16, 5, '#fff3c2');
   for (const [dx, dy, w, h] of [[0, -12, 2, 3], [0, 9, 2, 3], [-12, 0, 3, 2], [9, 0, 3, 2]]) {
     P(g, 105 + dx, 15 + dy, w, h, '#ffd479');
   }
-  P(g, 88, 52, 46, 3, '#fffaf2');
-  P(g, 92, 58, 34, 2, '#fffaf2');
+  // A car on the road.
+  miniCar(g, 55, 54, '#e12a1c', '#ff8a5c');
 }
 
 function modeFree(g, W, H) {
@@ -342,16 +343,14 @@ function modeFree(g, W, H) {
   disc(g, 104, 16, 6, '#fff3c2');
   P(g, 10, 12, 16, 3, '#f3f8fc');
   P(g, 16, 9, 14, 3, '#f3f8fc');
-  P(g, 40, 20, 10, 2, '#f3f8fc');
+  P(g, 40, 20, 12, 3, '#f3f8fc');
+  P(g, 44, 17, 8, 3, '#f3f8fc');
+  P(g, 68, 10, 10, 2, '#f3f8fc');
   // Trees along the road.
   pine(g, 12, 58, 22, '#24553a', '#367448');
   pine(g, 24, 52, 16, '#24553a', '#367448');
   pine(g, 112, 56, 20, '#24553a', '#367448');
   pine(g, 100, 50, 14, '#24553a', '#367448');
-  // Breeze lines to say: no clock, just drive.
-  P(g, 6, 30, 18, 2, '#fffaf2');
-  P(g, 10, 34, 12, 2, '#fffaf2');
-  P(g, 84, 28, 20, 2, '#fffaf2');
   miniCar(g, 55, 54, '#e12a1c', '#ff8a5c');
 }
 
@@ -395,7 +394,8 @@ function courseHills(g, W, H) {
   disc(g, 126, 40, 11, '#fff3c2');
   P(g, 18, 16, 14, 3, '#f3f8fc');
   P(g, 24, 13, 14, 3, '#f3f8fc');
-  P(g, 74, 22, 10, 2, '#f3f8fc');
+  P(g, 70, 22, 14, 3, '#f3f8fc');
+  P(g, 74, 19, 10, 3, '#f3f8fc');
   // Distant hills.
   tri(g, -20, 54, 38, 38, 96, 54, '#7fb868');
   tri(g, 68, 54, 124, 36, 180, 54, '#7fb868');
@@ -415,29 +415,42 @@ function courseHills(g, W, H) {
   courseRoad(g, 80, 52, H, W, '#5a6070', '#f4f0e2', '#ffe6a8');
 }
 
+// A saguaro cactus: trunk with two arms that turn up.
+function cactus(g, x, baseY) {
+  P(g, x, baseY - 18, 3, 18, '#3f6b3a');
+  P(g, x, baseY - 18, 1, 18, '#54874a');
+  P(g, x - 4, baseY - 10, 4, 3, '#3f6b3a');
+  P(g, x - 4, baseY - 16, 3, 7, '#3f6b3a');
+  P(g, x - 4, baseY - 16, 1, 5, '#54874a');
+  P(g, x + 3, baseY - 8, 4, 3, '#3f6b3a');
+  P(g, x + 4, baseY - 13, 3, 6, '#3f6b3a');
+  P(g, x + 4, baseY - 13, 1, 4, '#54874a');
+}
+
 function courseDesert(g, W, H) {
   bands(g, W, [[14, '#5a3a8f'], [14, '#9a4a8f'], [13, '#dd6f74'], [11, '#f6a25c']]);
-  disc(g, 34, 40, 12, '#ffe6a8');
+  // Sun low over the road.
+  disc(g, 80, 44, 12, '#ffe6a8');
+  disc(g, 80, 44, 9, '#fff3c2');
   P(g, 0, 52, W, H - 52, '#dea257');
-  P(g, 0, 60, W, 4, '#d2954c');
-  P(g, 0, 74, W, 5, '#c9863f');
-  // Mesas.
-  P(g, 8, 36, 34, 18, '#b5492e');
-  P(g, 14, 32, 22, 6, '#c65a3a');
-  P(g, 8, 36, 34, 3, '#d66a3c');
-  P(g, 8, 52, 34, 3, '#8f3a2a');
-  P(g, 116, 40, 36, 14, '#b5492e');
-  P(g, 122, 36, 22, 5, '#c65a3a');
-  P(g, 116, 40, 36, 3, '#d66a3c');
-  P(g, 116, 52, 36, 2, '#8f3a2a');
+  // Sand dunes.
+  tri(g, -10, 74, 40, 60, 96, 74, '#d2954c');
+  tri(g, 70, 82, 122, 62, 180, 82, '#c9863f');
+  tri(g, 0, 90, 28, 78, 62, 90, '#d2954c');
+  // Stepped mesas.
+  P(g, 4, 44, 44, 10, '#b5492e');
+  P(g, 8, 38, 36, 8, '#b5492e');
+  P(g, 14, 33, 24, 6, '#c65a3a');
+  P(g, 14, 33, 24, 2, '#d66a3c');
+  P(g, 4, 52, 44, 3, '#8f3a2a');
+  P(g, 110, 46, 46, 9, '#b5492e');
+  P(g, 114, 41, 38, 7, '#b5492e');
+  P(g, 120, 36, 26, 6, '#c65a3a');
+  P(g, 120, 36, 26, 2, '#d66a3c');
+  P(g, 110, 53, 46, 3, '#8f3a2a');
   // Cacti.
-  for (const [x, y] of [[52, 68], [104, 70]]) {
-    P(g, x, y - 17, 3, 17, '#3f6b3a');
-    P(g, x - 4, y - 12, 4, 3, '#3f6b3a');
-    P(g, x - 4, y - 12, 3, 7, '#3f6b3a');
-    P(g, x + 3, y - 9, 4, 3, '#3f6b3a');
-    P(g, x + 5, y - 9, 3, 6, '#3f6b3a');
-  }
+  cactus(g, 52, 68);
+  cactus(g, 104, 70);
   courseRoad(g, 80, 54, H, W, '#6a5a58', '#ffe6a8', '#ffe6a8');
 }
 
@@ -454,16 +467,24 @@ function courseForest(g, W, H) {
   pine(g, 24, 70, 24, '#1d3f34', '#2b5746');
   pine(g, 40, 76, 26, '#1d3f34', '#2b5746');
   pine(g, 52, 68, 18, '#1d3f34', '#2b5746');
-  pine(g, 154, 76, 28, '#1d3f34', '#2b5746');
-  pine(g, 138, 70, 24, '#1d3f34', '#2b5746');
-  pine(g, 122, 76, 26, '#1d3f34', '#2b5746');
-  // Log pile on the right.
-  for (const [x, y] of [[128, 76], [136, 76], [132, 70], [140, 70], [136, 64]]) {
-    disc(g, x, y, 4.5, '#5a3a24');
-    disc(g, x, y, 3.5, '#b47a46');
-    disc(g, x, y, 1.5, '#8a5a34');
-  }
+  pine(g, 152, 74, 26, '#1d3f34', '#2b5746');
+  pine(g, 140, 66, 18, '#1d3f34', '#2b5746');
   courseRoad(g, 80, 52, H, W, '#4d535f', '#e9e4d4', '#f4e6b0');
+  // Log pile on the grass beside the road.
+  for (const [x, y] of [[128, 82], [138, 82], [148, 82], [133, 77], [143, 77], [138, 72]]) {
+    disc(g, x, y, 5, '#5a3a24');
+    disc(g, x, y, 4, '#b47a46');
+    disc(g, x, y, 1.8, '#8a5a34');
+  }
+}
+
+// A snow-capped rock with a lit top.
+function rock(g, x, y, w) {
+  const h = Math.max(5, Math.round(w * 0.6));
+  poly(g, [[x, y + h], [x + 2, y + 1], [x + w - 3, y], [x + w, y + h]], '#8a9db5');
+  poly(g, [[x + 2, y + 1], [x + w - 3, y], [x + w - 5, y + 3], [x + 3, y + 3]], '#a3b6cd');
+  P(g, x + Math.round(w * 0.3), y + 1, Math.max(2, Math.round(w * 0.3)), 2, '#c6d5e6');
+  P(g, x, y + h, w, 1, '#bfd2e5');
 }
 
 function courseTundra(g, W, H) {
@@ -474,30 +495,32 @@ function courseTundra(g, W, H) {
   tri(g, 44, 54, 88, 16, 134, 54, '#f2f8ff');
   tri(g, 88, 16, 134, 54, 108, 54, '#b6d0e8');
   tri(g, 118, 54, 146, 30, 174, 54, '#dfeaf6');
-  // Snow ground and drifts.
-  P(g, 0, 52, W, H - 52, '#eef5fc');
-  P(g, 8, 62, 44, 3, '#cfe0f2');
-  P(g, 104, 68, 48, 3, '#cfe0f2');
-  P(g, 52, 78, 40, 2, '#dbe8f5');
-  P(g, 6, 82, 30, 2, '#dbe8f5');
-  // Shrubs and rocks.
-  for (const [x, y] of [[22, 72], [40, 68], [128, 80], [146, 74]]) {
-    P(g, x, y, 6, 3, '#8b9fb8');
-    P(g, x + 2, y - 2, 3, 2, '#a7b9cf');
-  }
+  // Snow ground with a soft horizon ridge.
+  P(g, 0, 52, W, H - 52, '#e2edf8');
+  P(g, 0, 52, W, 1, '#c3d8ec');
+  // Snow drifts.
+  tri(g, 4, 68, 28, 61, 52, 68, '#cfe0f2');
+  tri(g, 108, 70, 130, 63, 156, 70, '#cfe0f2');
+  tri(g, 120, 88, 138, 81, 158, 88, '#d6e4f2');
+  // Rocks.
+  rock(g, 20, 72, 10);
+  rock(g, 132, 78, 8);
+  rock(g, 146, 70, 6);
   // Falling snow.
   for (const [x, y] of [[12, 12], [34, 8], [58, 18], [78, 10], [102, 20], [126, 10], [148, 22], [96, 34], [28, 30], [140, 34]]) {
     P(g, x, y, 2, 2, '#ffffff');
   }
-  courseRoad(g, 80, 52, H, W, '#7f97b0', '#ffffff', '#e8f2fc');
+  courseRoad(g, 80, 52, H, W, '#6f88a4', '#ffffff', '#e8f2fc');
 }
 
 // Round maple tree with amber or red crowns, for the Autumn Valley card.
 function maple(g, x, baseY, h, dark, light) {
-  P(g, x - 1, baseY - 6, 3, 6, '#4a3020');
-  disc(g, x, baseY - h + 7, Math.round(h * 0.32), dark);
-  disc(g, x - Math.round(h * 0.16), baseY - h + 5, Math.round(h * 0.24), light);
-  disc(g, x + Math.round(h * 0.17), baseY - h + 8, Math.round(h * 0.2), dark);
+  const r = Math.max(5, Math.round(h * 0.32));
+  const cy = baseY - h + r;
+  P(g, x - 1, cy + r - 2, 3, baseY - (cy + r - 2), '#4a3020');
+  disc(g, x, cy, r, dark);
+  disc(g, x - Math.round(r * 0.4), cy - Math.round(r * 0.35), Math.max(3, Math.round(r * 0.62)), light);
+  disc(g, x + Math.round(r * 0.45), cy + Math.round(r * 0.15), Math.max(3, Math.round(r * 0.52)), dark);
 }
 
 function courseAutumn(g, W, H) {
@@ -519,9 +542,11 @@ function courseAutumn(g, W, H) {
   maple(g, 120, 72, 24, '#a8381c', '#e0702a');
   maple(g, 108, 64, 15, '#b87620', '#f0b040');
   // A hay bale and fallen leaves.
-  P(g, 64, 84, 13, 7, '#e0b44c');
-  P(g, 66, 84, 2, 7, '#8a6428');
-  P(g, 73, 84, 2, 7, '#8a6428');
+  P(g, 8, 82, 14, 7, '#e0b44c');
+  P(g, 8, 82, 14, 2, '#f0cd6a');
+  P(g, 11, 82, 2, 7, '#8a6428');
+  P(g, 17, 82, 2, 7, '#8a6428');
+  P(g, 8, 87, 14, 2, '#b98c34');
   for (const [x, y, c] of [[14, 16, '#e88532'], [48, 26, '#d4622a'], [92, 14, '#f2b84c'], [146, 30, '#d4622a'], [106, 24, '#e88532'], [70, 10, '#c0471f']]) {
     P(g, x, y, 2, 2, c);
   }
@@ -531,18 +556,18 @@ function courseAutumn(g, W, H) {
 // A dark badge with a gold loop ring and arrow for the drift loop cards.
 function loopBadge(g, W) {
   const x = W - 46;
-  const y = 8;
+  const y = 5;
   g.fillStyle = 'rgba(31, 42, 58, 0.86)';
-  g.fillRect(x, y, 38, 22);
+  g.fillRect(x, y, 38, 18);
   g.fillStyle = '#ffd456';
   g.fillRect(x, y, 38, 2);
-  g.fillRect(x, y + 20, 38, 2);
+  g.fillRect(x, y + 16, 38, 2);
   g.strokeStyle = '#ffd456';
   g.lineWidth = 2.5;
   g.beginPath();
-  g.arc(x + 19, y + 11, 6, 0.6, Math.PI * 1.8);
+  g.arc(x + 19, y + 9, 5, 0.6, Math.PI * 1.8);
   g.stroke();
-  tri(g, x + 23, y + 3, x + 30, y + 6, x + 24, y + 10, '#ffd456');
+  tri(g, x + 21, y + 2, x + 27, y + 5, x + 22, y + 8, '#ffd456');
 }
 
 export function paintCourseArt(canvas, id) {
