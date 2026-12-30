@@ -16,7 +16,7 @@ import { activeMode } from './cup.js';
 
 const KEY = 'sunset-drive-ghost-v1'; // local storage key for the saved best runs
 const STEP = 0.1; // seconds between recorded samples (ten per second)
-const MODES = ['sprint', 'goal'];
+const MODES = ['sprint', 'goal', 'race'];
 const M_PER_UNIT = 4 / 3.6; // metres per road unit, the same as the distance readouts
 
 const wrapDelta = (v) => mod(v + TRACK_LEN / 2, TRACK_LEN) - TRACK_LEN / 2;

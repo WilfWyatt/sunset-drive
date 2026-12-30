@@ -31,7 +31,7 @@ export const DRIFT_DIST = DRIFT_LAPS * TRACK_LEN; // road units to the finish
 export const DRIFT_POINTS = 40; // drift points per second in the middle of the band (22–40 through the band)
 export const DRIFT_SPIN = 0.9; // seconds of the 360° spin-out
 export const DRIFT_KICK = 1.4; // sideways kick that throws the tail out at the start
-export const DRIFT_PUSH = 1.3; // outward slide while drifting
+export const DRIFT_PUSH = 0.5; // outward slide while drifting
 export const DRIFT_GRIP = 0.36; // share of tyre grip left in a drift
 export const DRIFT_DRAG = 4; // extra speed loss per second in a drift
 export const DRIFT_SPIN_DRAG = 6; // extra speed loss per second in a spin-out
@@ -158,6 +158,10 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
   const runStartMedal = { score: 0, gates: 0, race: 0 };
   const runStartOpen = { cars: {}, colors: {} };
   const runStartRace = { place: 0, time: 0 };
+  let raceLapStart = 0;
+  let raceLap = 1;
+  let raceBestLap = Infinity;
+  let raceLapTimes = [];
   let goalDirty = false;
   let goalSaveT = 0;
   let sprintDirty = false;
@@ -311,6 +315,10 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       state.racePlace = 0;
       state.raceWinner = '';
       state.raceOrder = [];
+      raceLapStart = 0;
+      raceLap = 1;
+      raceBestLap = Infinity;
+      raceLapTimes = [];
       runStartBest.score = record.score;
       runStartBest.dist = record.dist;
       runStartBest.gates = record.gates;
@@ -454,6 +462,17 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       }
       if (runMode === 'race') {
         state.raceTime += dt;
+        const prevLap = raceLap;
+        const lap = Math.min(RACE_LAPS, Math.floor(state.dist / TRACK_LEN) + 1);
+        if (lap > prevLap && prevLap <= RACE_LAPS) {
+          const lapTime = state.raceTime - raceLapStart;
+          raceLapTimes.push(lapTime);
+          if (lapTime < raceBestLap) raceBestLap = lapTime;
+          if (raceBest.lap <= 0 || lapTime < raceBest.lap) raceBest.lap = lapTime;
+          if (toast) toast(`Lap ${prevLap}: ${formatRaceTime(lapTime)}`, 'gate');
+          raceLapStart = state.raceTime;
+          raceLap = lap;
+        }
         const reached = Math.min(RACE_GATE_COUNT, Math.floor(state.dist / SPRINT_GAP));
         if (reached > state.gates) {
           const add = reached - state.gates;
@@ -711,6 +730,12 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
       if (race) {
         const place = Math.min(4, Math.max(1, Math.round(state.racePlace) || 4));
         const time = Math.max(0, state.raceTime);
+        const finalLapTime = Math.max(0, state.raceTime - raceLapStart);
+        if (raceLapTimes.length < RACE_LAPS && finalLapTime > 0) raceLapTimes.push(finalLapTime);
+        let bestLapThisRun = raceBestLap;
+        if (finalLapTime > 0 && (!Number.isFinite(bestLapThisRun) || finalLapTime < bestLapThisRun)) bestLapThisRun = finalLapTime;
+        if (Number.isFinite(bestLapThisRun) && bestLapThisRun > 0 && (raceBest.lap <= 0 || bestLapThisRun < raceBest.lap)) raceBest.lap = bestLapThisRun;
+        if (Number.isFinite(bestLapThisRun) && bestLapThisRun > 0) raceBestLap = bestLapThisRun;
         newBest = runStartRace.place === 0 || place < runStartRace.place || time < runStartRace.time;
         if (raceBest.place === 0 || place < raceBest.place) raceBest.place = place;
         if (raceBest.time <= 0 || time < raceBest.time) raceBest.time = time;
@@ -722,7 +747,8 @@ export function createGoal({ onAgain, onMenu, onGoal, onGate, toast }) {
         endTitleEl.textContent = place === 1 ? 'You win!' : `${suffix} place`;
         endTitleEl.classList.toggle('done', place === 1);
         const who = state.raceWinner && state.raceWinner !== 'You' ? `${state.raceWinner} won. ` : '';
-        endNoteEl.textContent = `${who}You finished ${suffix} of 4 in ${formatRaceTime(time)}.`;
+        const lapNote = Number.isFinite(raceBest.lap) && raceBest.lap > 0 ? ` Best lap ${formatRaceTime(raceBest.lap)}.` : '';
+        endNoteEl.textContent = `${who}You finished ${suffix} of 4 in ${formatRaceTime(time)}.${lapNote}`;
         endScoreEl.textContent = `${suffix} / 4`;
         endDistEl.textContent = formatRaceTime(time);
         endBestScoreEl.textContent = raceBest.place ? placeName(raceBest.place) : suffix;

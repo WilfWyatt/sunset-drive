@@ -57,6 +57,8 @@ const NEAR_MISS_POINTS = 250;
 const CAR_HALF_W = 0.88; // half the player car width, in road units
 const BARRIER_X = (BARRIER_LAT - CAR_HALF_W) / ROAD_HALF; // car centre when it touches a barrier
 const DRIFT_DIR_CURVE = 0.0004; // curve strength that marks a bend ahead for the drift kick
+const DRIFT_STEER_SEEN = 0.45; // steering above this counts as a real turn into the drift
+const DRIFT_EXIT_STEER = 0.3; // steering below this straights the wheels and ends the drift
 const BARRIER_CUT = 0.62; // share of the speed kept at the moment of the hit
 const BARRIER_DRAG = 12; // scrubbing a barrier holds the car back, but leaves enough speed to steer away
 const GRIP_GRASS = 0.5; // share of grip lost on grass
@@ -270,6 +272,7 @@ const state = {
   driftFloat: 0, // fractional part of the next drift point
   driftYaw: 0, // car body angle in the slide, in radians
   driftArmed: true, // true when a new drift can start (the button was let go)
+  driftSteered: false, // true once the wheel has been turned during this drift
   spinT: 0, // seconds left in a spin-out
   spinDir: 1, // direction of the 360° spin
   driftTime: 0, // seconds driven in this Drift run
@@ -1178,6 +1181,7 @@ function resetRun() {
   state.driftFloat = 0;
   state.driftYaw = 0;
   state.driftArmed = true;
+  state.driftSteered = false;
   state.spinT = 0;
   state.spinDir = 1;
   state.driftTime = 0;
@@ -1339,6 +1343,7 @@ function endRun() {
   state.driftFloat = 0;
   state.driftYaw = 0;
   state.driftArmed = true;
+  state.driftSteered = false;
   state.spinT = 0;
   smoke.clear();
   clearInput();
@@ -1431,6 +1436,7 @@ function endDrift(quiet = false) {
   const earned = state.driftPts;
   state.drift = 0;
   state.driftDir = 0;
+  state.driftSteered = false;
   state.driftPts = 0;
   state.driftFloat = 0;
   if (earned > 0 && !quiet) showToast(`Drift +${earned}`, 'drift');
@@ -1442,9 +1448,10 @@ function spinOut() {
   const lost = state.driftPts;
   if (lost > 0) state.score = Math.max(0, state.score - lost);
   state.spinT = DRIFT_SPIN;
-  state.spinDir = state.driftDir || 1;
+  state.spinDir = state.driftDir || Math.sign(state.vx) || Math.sign(state.steer) || 1;
   state.drift = 0;
   state.driftDir = 0;
+  state.driftSteered = false;
   state.driftArmed = false;
   state.driftPts = 0;
   state.driftFloat = 0;
@@ -1502,25 +1509,32 @@ function updateDrive(dt) {
   // too slow, or letting go, straightens up and banks them.
   const driftBtn = driftMode && Boolean(input.handbrake || pad.handbrake);
   if (driftMode) {
-    if (!driftBtn) {
-      if (state.drift) endDrift();
-      state.driftArmed = state.spinT <= 0;
-    } else if (!spinning && state.driftArmed && !state.drift && state.speed >= DRIFT_LO) {
+    // A drift starts with the DRIFT button. Once it has started it stays
+    // active on its own: it ends only when the speed is too high (a spin-out),
+    // too low (the car straightens up), or the driver straightens the wheels.
+    if (!spinning && !state.drift && state.driftArmed && driftBtn && state.speed >= DRIFT_LO) {
       const dir = driftKickDir(state.pos, state.steer);
       state.drift = 1;
       state.driftDir = dir;
       state.driftArmed = false;
       state.driftPts = 0;
       state.driftFloat = 0;
+      state.driftSteered = false;
       state.vx -= dir * DRIFT_KICK;
     }
     if (state.drift) {
+      if (Math.abs(steerIn) > DRIFT_STEER_SEEN) state.driftSteered = true;
       if (state.speed > DRIFT_HI) spinOut();
       else if (state.speed < DRIFT_LO) {
         endDrift();
         state.driftArmed = false;
+      } else if (state.driftSteered && Math.abs(steerIn) < DRIFT_EXIT_STEER) {
+        endDrift();
+        state.driftArmed = false;
       }
     }
+    // Re-arm only after the button is released and the car is not drifting.
+    if (!driftBtn && !state.drift && !spinning) state.driftArmed = true;
     if (state.drift) {
       const mid = (DRIFT_LO + DRIFT_HI) / 2;
       const half = (DRIFT_HI - DRIFT_LO) / 2;
@@ -1777,7 +1791,7 @@ function updateScene(t, dt) {
   const gateRace = runMode === 'race' || runMode === 'drift';
   gates.update(pos, dusk.tint, (runMode === 'sprint' || gateRace) && running && !ended, state.dist, gateRace);
   race.place(pos, night, running && runMode === 'race');
-  ghost.place(pos, running && !ended && runMode !== 'race' && runMode !== 'free' && runMode !== 'drift');
+  ghost.place(pos, running && !ended && runMode !== 'free' && runMode !== 'drift');
 
   const slope = (elevationAt(pos + 1.6) - elevationAt(pos - 1.6)) / 3.2;
   const px = state.playerX * ROAD_HALF;

@@ -12,17 +12,18 @@ let migrated = false;
 
 function norm(r) {
   if (!r || typeof r !== 'object' || !Number.isFinite(r.place) || !Number.isFinite(r.time)) {
-    return { place: 0, time: 0 };
+    return { place: 0, time: 0, lap: 0 };
   }
   return {
     place: Math.min(4, Math.max(0, Math.round(r.place))),
     time: Math.max(0, r.time),
+    lap: Number.isFinite(r.lap) ? Math.max(0, r.lap) : 0,
   };
 }
 
 function emptyStore() {
   const out = {};
-  for (const c of COURSES) out[c.id] = { place: 0, time: 0 };
+  for (const c of COURSES) out[c.id] = { place: 0, time: 0, lap: 0 };
   return out;
 }
 
@@ -94,10 +95,10 @@ export function readRaceBest() {
         return true;
       },
       ownKeys() {
-        return ['place', 'time'];
+        return ['place', 'time', 'lap'];
       },
       getOwnPropertyDescriptor(_target, prop) {
-        if (prop !== 'place' && prop !== 'time') return undefined;
+        if (prop !== 'place' && prop !== 'time' && prop !== 'lap') return undefined;
         return {
           configurable: true,
           enumerable: true,
